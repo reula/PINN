@@ -509,3 +509,24 @@ and the job start times (the hub_recipe log's HEAD agrees):
 Loading needs none of them: main at b4ca5db (2026-11-19) loads all twelve networks and both spectral references
 and reproduces each report.json rms_dh to the printed digits (checked on the mini, 2026-12-01).
 To do: have train.py write the commit into config.json/report.json.
+
+### Kerr: centre of mass, mass flux and rotation flux (2026-12-02, author's question; scripts/kerr_fluxes.py)
+Quotient formalism g = -V (dt + omega)^2 + h/V, E = V + i psi = 1 - 2M/(r - i a cos th) (Boyer-Lindquist r, th):
+h = Q (dr^2/Delta + dth^2) + Delta sin^2 th dphi^2, Q = Delta - a^2 sin^2 th = Sigma V (> 0 only outside the
+ergosphere: an inner sphere for a stationary run must be outside it).  With u = r - M, beta = sqrt(M^2 - a^2),
+chi = (a / 2 beta) ln((u + beta)/(u - beta)) (chi' = -a/Delta), the h-harmonic asymptotically Cartesian
+coordinates are z = u cos th and x + i y = w with
+  w1 = (u - i a) sin th e^{i(phi + chi)}   (the usual harmonic coordinates of Kerr, twisted azimuth),
+  w2 = (u + i a) sin th e^{i(phi - chi)},  w0 = (w1 + w2)/2 = (u cos chi + a sin chi) sin th e^{i phi}.
+All checked with sympy (Laplacians 1e-16), as are the field equations Lap U = -|d psi|^2/(2 V^2),
+Lap psi = 2 dV.dpsi/V, Lap V = (|dV|^2 - |dpsi|^2)/V.  On the surfaces r = const, M = 1, a = 0.6:
+1. D = 0 (1e-16): z-component by the reflection th -> pi - th (U even, z odd), x,y by axisymmetry; the volume
+   term int x^i |d psi|^2/(2V^2) sqrt h vanishes for the same reason.
+2. The mass flux oint d_nu U dA_h / 4 pi is NOT conserved: 1.1411 (r = 2.5), 1.0509 (3), 1.0063 (5), 1.0006 (10);
+   minus the volume term int_outside |d psi|^2/(2V^2) sqrt h / 4 pi it is 1.0000000000 at every r.  So for a
+   chart displaced by k_T the bare D is k_T times the bare mass flux (14% off at r = 2.5) and the corrected flux
+   D_inf = D(S) - int_outside x^i |d psi|^2/(2V^2) sqrt h is 4 pi M k_T exactly: the stationary generalisation works.
+3. Rotation flux F_R^z = -a M^2/3 = -J M/3 for w1 (-0.2 at every r), +a M^2/3 for w2, 0 for w0.  The harmonic
+   chart is not unique (rotation mode about the axis, present even with axisymmetry: it changes h_r phi); the
+   condition F_R = 0 selects w0, whose azimuth is the Boyer-Lindquist phi.  A Kerr test with the rotation condition
+   must take its exact data in the w0 chart (or impose F_R = -a M^2/3 with w1).
