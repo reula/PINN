@@ -487,3 +487,25 @@ affected (the SSBroyden counter and budget were right); only the reported number
 point in the QN checkpoint ("adam_stopped_at") and restores it on resume; tests/test_qn_phase.py
 test_a_resume_in_the_qn_phase_keeps_where_adam_stopped (fails before the fix: 400 vs 40).  The two report.json
 files were corrected by hand (field adam_stopped_at_note says so).
+
+### Runs handed to D. Stauber for a comparison (2026-12-01)
+Folder on serafin: `/home/dstauber/comparacion_PINN` (run directories without ckpt.pkl, plus README.txt):
+ab_none_w2 with specref_nonlinear_fine/l14, sx_wolfe_o2noG, sx_real_o2noG, sw_metric_manuf, sw_metric_real,
+wr_prod_w2, wr_unequal_w2, wr_close4_w2, wr_close35_w2, wr_rot45_w4, wr_rot45_rot, rp_w60_n65k_rot.
+config.json does not record the code commit; reconstructed from the reflog of each tree (serafin/hub, Mendieta)
+and the job start times (the hub_recipe log's HEAD agrees):
+
+| run | commit | where |
+|---|---|---|
+| ab_none_adam/_w1/_w2 | 225c37b | hub, 2026-10-27 |
+| specref_nonlinear_fine.npz | 7d99282 | hub, 2026-10-30 |
+| specref_nonlinear_l14.npz, wr_prod/unequal/close4/close35 (all stages), wr_rot45_w4 | f96d6df | hub (hub_recipe) |
+| sw_metric_manuf, sw_metric_real | f546a02 | hub (phase K) |
+| sx_wolfe_o2noG, sx_real_o2noG | 04ea852 | Mendieta |
+| rp_w60_n65k_one (I) | 77ebf0d | hub |
+| rp_w60_n65k_rot (L) | 4988d4c to 7000 (hub), b612362 after (Mendieta) | |
+| wr_rot45_rot (M) | 62f5fda | Mendieta |
+
+Loading needs none of them: main at b4ca5db (2026-11-19) loads all twelve networks and both spectral references
+and reproduces each report.json rms_dh to the printed digits (checked on the mini, 2026-12-01).
+To do: have train.py write the commit into config.json/report.json.
