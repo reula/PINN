@@ -537,3 +537,7 @@ Added the same day: (a) the mass has an exact surface form, M = (1/8pi) oint (d_
 0.584 at r = 100, J = 0.6).  (c) Co-rotating Killing vector d_t + Omega_H d_phi: timelike from the horizon to the
 light cylinder (equator 1.8 < r < 4.86), so its quotient covers the ergosphere and overlaps the d_t quotient.
 Short note with the formulae and the data: Paper/notes/kerr_fluxes.tex / .pdf.
+Also in the note (2026-12-02, author's idea of locating the centre by minimising |J|): J -> J - k x P, and P = 0 in
+the quotient by the stationary Killing vector, so J is origin independent (psi dipole shifts by N k, NUT charge
+N = 0); what moves is the mass dipole (M k).  One order up it works: the current quadrupole shifts by STF(k x J),
+norm^2 = |k|^2|J|^2/2 + (k.J)^2/6, unique minimum for J != 0 ("centre of spin"); not adopted.

@@ -12,6 +12,7 @@
 The center-of-mass flux used to fix the translations in the static solver is the Newtonian dipole moment read off by Green's identity.
 For stationary solutions it is no longer conserved, but it becomes so after subtracting a volume integral of the twist; the rotation flux carries over unchanged.
 On Kerr ($M=1$, $a=0.6$) the corrected mass flux equals $M$ to ten digits on every surface, the center of mass vanishes by symmetry, and the rotation flux is $\mp aM^2/3$ in the usual harmonic coordinates and zero in an untwisted harmonic chart.
+The angular momentum cannot be used to locate the center: with vanishing linear momentum it is the same about every origin.
 Nothing here has been run with a network yet.
 
 \section{Static case: why the flux is the center of mass}
@@ -100,6 +101,30 @@ $r$ & $m(S)$ & volume term in \eqref{M} & difference & $D^z/4\pi$ \\
 \item \textbf{Rotation flux.} $\Delta\,{\rm Im}(\bar w_1\partial_rw_1)=-aM^2\sin^2\theta$, so
 $F_R^z=\frac1{8\pi}\oint{\rm Im}(\bar w\,\partial_\nu w)\,\dd A_h=-\frac{aM^2}{3}=-\frac{JM}3$ for $w_1$ ($-0.20000000$ at every $r$), $+aM^2/3$ for $w_2$, and $0$ for $w_0$.
 \end{enumerate}
+
+\section{Angular momentum and the choice of center}
+One could think of fixing the center by minimizing the norm of the total angular momentum, which in general depends on the origin: a displacement $k$ changes it by the orbital part, $J\to J-k\times P$, and the minimum leaves the component of $J$ along $P$ and fixes the origin up to the line along $P$ (the idea behind the intrinsic angular momentum defined at null infinity, where there is radiation).
+In the quotient by the stationary Killing vector $P=0$, so $J$ is the same about every origin and the minimization gives nothing.
+The charge that depends on the origin is the mass dipole, which changes by $Mk$: the flux~\eqref{D}.
+
+In our variables, mass and angular momentum are the monopole and the dipole of the two parts of $\mathcal E=V+i\psi$:
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+ & monopole & dipole \\
+\midrule
+$U=\tfrac12\ln V$ & mass $M$ & $M\,x_c$ (center of mass)\\
+$\psi$ & NUT charge $N$ & angular momentum $J$\\
+\bottomrule
+\end{tabular}
+\end{center}
+A translation by $k$ shifts each dipole by $k$ times its monopole: the center of mass by $Mk$ and $J$ by $Nk$.
+Asymptotic flatness requires $N=0$, so $J$ does not move.
+On Kerr this is exact on every surface $r=$ const: the shift of the $\psi$-dipole flux is $k\oint\partial_\nu\psi\,\dd A_h$, which vanishes because $\psi$ is odd under $\theta\to\pi-\theta$.
+
+The idea does work one multipole order up.
+Under a translation the current quadrupole (the $l=2$ moment of $\psi$) changes, to leading order, by a multiple of the symmetric trace-free part of $k\otimes J$, whose squared norm $\tfrac12|k|^2|J|^2+\tfrac16(k\cdot J)^2$ is positive definite in $k$ when $J\neq0$; minimizing the norm of the current quadrupole over $k$ therefore has a unique solution, a ``center of spin''.
+It is in general a different point from the center of mass, it does not exist for $J=0$, and it needs a higher moment, which is harder to extract accurately; we keep the center of mass, Eq.~\eqref{Dinf}.
 
 \section{Consequences for a stationary run}
 \begin{enumerate}
