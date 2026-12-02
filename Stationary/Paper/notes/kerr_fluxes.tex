@@ -1,0 +1,117 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs}
+\newcommand{\dd}{\mathrm{d}}
+\title{Center of mass and rotation fluxes for stationary solutions:\\ the formulae and a check on Kerr}
+\author{Stationary PINN project, note of 2 December 2026}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent\textbf{Summary.}
+The center-of-mass flux used to fix the translations in the static solver is the Newtonian dipole moment read off by Green's identity.
+For stationary solutions it is no longer conserved, but it becomes so after subtracting a volume integral of the twist; the rotation flux carries over unchanged.
+On Kerr ($M=1$, $a=0.6$) the corrected mass flux equals $M$ to ten digits on every surface, the center of mass vanishes by symmetry, and the rotation flux is $\mp aM^2/3$ in the usual harmonic coordinates and zero in an untwisted harmonic chart.
+Nothing here has been run with a network yet.
+
+\section{Static case: why the flux is the center of mass}
+With $g=-\lambda\,\dd t^2+h/\lambda$, $U=\tfrac12\ln\lambda$ and harmonic coordinates, $\Delta_hU=0$ and $\Delta_hx^i=0$, so
+\begin{equation}
+  D^i(S)=\oint_S\bigl(x^i\,\partial_\nu U-U\,\partial_\nu x^i\bigr)\,\dd A_h \label{D}
+\end{equation}
+is the same on every surface enclosing the inner sphere.
+In Newtonian gravity, $\Delta U=4\pi\rho$, the same identity over the interior gives
+$D^i=\int(x^i\Delta U-U\Delta x^i)\,\dd^3x=4\pi\int\rho\,x^i\,\dd^3x=4\pi M x_c^i$: the mass dipole.
+Seen from outside, $U=-M/\rho-M\,x_c\!\cdot n/\rho^2+\dots$; the monopole contributes nothing to~\eqref{D} and the dipole contributes $\oint 3M(x_c\!\cdot n)\,n^i\,\dd\Omega=4\pi Mx_c^i$.
+In the static case the surface integral is conserved without reference to a source and reads the same dipole at infinity; a translation of the chart by $k_T$ changes it by $4\pi Mk_T$.
+That it agrees with the other definitions of center of mass is Cederbaum's result.
+
+\section{Stationary case}
+Write $g=-V(\dd t+\omega)^2+h/V$, with twist potential $\psi$ and Ernst potential $\mathcal E=V+i\psi$.
+With $U=\tfrac12\ln V$ the vacuum equations on $(h,V,\psi)$ are
+\begin{align}
+  R_{ab}(h)&=\frac{\partial_aV\partial_bV+\partial_a\psi\,\partial_b\psi}{2V^2}, &
+  \Delta_hU&=-\frac{|\nabla\psi|^2}{2V^2}, &
+  \Delta_h\psi&=\frac{2\,\nabla V\!\cdot\!\nabla\psi}{V}.
+\end{align}
+$U$ is not harmonic, so neither the mass flux $m(S)=\frac1{4\pi}\oint_S\partial_\nu U\,\dd A_h$ nor $D^i$ is conserved.
+Green's identity between a surface $S$ and infinity gives instead the conserved combinations
+\begin{align}
+  M&=m(S)-\frac1{4\pi}\int_{{\rm outside}\,S}\frac{|\nabla\psi|^2}{2V^2}\,\sqrt h\,\dd^3x, \label{M}\\
+  D^i_\infty&=D^i(S)-\int_{{\rm outside}\,S}x^i\,\frac{|\nabla\psi|^2}{2V^2}\,\sqrt h\,\dd^3x
+  \;=\;4\pi M\,k_T^i . \label{Dinf}
+\end{align}
+The integrand decays like $J^2/\rho^6$.
+For the mass the volume term is a surface term in disguise: the current $\nabla V/V+\psi\nabla\psi/V^2$ is divergence-free (one of the three conserved currents of the Ernst equations), so
+\begin{equation}
+  M=\frac1{8\pi}\oint_S\Bigl(\frac{\partial_\nu V}{V}+\frac{\psi\,\partial_\nu\psi}{V^2}\Bigr)\dd A_h \label{Msurf}
+\end{equation}
+on every surface, with $\psi\to0$ at infinity.
+We have not found such a surface form for $D^i_\infty$: $\psi\,\nabla\psi\!\cdot\!\nabla x^i/V^2$ is not a divergence.
+The proposed translation condition is $D_\infty=0$ on a set of spheres, with the volume term computed from the network.
+The rotation flux
+\begin{equation}
+  F_R^k(S)=\frac1{16\pi}\,\epsilon_{kij}\oint_S\bigl(x^i\partial_\nu x^j-x^j\partial_\nu x^i\bigr)\,\dd A_h
+\end{equation}
+uses only that the coordinates are $h$-harmonic, so it is conserved as it stands.
+
+\section{Kerr}
+In Boyer--Lindquist coordinates, with $\Delta=r^2-2Mr+a^2$ and $\Sigma=r^2+a^2\cos^2\theta$,
+\begin{equation}
+  \mathcal E=1-\frac{2M}{r-ia\cos\theta},\qquad
+  h=(\Delta-a^2\sin^2\theta)\Bigl(\frac{\dd r^2}{\Delta}+\dd\theta^2\Bigr)+\Delta\sin^2\theta\,\dd\phi^2 ,
+\end{equation}
+and $\Delta-a^2\sin^2\theta=\Sigma V$, so $h$ is Riemannian only outside the ergosphere.
+On a surface $r=$ const, $\partial_\nu f\,\dd A_h=\Delta\sin\theta\,\partial_rf\,\dd\theta\,\dd\phi$.
+Let $u=r-M$, $\beta=\sqrt{M^2-a^2}$ and $\chi(r)=\frac{a}{2\beta}\ln\frac{u+\beta}{u-\beta}$ ($\chi'=-a/\Delta$).
+The asymptotically Cartesian $h$-harmonic coordinates are $z=u\cos\theta$ and $x+iy=w$, with any of
+\begin{align}
+  w_1&=(u-ia)\sin\theta\,e^{i(\phi+\chi)}, \qquad
+  w_2=(u+ia)\sin\theta\,e^{i(\phi-\chi)}, \\
+  w_0&=\tfrac12(w_1+w_2)=(u\cos\chi+a\sin\chi)\sin\theta\,e^{i\phi}.
+\end{align}
+$w_1$ is the usual harmonic chart of Kerr, whose azimuth is twisted with respect to $\phi$; $w_0$ keeps the Boyer--Lindquist azimuth.
+They differ by the rotation mode about the axis, which exists even with axial symmetry (it changes $h_{r\phi}$).
+
+\section{Results ($M=1$, $a=0.6$, $J=0.6$; \texttt{scripts/kerr\_fluxes.py})}
+The Laplacians of $z$, $w_1$, $w_2$, $w_0$ and the three field equations vanish to $10^{-16}$ (symbolic expressions evaluated at a point).
+On the surfaces $r=$ const:
+
+\begin{center}
+\begin{tabular}{rcccc}
+\toprule
+$r$ & $m(S)$ & volume term in \eqref{M} & difference & $D^z/4\pi$ \\
+\midrule
+2.5 & 1.1411355726 & $1.411\times10^{-1}$ & 1.0000000000 & $1\times10^{-16}$\\
+3 & 1.0509301134 & $5.093\times10^{-2}$ & 1.0000000000 & $7\times10^{-17}$\\
+5 & 1.0063154122 & $6.315\times10^{-3}$ & 1.0000000000 & $2\times10^{-18}$\\
+10 & 1.0005981708 & $5.982\times10^{-4}$ & 1.0000000000 & $5\times10^{-16}$\\
+30 & 1.0000190414 & $1.904\times10^{-5}$ & 1.0000000000 & $2\times10^{-15}$\\
+100 & 1.0000004898 & $4.898\times10^{-7}$ & 1.0000000000 & $9\times10^{-15}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{enumerate}
+\item \textbf{Center of mass.} $D=0$: the $z$ component by the reflection $\theta\to\pi-\theta$ ($U$ even, $z$ odd), the others by axial symmetry; the volume term of~\eqref{Dinf} vanishes for the same reasons.
+\item \textbf{Mass flux.} The bare flux is 14\% above $M$ at $r=2.5$; with the volume term it is $M$ at every radius. For a chart displaced by $k_T$ the bare $D$ would therefore be $4\pi\,m(S)\,k_T$, wrong by the same 14\%, and~\eqref{Dinf} gives $4\pi Mk_T$.
+\item \textbf{Mass as a surface integral.} Eq.~\eqref{Msurf} gives $1.0000000000$ on each of the six surfaces.
+\item \textbf{Angular momentum.} It is the dipole of $\psi$, $\psi\simeq-2J\cos\theta/\rho^2$. The analogue of~\eqref{D}, $\frac1{8\pi}\oint(z\,\partial_\nu\psi-\psi\,\partial_\nu z)\,\dd A_h$, is not conserved ($\psi$ is not harmonic): in absolute value $0.108$, $0.168$, $0.315$, $0.448$, $0.548$, $0.584$ on the six surfaces, tending to $J=0.6$ like $1/r$.
+\item \textbf{Rotation flux.} $\Delta\,{\rm Im}(\bar w_1\partial_rw_1)=-aM^2\sin^2\theta$, so
+$F_R^z=\frac1{8\pi}\oint{\rm Im}(\bar w\,\partial_\nu w)\,\dd A_h=-\frac{aM^2}{3}=-\frac{JM}3$ for $w_1$ ($-0.20000000$ at every $r$), $+aM^2/3$ for $w_2$, and $0$ for $w_0$.
+\end{enumerate}
+
+\section{Consequences for a stationary run}
+\begin{enumerate}
+\item Translations: impose $D_\infty=0$, Eq.~\eqref{Dinf}; the bare flux is not enough.
+\item Rotations: $F_R=0$ selects the untwisted chart $w_0$. A Kerr test must take its exact data in that chart, or impose $F_R=-aM^2/3$ with $w_1$.
+\item The inner sphere must lie outside the ergosphere ($r>2M$ on the equator), where $V>0$.
+\end{enumerate}
+
+\section{The ergosphere}
+At the ergosurface $V=0$: inside it $h$ has signature $(-,-,+)$, the equations are singular in $1/V^2$ and no longer elliptic, so the quotient by $\partial_t$ cannot enter.
+The quotient by another Killing vector can.
+For the co-rotating one, $\partial_t+\Omega_H\partial_\phi$ with $\Omega_H=a/(2Mr_+)$, the norm $V_{\rm co}=-(g_{tt}+2\Omega_Hg_{t\phi}+\Omega_H^2g_{\phi\phi})$ is positive from the horizon out to the light cylinder: for $M=1$, $a=0.6$ ($r_+=1.8$, $\Omega_H=1/6$) on the equator for $1.8<r<4.86$, which contains the ergosphere ($r<2$) and overlaps the region $r>2$ where the $\partial_t$ quotient is valid ($V_{\rm co}=0.069$ at the ergosurface).
+The same equations hold for $(h,V,\psi)$ of any Killing vector, so an inner shell could be solved in the co-rotating quotient and matched to the outer one.
+This needs the axial Killing vector, and has not been tried.
+\end{document}

@@ -530,3 +530,10 @@ Lap psi = 2 dV.dpsi/V, Lap V = (|dV|^2 - |dpsi|^2)/V.  On the surfaces r = const
    chart is not unique (rotation mode about the axis, present even with axisymmetry: it changes h_r phi); the
    condition F_R = 0 selects w0, whose azimuth is the Boyer-Lindquist phi.  A Kerr test with the rotation condition
    must take its exact data in the w0 chart (or impose F_R = -a M^2/3 with w1).
+Added the same day: (a) the mass has an exact surface form, M = (1/8pi) oint (d_nu V/V + psi d_nu psi/V^2) dA_h
+(conserved Ernst current; 1.0000000000 on all six Kerr surfaces), i.e. the volume term of the mass flux is
+-(1/8pi) oint psi d_nu psi/V^2; no such surface form found for the centre of mass.  (b) The psi dipole
+(1/8pi) oint (z d_nu psi - psi d_nu z) dA_h is not conserved and tends to J like 1/r (0.108 at r = 2.5,
+0.584 at r = 100, J = 0.6).  (c) Co-rotating Killing vector d_t + Omega_H d_phi: timelike from the horizon to the
+light cylinder (equator 1.8 < r < 4.86), so its quotient covers the ergosphere and overlaps the d_t quotient.
+Short note with the formulae and the data: Paper/notes/kerr_fluxes.tex / .pdf.

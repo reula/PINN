@@ -48,6 +48,10 @@ sub = {M: Mv, a: av}
 # on r = const: d_nu f dA_h = Delta sin(th) d_r f dth dphi
 f_mass = sp.lambdify((r, th), (Dl*s*sp.diff(U, r)).subs(sub))
 f_rho = sp.lambdify((r, th), ((Dl*sp.diff(psi, r)**2 + sp.diff(psi, th)**2)/(2*V**2)*s).subs(sub))  # |dpsi|^2/(2V^2) sqrt h
+# the same mass as a pure surface integral: the conserved current J2 = grad V / V + psi grad psi / V^2
+f_komar = sp.lambdify((r, th), (Dl*s*(sp.diff(V, r)/V + psi*sp.diff(psi, r)/V**2)/2).subs(sub))
+# dipole of psi (angular momentum): oint (z d_nu psi - psi d_nu z) dA_h, not conserved (psi is not harmonic)
+f_Jz = sp.lambdify((r, th), (Dl*s*(z*sp.diff(psi, r) - psi*sp.diff(z, r))).subs(sub))
 f_Dz = sp.lambdify((r, th), (Dl*s*(z*sp.diff(U, r) - U*sp.diff(z, r))).subs(sub))
 def rot(w):   # Im conj(w) d_nu w dA_h, phi-independent
     e = sp.im(sp.simplify((sp.conjugate(w)*sp.diff(w, r)).subs(ph, 0).subs(sub)))*Dl.subs(sub)*s
@@ -62,3 +66,7 @@ for rv in (2.5, 3.0, 5.0, 10.0, 30.0, 100.0):
     print(f"{rv:6.1f}  {mf/4/np.pi:.10f}   {W/4/np.pi:.3e}        {(mf - W)/4/np.pi:.10f}  {I(f_Dz)/4/np.pi:+.1e}"
           f"   {I(f_r1)/8/np.pi:+.8f}  {I(f_r2)/8/np.pi:+.8f}  {I(f_r0)/8/np.pi:+.1e}")
 print("  a M^2 / 3 =", av*Mv**2/3)
+print("\n    r    surface mass (1/8pi) oint (d_nu V/V + psi d_nu psi/V^2)    psi dipole (1/8pi) oint (z d_nu psi - psi d_nu z)")
+for rv in (2.5, 3.0, 5.0, 10.0, 30.0, 100.0):
+    I = lambda f: 2*np.pi*integrate.quad(lambda t: f(rv, t), 0, np.pi, epsabs=1e-13, epsrel=1e-13)[0]
+    print(f"{rv:6.1f}  {I(f_komar)/4/np.pi:.10f}                                        {I(f_Jz)/8/np.pi:+.8f}")
