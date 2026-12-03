@@ -541,3 +541,14 @@ Also in the note (2026-12-02, author's idea of locating the centre by minimising
 the quotient by the stationary Killing vector, so J is origin independent (psi dipole shifts by N k, NUT charge
 N = 0); what moves is the mass dipole (M k).  One order up it works: the current quadrupole shifts by STF(k x J),
 norm^2 = |k|^2|J|^2/2 + (k.J)^2/6, unique minimum for J != 0 ("centre of spin"); not adopted.
+
+### A conserved stationary centre of mass by a change of gauge (2026-12-03, author's question)
+J2 = grad V/V + psi grad psi/V^2 = V^-2 grad F with F = (V^2 + psi^2 - 1)/2 (integrating factor V^2), and
+J1 = V^-2 grad psi has the same factor: F and psi are both in the kernel of L f = div(V^-2 grad f), the Laplacian
+of htilde = V^-4 h up to a factor (sympy on Kerr: L F, L psi ~ 1e-16, L U = 0.46).  With the coordinates in the
+kernel too (gauge source Gamma^i = -2 h^ij d_j ln V, i.e. htilde-harmonic coordinates) Green's identity gives
+exact surface fluxes with no volume term: mass (1/8pi) oint V^-2 d_nu F, centre of mass
+(1/2) oint V^-2 (x^i d_nu F - F d_nu x^i) dA_h = 4 pi M x_c, angular momentum (1/8pi) oint V^-2 (x^i d_nu psi -
+psi d_nu x^i), NUT, and the rotation flux with weight V^-2.  In the h-harmonic gauge no surface form exists: the
+curl of any constant combination of the three currents is a multiple of grad V x grad psi.  Not done: Kerr's
+htilde-harmonic coordinates, any run, literature.  In Paper/notes/kerr_fluxes (Sec. "another gauge").

@@ -43,6 +43,15 @@ print("  Lap U + |grad psi|^2/(2V^2)   ", abs(ev(lap(U) + grad2(psi, psi)/(2*V**
 print("  Lap psi - 2 grad V.grad psi/V ", abs(ev(lap(psi) - 2*grad2(V, psi)/V)))
 print("  Lap V - (|dV|^2-|dpsi|^2)/V   ", abs(ev(lap(V) - (grad2(V, V) - grad2(psi, psi))/V)))
 
+# weighted operator L f = div(V^-2 grad f) (the Laplacian of V^-4 h, up to a factor): psi and
+# F = (V^2 + psi^2 - 1)/2 are both in its kernel, since grad F / V^2 is the conserved current J2
+def Lw(f):
+    return (sp.diff(Dl*sp.diff(f, r)/V**2, r) + sp.diff(s*sp.diff(f, th)/V**2, th)/s)/Q
+F = (V**2 + psi**2 - 1)/2
+print("  div(V^-2 grad psi)            ", abs(ev(Lw(psi))))
+print("  div(V^-2 grad F), F=(|E|^2-1)/2", abs(ev(Lw(F))))
+print("  div(V^-2 grad U) (not zero)   ", abs(ev(Lw(U))))
+
 Mv, av = 1.0, 0.6
 sub = {M: Mv, a: av}
 # on r = const: d_nu f dA_h = Delta sin(th) d_r f dth dphi

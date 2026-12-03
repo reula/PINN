@@ -48,7 +48,8 @@ For the mass the volume term is a surface term in disguise: the current $\nabla 
   M=\frac1{8\pi}\oint_S\Bigl(\frac{\partial_\nu V}{V}+\frac{\psi\,\partial_\nu\psi}{V^2}\Bigr)\dd A_h \label{Msurf}
 \end{equation}
 on every surface, with $\psi\to0$ at infinity.
-We have not found such a surface form for $D^i_\infty$: $\psi\,\nabla\psi\!\cdot\!\nabla x^i/V^2$ is not a divergence.
+In the $h$-harmonic gauge there is no such surface form for $D^i_\infty$: it would need a combination of the conserved currents that is a gradient, and their curls are multiples of $\nabla V\times\nabla\psi$, which vanishes only if $V$ and $\psi$ are functionally dependent.
+Section~\ref{sec:gauge} shows that another gauge gives one.
 The proposed translation condition is $D_\infty=0$ on a set of spheres, with the volume term computed from the network.
 The rotation flux
 \begin{equation}
@@ -126,9 +127,38 @@ The idea does work one multipole order up.
 Under a translation the current quadrupole (the $l=2$ moment of $\psi$) changes, to leading order, by a multiple of the symmetric trace-free part of $k\otimes J$, whose squared norm $\tfrac12|k|^2|J|^2+\tfrac16(k\cdot J)^2$ is positive definite in $k$ when $J\neq0$; minimizing the norm of the current quadrupole over $k$ therefore has a unique solution, a ``center of spin''.
 It is in general a different point from the center of mass, it does not exist for $J=0$, and it needs a higher moment, which is harder to extract accurately; we keep the center of mass, Eq.~\eqref{Dinf}.
 
+\section{A conserved center of mass in another gauge}\label{sec:gauge}
+The current of Eq.~\eqref{Msurf} is not a gradient, but it is one up to a factor:
+\begin{equation}
+  \frac{\nabla V}{V}+\frac{\psi\nabla\psi}{V^2}=\frac1{V^2}\,\nabla F,\qquad F=\tfrac12\bigl(V^2+\psi^2-1\bigr)=\tfrac12\bigl(|\mathcal E|^2-1\bigr).
+\end{equation}
+The other current, $\nabla\psi/V^2$, has the same factor.
+So $F$ and $\psi$ are both in the kernel of the same linear operator,
+\begin{equation}
+  L f\equiv\nabla_a\bigl(V^{-2}\nabla^af\bigr),\qquad LF=0,\qquad L\psi=0,
+\end{equation}
+which in three dimensions is, up to a factor, the Laplacian of the conformal metric $\tilde h=V^{-4}h$.
+If the coordinates are chosen in the kernel of $L$ too, $Lx^i=0$, i.e.\ harmonic for $\tilde h$ instead of $h$, or in terms of $h$ the gauge source
+\begin{equation}
+  \Gamma^i=-2\,h^{ij}\partial_j\ln V ,
+\end{equation}
+then Green's identity for $L$ makes all of the following exactly conserved surface integrals, with no volume terms:
+\begin{align}
+  M&=\frac1{8\pi}\oint_S V^{-2}\,\partial_\nu F\,\dd A_h, &
+  \tilde D^i&=\frac12\oint_S V^{-2}\bigl(x^i\partial_\nu F-F\,\partial_\nu x^i\bigr)\dd A_h=4\pi M\,x_c^i, \label{Dtilde}\\
+  N&\propto\oint_S V^{-2}\,\partial_\nu\psi\,\dd A_h, &
+  J^i&=\pm\frac1{8\pi}\oint_S V^{-2}\bigl(x^i\partial_\nu\psi-\psi\,\partial_\nu x^i\bigr)\dd A_h ,
+\end{align}
+together with the rotation flux $\frac1{16\pi}\epsilon_{kij}\oint V^{-2}(x^i\partial_\nu x^j-x^j\partial_\nu x^i)\,\dd A_h$.
+Asymptotically $F=-2M/\rho-2M\,x_c\!\cdot n/\rho^2+\dots$ (the term $4M^2/\rho^2$ has $l=0$ and does not contribute), so $\tilde D$ is the mass dipole and a translation changes it by $4\pi Mk_T$; for $\psi=0$ it reduces to twice the divergence of $\nabla U$, the static case in a different gauge.
+The gauge source contains first derivatives of $V$ only, so the principal part of the system becomes triangular and stays elliptic.
+
+Checked so far: on Kerr $LF$ and $L\psi$ vanish to $10^{-16}$ (while $LU=0.46$ at the same point), and the mass in~\eqref{Dtilde} is Eq.~\eqref{Msurf}.
+Not done: the $\tilde h$-harmonic coordinates of Kerr (we do not have them in closed form), any run, and a search of the literature.
+
 \section{Consequences for a stationary run}
 \begin{enumerate}
-\item Translations: impose $D_\infty=0$, Eq.~\eqref{Dinf}; the bare flux is not enough.
+\item Translations: in the $h$-harmonic gauge impose $D_\infty=0$, Eq.~\eqref{Dinf}; the bare flux is not enough. Alternatively use the gauge of Sec.~\ref{sec:gauge} and impose $\tilde D=0$, Eq.~\eqref{Dtilde}, a pure surface condition like the static one.
 \item Rotations: $F_R=0$ selects the untwisted chart $w_0$. A Kerr test must take its exact data in that chart, or impose $F_R=-aM^2/3$ with $w_1$.
 \item The inner sphere must lie outside the ergosphere ($r>2M$ on the equator), where $V>0$.
 \end{enumerate}
