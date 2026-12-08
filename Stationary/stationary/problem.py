@@ -69,6 +69,15 @@ class Config:
     # gauge condition rotates with the rods, since it is a statement about the chart and not
     # about the geometry (see stationary.weyl.gauge_source_from_metric).
     weyl_rotate_deg: float = 0.0
+    # The STATIONARY system with Kerr as the exact solution (stationary/kerr.py): the network gets
+    # the twist potential psi as one more output, the equations are those of g = -V(dt+omega)^2
+    # + h/V, and the inner data, the Robin source and the reference come from Kerr in the
+    # untwisted harmonic chart.  kerr_M, kerr_a in CHART units (M_phys/rho_phys with the chart's
+    # rho_in = 1); the inner sphere must lie outside the ergosphere.  gauge_source "weighted" is
+    # the gauge div(a grad x^i) = 0, a = 1 + psi^2/V^2 (Paper/notes/kerr_fluxes.tex).
+    kerr: bool = False
+    kerr_M: float = 0.5
+    kerr_a: float = 0.3
     inner_h_rr: float | None = None
     rho_in: float | None = None     # None -> sqrt(4 + R0^2): the areal-radius-2 sphere
 
@@ -539,6 +548,9 @@ class Config:
             # a rotated configuration has no axis of symmetry left: the general 3-D METRIC-ONLY
             # network (the first-order mlp is inferior and needs the compat term; train.check_formulation)
             self.arch = "hybrid"
+        if self.kerr and self.arch not in ("axisym_hybrid", "hybrid"):
+            # the stationary output (psi) exists in the two metric-only networks only
+            self.arch = "axisym_hybrid"
         if self.weyl and self.arch in ("sym", "sym_hybrid"):
             # Not a preference: these ansaetze have no angular freedom, so the loss has no
             # zero at a two-black-hole field.  Use the axisymmetric ansatz (valid, since

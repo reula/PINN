@@ -66,6 +66,20 @@ class Fields(NamedTuple):
     lam: jnp.ndarray  # (...)
 
 
+class SFields(NamedTuple):
+    """Fields of the STATIONARY system: the static ones plus the twist potential psi.
+
+    g = -V (dt + omega)^2 + h / V with V = lam, and psi the twist potential (Ernst potential
+    E = V + i psi).  A separate type, not an optional fourth field of `Fields`, so that every
+    static code path keeps unpacking three fields and a stationary model is recognised by its
+    output type (`residuals_at` dispatches on it).  See stationary/kerr.py.
+    """
+    h: jnp.ndarray
+    G: jnp.ndarray
+    lam: jnp.ndarray
+    psi: jnp.ndarray
+
+
 # ------------------------------------------------------------------ christoffel
 def christoffel(h: Callable, x):
     """G[i,j,k] = Gamma^i_{jk} of the metric h (analytic reference path)."""
@@ -276,6 +290,8 @@ def residuals_at(fields: Callable[[jnp.ndarray], Fields], x: jnp.ndarray,
     of the whole system without a coordinate transformation, exactly as the manufactured
     Robin source does for the outer boundary.
     """
+    if isinstance(jax.eval_shape(fields, x), SFields):
+        return _residuals_stationary(fields, x, gauge_src, want_compat)
     if _RICCI_FORM == "harmonic_direct":
         return _residuals_direct(fields, x, gauge_src, want_compat)
     h, G, lam = fields(x)
@@ -346,6 +362,46 @@ def residuals_at(fields: Callable[[jnp.ndarray], Fields], x: jnp.ndarray,
     return out
 
 
+def _residuals_stationary(fields, x, gauge_src=None, want_compat=None) -> dict:
+    """The residual groups of the STATIONARY system at one point (fields return SFields):
+
+        ricci[i,j] = R_ij - (d_i V d_j V + d_i psi d_j psi) / (2 V^2)
+        gauge[i]   = Gamma^i_{jk} h^{jk} - gauge_src^i
+        lam_eq     = Delta_h V - (|dV|^2 - |dpsi|^2) / V
+        psi_eq     = Delta_h psi - 2 dV . dpsi / V
+
+    with V = lam.  For psi = 0 the first three are the static groups ("lambda" form) and psi_eq
+    vanishes.  Only the default forms are implemented (full Ricci, "lambda" form, absolute terms).
+    """
+    if _RELATIVE_TERMS or _RICCI_FORM != "full" or _LAM_EQ_FORM != "lambda":
+        raise ValueError("the stationary system is implemented for ricci_form='full', "
+                         "lam_eq_form='lambda' and absolute residuals only")
+    f = fields(x)
+    h, G, V, psi = f.h, f.G, f.lam, f.psi
+    d = jax.jacfwd(fields)(x)
+    dh, dG, dV, dpsi = d.h, d.G, d.lam, d.psi
+    d2 = jax.hessian(lambda y: jnp.stack([fields(y).lam, fields(y).psi]))(x)    # (2, 3, 3)
+    Hinv = jnp.linalg.inv(h)
+    if want_compat is None:
+        want_compat = _WANT_COMPAT
+    V_safe = jnp.where(V == 0.0, _LAM_EQ_FLOOR, V)
+    ric = (ricci_from_gamma(G, dG)
+           - _RICCI_LAM_SOURCE * (jnp.outer(dV, dV) + jnp.outer(dpsi, dpsi)) / (2.0 * V_safe ** 2))
+    gauge = jnp.sum(G * Hinv[None, :, :], axis=(1, 2))
+    if gauge_src is not None:
+        gauge = gauge - gauge_src(x)
+    hV = d2[0] - jnp.einsum("cij,c->ij", G, dV)
+    hP = d2[1] - jnp.einsum("cij,c->ij", G, dpsi)
+    gVV, gPP, gVP = dV @ Hinv @ dV, dpsi @ Hinv @ dpsi, dV @ Hinv @ dpsi
+    out = dict(ricci=ric, gauge=gauge,
+               lam_eq=jnp.einsum("ij,ij->", Hinv, hV) - (gVV - gPP) / V_safe,
+               psi_eq=jnp.einsum("ij,ij->", Hinv, hP) - 2.0 * gVP / V_safe)
+    if want_compat:
+        out["compat"] = (dh.transpose(2, 0, 1) - jnp.einsum("dab,dc->abc", G, h)
+                         - jnp.einsum("dac,bd->abc", G, h))
+    return out
+
+
 def _residuals_direct(fields, x, gauge_src=None, want_compat=None) -> dict:
     """residuals_at for ricci_form = 'harmonic_direct': the reduced Ricci from h, d h, d d h."""
     if _RELATIVE_TERMS:
@@ -413,7 +469,7 @@ def scaled_residuals_batch(fields: Callable, xs: jnp.ndarray, exps: dict,
         far = jnp.sqrt(1.0 + (jnp.linalg.norm(xs, axis=-1) / rho_c) ** q)
     out = {}
     for k, v in r.items():
-        p = exps[k]
+        p = exps[k] if k in exps else exps.get("lam_eq", 2.0)      # psi_eq: as lam_eq
         out[k] = v * (base ** p * far)[(...,) + (None,) * (v.ndim - 1)]
     return out
 
@@ -426,6 +482,8 @@ def lam_eq_at(fields: Callable[[jnp.ndarray], Fields], x: jnp.ndarray) -> jnp.nd
     and gauge groups (jax prunes unused outputs only partially, and the Ricci group is the
     expensive one) for nothing.
     """
+    if isinstance(jax.eval_shape(fields, x), SFields):
+        raise ValueError("lam_eq_at is the static lambda equation; not for the stationary system")
     h, G, lam = fields(x)
     dlam = jax.jacfwd(lambda y: fields(y)[2])(x)
     d2lam = jax.hessian(lambda y: fields(y)[2])(x)
@@ -460,7 +518,8 @@ def radial_derivative_residuals_batch(fields: Callable, xs: jnp.ndarray, exps: d
         base = rho if ref is None else jnp.asarray(float(ref))
         out = {}
         for g in groups:
-            p = p_extra if p_extra is not None else float(exps.get(g, 0.0)) + 1.0
+            p = p_extra if p_extra is not None else float(
+                exps.get(g, exps.get("lam_eq", 2.0) if g == "psi_eq" else 0.0)) + 1.0
             out[g] = d[g] * base ** p
         return out
 

@@ -22,7 +22,7 @@ from __future__ import annotations
 import jax
 import jax.numpy as jnp
 
-from .geometry import (pack_gamma, pack_sym, radial_derivative_residual_batch,
+from .geometry import (SFields, pack_gamma, pack_sym, radial_derivative_residual_batch,
                        radial_derivative_residuals_batch,
                        residuals_batch, scaled_residuals_batch)
 from .problem import lam_inner_bc, sample_sphere
@@ -62,6 +62,19 @@ def gh_potential(lam):
     physical term; on P the rho^-2 power IS the dipole alone.
     """
     return (1.0 - lam ** 2) / (4.0 * lam)
+
+
+def hansen_potential(lam, psi):
+    """Hansen's mass potential with the sign of `gh_potential`: (1 - V^2 - psi^2)/(4 V).
+
+    The stationary generalisation of P (Hansen 1974): for psi = 0 it IS `gh_potential`.
+    """
+    return (1.0 - lam ** 2 - psi ** 2) / (4.0 * lam)
+
+
+def is_stationary(point_fields, x) -> bool:
+    """True when `point_fields` returns the stationary fields (geometry.SFields)."""
+    return isinstance(jax.eval_shape(point_fields, x), SFields)
 
 
 def robin_operator_exps(field_fun, x, exps, inf_val=0.0):
@@ -137,6 +150,17 @@ def gauge_source_of(cfg, point_fields):
     """
     if cfg.gauge_source == "none":
         return None
+    if cfg.gauge_source == "weighted":
+        # Gamma^i = h^ij d_j ln a,  a = |E|^2/V^2 = 1 + psi^2/V^2: the coordinates solve
+        # div(a grad x^i) = 0, the gauge in which the centre-of-mass flux of the stationary
+        # system is conserved (Paper/notes/kerr_fluxes.tex, sec:gauge).  For psi = 0 it is the
+        # harmonic gauge.  Built from the candidate's own V and psi.
+        def src(x):
+            def ln_a(y):
+                f = point_fields(y)
+                return jnp.log1p(f.psi ** 2 / f.lam ** 2)
+            return jnp.linalg.solve(point_fields(x).h, jax.grad(ln_a)(x))
+        return src
     if cfg.gauge_source == "cylindrical":
         from .weyl import gauge_source_from_metric, rotation_matrix
         axis = None
@@ -261,23 +285,35 @@ def inner_bc_raw(point_fields, xs, cfg, exact_fields=None) -> dict:
         if exact_fields is None:
             raise ValueError("inner_bc = 'reference' needs exact_fields")
 
+        stat = is_stationary(point_fields, xs[0])
+
         def one(x):
             f, e = point_fields(x), exact_fields(x)
             n = x / jnp.linalg.norm(x)
             P = I3 - jnp.outer(n, n)
-            # the induced metric only (see the docstring): never h_rr, never h_rA
+            # the induced metric only (see the docstring): never h_rr, never h_rA; for the
+            # stationary system the twist potential psi as well (Dirichlet data, like V)
+            extra = [f.psi - e.psi] if stat else []
             return jnp.concatenate([pack_sym(P @ (f.h - e.h) @ P) * OFFW,
-                                    jnp.array([f.lam - e.lam])])
+                                    jnp.array([f.lam - e.lam] + extra)])
 
         R = jax.vmap(one)(xs)
         drop = getattr(cfg, "drop_inner_ls", ()) or ()
         out = {"h": _drop_legendre_modes(R[:, :6], xs, drop),
                "lam": _drop_legendre_modes(R[:, 6][:, None], xs, drop)[:, 0]}
+        if stat:
+            out["psi"] = _drop_legendre_modes(R[:, 7][:, None], xs, drop)[:, 0]
         if getattr(cfg, "inner_tangential", False):
             # not mode-filtered: --drop-inner-l is a diagnostic, and the two are not combined
             T = _tangential_gradient(one, xs)
             out["h_dtan"], out["lam_dtan"] = T[:, :6], T[:, 6]
+            if stat:
+                out["psi_dtan"] = T[:, 7]
         return out
+
+    if is_stationary(point_fields, xs[0]):
+        raise NotImplementedError("the stationary system has inner data from an exact solution "
+                                  "only (inner_bc = 'reference', e.g. --kerr)")
 
     def one(x):
         f = point_fields(x)
@@ -386,16 +422,21 @@ def outer_bc_raw(point_fields, xs, cfg, exact_fields=None, lam_inf=None) -> dict
         if exact_fields is None:
             raise ValueError("dirichlet_exact outer BC needs exact_fields")
 
+        stat = is_stationary(point_fields, xs[0])
+
         def one(x):
             f = point_fields(x)
             e = exact_fields(x)
             return jnp.concatenate([
                 pack_sym(f.h - e.h) * OFFW,
-                jnp.array([f.lam - e.lam]),
+                jnp.array([f.lam - e.lam] + ([f.psi - e.psi] if stat else [])),
             ])
 
         R = jax.vmap(one)(xs)
-        return {"h": R[:, :6], "lam": R[:, 6]}
+        out = {"h": R[:, :6], "lam": R[:, 6]}
+        if stat:
+            out["psi"] = R[:, 7]
+        return out
 
     if cfg.outer_bc == "robin":
         ph, pG, pl = cfg.robin_exps["h"], cfg.robin_exps["G"], cfg.robin_exps["lam"]
@@ -411,11 +452,20 @@ def outer_bc_raw(point_fields, xs, cfg, exact_fields=None, lam_inf=None) -> dict
         # The metric condition is left alone: its rho^-2 content (g2 - 1 = -M^2/rho^2 + ...) is
         # physical too, and the dipole there is a gauge mode, to be handled by a centre-of-mass
         # condition rather than by a decay kernel.
+        stat = is_stationary(point_fields, xs[0])
         use_gh = bool(getattr(cfg, "robin_lam_potential", True))
         exps_lam = [pl + i for i in range(orders["lam"])]
         if use_gh and bool(getattr(cfg, "robin_lam_drop_dipole", True)):
             exps_lam = drop_power(exps_lam, 2.0)
-        if use_gh:
+        # The twist potential decays as -2 J.n/rho^2 + ...: base 2, so that the rho^-1 power
+        # (a NUT charge) is NOT in the kernel and is forced to vanish.  Order as lambda's.
+        exps_psi = [2.0 + i for i in range(orders.get("psi", orders["lam"]))]
+        if use_gh and stat:
+            # Hansen's mass potential, the stationary P (= gh_potential for psi = 0)
+            lam_field = lambda y: hansen_potential(point_fields(y).lam, point_fields(y).psi)
+            lam_ref = lambda y: hansen_potential(exact_fields(y).lam, exact_fields(y).psi)
+            lam_target = gh_potential(jnp.asarray(lam_inf))
+        elif use_gh:
             lam_field = lambda y: gh_potential(point_fields(y).lam)
             lam_ref = lambda y: gh_potential(exact_fields(y).lam) if exact_fields else None
             lam_target = gh_potential(jnp.asarray(lam_inf))
@@ -432,6 +482,12 @@ def outer_bc_raw(point_fields, xs, cfg, exact_fields=None, lam_inf=None) -> dict
             if cfg.robin_source:
                 sh = robin_operator(lambda y: exact_fields(y).h, x, ph, orders["h"], I3)
                 sl = robin_operator_exps(lam_ref, x, exps_lam, lam_target)
+            tail = [rl - sl]
+            if stat:
+                rp = robin_operator_exps(lambda y: point_fields(y).psi, x, exps_psi, 0.0)
+                sp = (robin_operator_exps(lambda y: exact_fields(y).psi, x, exps_psi, 0.0)
+                      if cfg.robin_source else 0.0)
+                tail = [rp - sp, rl - sl]                     # lambda stays the LAST column
             if cfg.robin_include_G:
                 rG = robin_operator(lambda y: point_fields(y).G, x, pG, orders["G"],
                                     jnp.zeros((3, 3, 3)))
@@ -441,13 +497,15 @@ def outer_bc_raw(point_fields, xs, cfg, exact_fields=None, lam_inf=None) -> dict
                                         jnp.zeros((3, 3, 3)))
                 return jnp.concatenate([pack_sym(rh - sh) * OFFW,
                                         pack_gamma(rG - sG),
-                                        jnp.array([rl - sl])])
-            return jnp.concatenate([pack_sym(rh - sh) * OFFW, jnp.array([rl - sl])])
+                                        jnp.array(tail)])
+            return jnp.concatenate([pack_sym(rh - sh) * OFFW, jnp.array(tail)])
 
         R = jax.vmap(one)(xs)
         drop = getattr(cfg, "drop_robin_ls", ()) or ()
         out = {"h": _drop_legendre_modes(R[:, :6], xs, drop),
                "lam": _drop_legendre_modes(R[:, -1][:, None], xs, drop)[:, 0]}
+        if stat:
+            out["psi"] = _drop_legendre_modes(R[:, -2][:, None], xs, drop)[:, 0]
         if cfg.robin_include_G:
             out["G"] = _drop_legendre_modes(R[:, 6:24], xs, drop)
         return out
@@ -611,12 +669,22 @@ def com_flux(point_fields, cfg, n_mu: int | None = None, n_phi: int | None = Non
     dirs = jnp.asarray(_np.stack([st * _np.cos(PHI), st * _np.sin(PHI), MU], -1).reshape(-1, 3))
     wts = jnp.asarray(_np.outer(w, _np.full(n_phi, 2 * _np.pi / n_phi)).reshape(-1))
 
+    weighted = getattr(cfg, "gauge_source", "none") == "weighted"
+
+    def U_of(y):
+        f = point_fields(y)
+        if weighted:
+            # G/2 = ln|E| / 2 (= U for psi = 0): with the weight a below, a conserved flux
+            return 0.25 * jnp.log(f.lam ** 2 + f.psi ** 2)
+        return 0.5 * jnp.log(f.lam)
+
     def integrand(x):
         f = point_fields(x)
-        U = 0.5 * jnp.log(f.lam)
-        dU = jax.grad(lambda y: 0.5 * jnp.log(point_fields(y).lam))(x)
+        U = U_of(x)
+        dU = jax.grad(U_of)(x)
         hn = jnp.linalg.solve(f.h, x / jnp.linalg.norm(x))           # h^jk n_j
-        return jnp.sqrt(jnp.linalg.det(f.h)) * (x * (hn @ dU) - U * hn)
+        a = (1.0 + f.psi ** 2 / f.lam ** 2) if weighted else 1.0
+        return a * jnp.sqrt(jnp.linalg.det(f.h)) * (x * (hn @ dU) - U * hn)
 
     out = []
     for r in cfg.com_radii:
@@ -745,6 +813,8 @@ GROUP_KEYS = ("compat", "ricci", "gauge", "lam_eq", "inner", "outer")
 # The first-order models (FieldNet, SymFieldNet) output Gamma independently and need it.
 FIRST_ORDER_PDE_KEYS = ("compat", "ricci", "gauge", "lam_eq")
 METRIC_ONLY_PDE_KEYS = ("ricci", "gauge", "lam_eq")
+# the stationary system (geometry.SFields): one more scalar equation, for the twist potential
+STATIONARY_PDE_KEYS = ("ricci", "gauge", "lam_eq", "psi_eq")
 
 
 def equation_keys(model=None) -> tuple:
@@ -753,6 +823,8 @@ def equation_keys(model=None) -> tuple:
     Keyed off the model's own `derives_gamma`, not off `cfg.arch`, so a caller that hands over
     a metric-only model gets the metric-only loss whatever the config says.
     """
+    if model is not None and getattr(model, "stationary", False):
+        return STATIONARY_PDE_KEYS
     if model is not None and getattr(model, "derives_gamma", False):
         return METRIC_ONLY_PDE_KEYS
     return FIRST_ORDER_PDE_KEYS
@@ -761,6 +833,7 @@ def equation_keys(model=None) -> tuple:
 
 def default_weights(cfg):
     w = {k: jnp.asarray(cfg.eq_weights[k]) for k in ("compat", "ricci", "gauge", "lam_eq")}
+    w["psi_eq"] = jnp.asarray(cfg.eq_weights.get("psi_eq", cfg.eq_weights["lam_eq"]))
     w["inner"] = jnp.asarray(cfg.w_inner)
     w["outer"] = jnp.asarray(cfg.w_outer)
     # PER-FIELD boundary weights, taken from the same eq_weights dict.  `inner`/`outer` are one

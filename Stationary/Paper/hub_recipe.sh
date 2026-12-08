@@ -283,5 +283,29 @@ if [[ $PHASES == *M* ]]; then
     moments $R/wr_rot45_rot
     note M "wr_rot45_rot (rotated Weyl + rotation condition) done"
 fi
+# ----------------------------------------------------------------- N: Kerr, the stationary system
+# g = -V (dt + omega)^2 + h/V: the network gets the twist potential psi as a sixth output (axisymmetric,
+# untwisted metric), the equations gain the psi terms and the psi equation, and the inner data
+# (induced metric, V, psi) come from Kerr in its closed-form harmonic chart w0 (stationary/kerr.py,
+# Paper/notes/kerr_fluxes.tex).  M = 1, a = 0.6 with the inner sphere at rho = 2M, i.e. chart
+# rho_in = 1, M = 0.5, a = 0.3; V >= 0.31 on it (outside the ergosphere).  Recipe network and training.
+#   kerr_a06        the Weyl recipe (phase A): exact Robin source, rho_out = 10, harmonic gauge
+#   kerr_a06_r100   the quadrupole recipe: homogeneous Robin conditions (no source), rho_out = 100,
+#                   harmonic gauge
+#   kerr_a06_wgt    kerr_a06_r100 in the weighted gauge div(a grad x^i) = 0, a = 1 + psi^2/V^2;
+#                   only the gauge differs.  Its Kerr chart is not closed form, so it is graded by the
+#                   chart-independent errors of scripts/grade_kerr.py (2026-12-08).
+KERR=(--kerr --kerr-M 0.5 --kerr-a 0.3 --rho-in 1.0 --vtk-physical-inner 2.0)
+if [[ $PHASES == *N* ]]; then
+    one kerr_a06 "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 10.0 --com-pin 1,1.5,3,6,10
+    one kerr_a06_r100 "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 100.0 --no-robin-source \
+        --com-pin 1,1.5,3,10,30,100
+    one kerr_a06_wgt "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 100.0 --no-robin-source \
+        --com-pin 1,1.5,3,10,30,100 --gauge-source weighted
+    for r in kerr_a06_one kerr_a06_r100_one kerr_a06_wgt_one; do
+        "$PY" -u scripts/grade_kerr.py $R/$r || echo "!!! grade_kerr $r failed"
+    done
+    note N "Kerr runs done (kerr_a06, kerr_a06_r100, kerr_a06_wgt)"
+fi
 echo "=== hub_recipe $PHASES finished $(date -u '+%F %T UTC')"
 note done "phases $PHASES finished"

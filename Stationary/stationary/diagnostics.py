@@ -88,14 +88,17 @@ def exact_comparison(point_fields, exact_fields, cfg: Config, n: int = 4096,
     key = jax.random.PRNGKey(seed)
     xs = sample_shell(key, n, cfg)
 
+    stat = hasattr(jax.eval_shape(point_fields, xs[0]), "psi")
+
     def one(x):
         f = point_fields(x)
         e = exact_fields(x)
+        dp = jnp.abs(f.psi - e.psi) if stat else jnp.zeros(())
         return (jnp.max(jnp.abs(f.h - e.h)), jnp.max(jnp.abs(f.G - e.G)),
-                jnp.abs(f.lam - e.lam))
+                jnp.abs(f.lam - e.lam), dp)
 
-    dh, dG, dl = jax.vmap(one)(xs)
-    return {
+    dh, dG, dl, dp = jax.vmap(one)(xs)
+    out = {
         "max_dh": float(jnp.max(dh)),
         "max_dG": float(jnp.max(dG)),
         "max_dlam": float(jnp.max(dl)),
@@ -103,6 +106,10 @@ def exact_comparison(point_fields, exact_fields, cfg: Config, n: int = 4096,
         "rms_dG": float(jnp.sqrt(jnp.mean(dG**2))),
         "rms_dlam": float(jnp.sqrt(jnp.mean(dl**2))),
     }
+    if stat:                      # the twist potential of the stationary system
+        out["max_dpsi"] = float(jnp.max(dp))
+        out["rms_dpsi"] = float(jnp.sqrt(jnp.mean(dp**2)))
+    return out
 
 
 def radial_profiles(point_fields, cfg: Config, nrho: int = 40, nth: int = 1) -> dict:

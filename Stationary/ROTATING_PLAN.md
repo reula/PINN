@@ -1,5 +1,9 @@
 # Plan: from static to genuinely stationary (rotating) vacuum
 
+**2026-12-08:** the stationary system was implemented by the QUOTIENT route instead (unknowns h, V and
+the twist potential psi; Kerr as the exact solution): `stationary/kerr.py`, Paper/NOTES.md "The
+stationary system in the PINN, and Kerr".  The plan below (the shift route) is not implemented.
+
 Status: **plan for review, nothing implemented.**  Scope chosen with the user: rotation
 (`g_tphi` / twist / Ernst), a first-class geometric-indicator layer, and acceptance as three
 successive gates (no-reference reproduction -> convergence -> physical observables).

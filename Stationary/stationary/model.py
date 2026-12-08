@@ -17,7 +17,7 @@ import flax.linen as nn
 import jax
 import jax.numpy as jnp
 
-from .geometry import Fields, christoffel, gamma3, sym3
+from .geometry import Fields, SFields, christoffel, gamma3, sym3
 
 
 def _rdtype():
@@ -124,6 +124,13 @@ def point_fields(model, params):
         def h_of(y):
             return model.apply(params, y[None, :]).h[0]
 
+        if getattr(model, "stationary", False):
+            def fields(x):
+                f = model.apply(params, x[None, :])
+                return SFields(f.h[0], christoffel(h_of, x), f.lam[0], f.psi[0])
+
+            return fields
+
         def fields(x):
             f = model.apply(params, x[None, :])
             return Fields(f.h[0], christoffel(h_of, x), f.lam[0])
@@ -229,6 +236,8 @@ class HybridNet(nn.Module):
     rho_out: float = 20.0
     out_std: float = 1e-2
     hard_inner: Optional[Callable] = None
+    # the stationary system: one more output, the twist potential psi (geometry.SFields)
+    stationary: bool = False
 
     @nn.compact
     def __call__(self, x):
@@ -243,12 +252,14 @@ class HybridNet(nn.Module):
         z = jnp.concatenate(feats, axis=-1)
         for _ in range(self.depth):
             z = jnp.tanh(_dense(self.width)(z))
-        out = _dense(7, kernel_init=nn.initializers.normal(self.out_std),
-                       bias_init=nn.initializers.zeros)(z)
+        out = _dense(8 if self.stationary else 7, kernel_init=nn.initializers.normal(self.out_std),
+                     bias_init=nn.initializers.zeros)(z)
         h = I3 + sym3(out[..., :6])
         lam = jnp.exp(out[..., 6])
         G = jnp.zeros(x.shape[:-1] + (3, 3, 3))
         h, lam = _blend_inner(x, h, lam, self.rho_in, self.hard_inner)
+        if self.stationary:
+            return SFields(h, G, lam, out[..., 7])
         return Fields(h, G, lam)
 
 
@@ -377,6 +388,12 @@ class AxisymHybridNet(nn.Module):
     # impossible -- as in the spectral reference.  Without it the converged runs carried a spurious
     # l = 1, 3 part of lambda of up to 3e-3 at rho ~ 2 (DSGNAR.md 9.2), as large as the quadrupole.
     reflect: bool = False
+    # The stationary system (geometry.SFields): a sixth output, the twist potential psi, a scalar
+    # function of (rho, mu) like u.  It is ODD under z -> -z (Kerr: psi = -2 M a cos(theta)/Sigma),
+    # so with `reflect` its parity is -1.  The metric keeps the untwisted form above (no
+    # n x z components), i.e. the chart has zero rotation flux about the axis -- for Kerr the
+    # closed-form harmonic chart w0 (stationary/kerr.py).
+    stationary: bool = False
 
     @nn.compact
     def __call__(self, x):
@@ -398,7 +415,7 @@ class AxisymHybridNet(nn.Module):
             return jnp.concatenate(feats, axis=-1)
 
         dense = [_dense(self.width) for _ in range(self.depth)]
-        head = _dense(5, kernel_init=nn.initializers.normal(self.out_std),
+        head = _dense(6 if self.stationary else 5, kernel_init=nn.initializers.normal(self.out_std),
                       bias_init=nn.initializers.zeros)
 
         def trunk(z):
@@ -409,7 +426,8 @@ class AxisymHybridNet(nn.Module):
         out = trunk(feats_of(mu))
         if self.reflect:
             mirror = trunk(feats_of(-mu))
-            parity = jnp.array([1.0, 1.0, -1.0, 1.0, 1.0])      # a, b, c, d, u
+            parity = jnp.array([1.0, 1.0, -1.0, 1.0, 1.0]
+                               + ([-1.0] if self.stationary else []))   # a, b, c, d, u[, psi]
             out = 0.5 * (out + parity * mirror)
 
         d3 = jnp.eye(3)
@@ -423,4 +441,6 @@ class AxisymHybridNet(nn.Module):
              + out[..., 3][:, None, None] * zz)
         G = jnp.zeros(x.shape[:-1] + (3, 3, 3))
         h, lam = _blend_inner(x, h, jnp.exp(out[..., 4]), self.rho_in, self.hard_inner)
+        if self.stationary:
+            return SFields(h, G, lam, out[..., 5])
         return Fields(h, G, lam)

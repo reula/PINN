@@ -53,6 +53,10 @@ def make_model(cfg: Config):
               rho_in=cfg.rho_in, rho_out=cfg.rho_out)
     if cfg.arch in ("sym", "sym_hybrid", "axisym_hybrid"):
         kw["decay"] = cfg.decay_feature
+    if getattr(cfg, "kerr", False):
+        if cfg.arch not in ("axisym_hybrid", "hybrid"):
+            raise SystemExit("--kerr (the stationary system) needs --arch axisym_hybrid or hybrid")
+        kw["stationary"] = True
     if getattr(cfg, "z_reflect", False):
         if cfg.arch != "axisym_hybrid":
             raise SystemExit("--z-reflect is implemented for --arch axisym_hybrid only")
@@ -90,6 +94,9 @@ def exact_asset(cfg: Config, n_quad: int | None = None):
     64 nodes is accurate to ~1e-12 away from the rods.  None (the default) means
     `cfg.weyl_n_quad`, so training and every boundary condition are untouched.
     """
+    if getattr(cfg, "kerr", False):
+        from .kerr import kerr_fields
+        return kerr_fields(cfg.kerr_M, cfg.kerr_a)
     if getattr(cfg, "weyl", False):
         from .weyl import Rods, rotated_fields, rotation_matrix
         rot = (rotation_matrix(cfg.weyl_rotate_deg)
@@ -397,9 +404,14 @@ def print_config_summary(cfg: Config):
     print("effective configuration (every value below is a flag; check them)")
     print(f"  model       {cfg.arch}   {cfg.width} x {cfg.depth}, fourier {cfg.fourier}"
           f"   (Gamma derived from h)")
-    print(f"  exact data  R0 = {cfg.R0:g}   lambda_0 = {cfg.lam0:.7g}"
-          f"   S1 = {cfg.lam_bc_S1:g}   S2 = {cfg.lam_bc_S2:g}"
-          f"   ->  lambda -> k = {k:.7g}" + ("" if abs(k - 1.0) < 1e-9 else "   (k != 1!)"))
+    if getattr(cfg, "kerr", False):
+        print(f"  exact data  KERR (stationary system, psi output)   M = {cfg.kerr_M:g}   "
+              f"a = {cfg.kerr_a:g}   (chart units; J = {cfg.kerr_M * cfg.kerr_a:g})   "
+              f"gauge {cfg.gauge_source}")
+    else:
+        print(f"  exact data  R0 = {cfg.R0:g}   lambda_0 = {cfg.lam0:.7g}"
+              f"   S1 = {cfg.lam_bc_S1:g}   S2 = {cfg.lam_bc_S2:g}"
+              f"   ->  lambda -> k = {k:.7g}" + ("" if abs(k - 1.0) < 1e-9 else "   (k != 1!)"))
     print(f"  domain      rho in [{cfg.rho_in:g}, {cfg.rho_out:g}]"
           f"   inner sphere areal radius {cfg.inner_radius:g}"
           f"   h_rr {cfg.inner_h_rr if cfg.inner_h_rr is not None else 'free'}"
@@ -454,6 +466,11 @@ def print_reference_summary(cfg: Config, exact_fields):
     """
     lam_in = float(exact_fields(cfg.rho_in * jnp.array([1.0, 0.0, 0.0])).lam)
     lam_out = float(exact_fields(cfg.rho_out * jnp.array([1.0, 0.0, 0.0])).lam)
+    if getattr(cfg, "kerr", False):
+        pole = float(exact_fields(cfg.rho_in * jnp.array([0.0, 0.0, 1.0])).psi)
+        print(f"[ref] Kerr: V({cfg.rho_in:g}, equator) = {lam_in:.6f}   psi({cfg.rho_in:g}, pole) = "
+              f"{pole:.6f}   V({cfg.rho_out:g}) = {lam_out:.6f}   V -> 1")
+        return
     k = exact.k_from_lambda0(cfg.R0, cfg.lam0, r_areal=cfg.inner_radius)
     print(f"[ref] exact reference: lambda({cfg.rho_in:g}) = {lam_in:.6f} "
           f"(imposed {cfg.lam0:g})   lambda({cfg.rho_out:g}) = {lam_out:.6f}   "
@@ -2151,9 +2168,18 @@ def parse_args(argv=None):
                    help="inner data: the round sphere + polynomial lambda, or the exact "
                         "reference (for a manufactured run whose solution is neither)")
     p.add_argument("--gauge-source", type=str, default=None,
-                   choices=("none", "cylindrical"),
+                   choices=("none", "cylindrical", "weighted"),
                    help="harmonic gauge, or the cylindrical source a chart adapted to an "
-                        "axisymmetric solution carries (built from the candidate's metric)")
+                        "axisymmetric solution carries (built from the candidate's metric), or "
+                        "(stationary) the weighted gauge div(a grad x^i) = 0, a = 1 + psi^2/V^2")
+    p.add_argument("--kerr", action="store_true",
+                   help="the STATIONARY system with Kerr as the exact solution (stationary/kerr.py): "
+                        "implies --ref-solution --robin-source --inner-bc reference --outer-bc robin "
+                        "--lam-inf 1 and an axisymmetric network with the twist potential psi")
+    p.add_argument("--kerr-M", type=float, default=None, dest="kerr_M",
+                   help="Kerr mass in CHART units (M_phys / rho_in_phys for rho_in = 1)")
+    p.add_argument("--kerr-a", type=float, default=None, dest="kerr_a",
+                   help="Kerr spin parameter a = J/M in CHART units")
     p.add_argument("--weyl", action="store_true",
                    help="manufactured run on the Weyl two-black-hole reference; implies "
                         "--inner-bc reference --gauge-source cylindrical --outer-bc robin "
@@ -2499,6 +2525,33 @@ def parse_args(argv=None):
             cfg.rho_out = 10.0 * cfg.rho_in
         if a.lam_inf is None:
             cfg.lam_inf = 1.0            # lambda -> 1 at infinity for Weyl
+    if a.kerr_M is not None:
+        cfg.kerr_M = float(a.kerr_M)
+    if a.kerr_a is not None:
+        cfg.kerr_a = float(a.kerr_a)
+    if a.kerr:
+        # as --weyl: the exact solution gives the inner data, the Robin source and the reference
+        cfg.kerr = True
+        cfg.ref_solution = True
+        cfg.robin_source = True
+        cfg.inner_bc = "reference"
+        if a.gauge_source is None:
+            cfg.gauge_source = "none"           # harmonic: Kerr's chart w0 is closed form
+        if a.arch is None:
+            cfg.arch = "axisym_hybrid"
+        if a.outer_bc is None:
+            cfg.outer_bc = "robin"
+        if a.lam_inf is None:
+            cfg.lam_inf = 1.0
+        from .kerr import Kerr
+        rho_in = cfg.rho_in if a.rho_in is not None else 1.0
+        cfg.rho_in = rho_in
+        if a.rho_out is None:
+            cfg.rho_out = 10.0 * rho_in
+        vmin = Kerr(cfg.kerr_M, cfg.kerr_a).ergo_margin(rho_in)
+        if not vmin > 0.0:
+            raise SystemExit(f"--kerr: V = {vmin:.3g} on the inner sphere rho = {rho_in:g}: it cuts "
+                             f"the ergosphere, where h is not Riemannian.  Move it out.")
     if a.no_robin_source:
         # after the --weyl block, which sets it on: this is the way to ask for the run without
         cfg.robin_source = False

@@ -623,3 +623,52 @@ Theory and exact-solution checks only; no network run. Written up in `Paper/note
    homogeneous part, so the leading quadrupole and octupole coefficients are unchanged; not expanded further.
    Subleading terms of each l are chart dependent, so a fit at finite radius must separate the leading power.
    Expansion argument, not a computation.
+
+
+## The stationary system in the PINN, and Kerr (2026-12-08)
+
+The user's request: implement the stationary extension in the PINN infrastructure and try Kerr with the
+axisymmetric network.  This is the quotient (Ernst) route, g = -V (dt + omega)^2 + h/V, not the
+shift route of `ROTATING_PLAN.md`: the unknowns are h, V (= the code's lambda) and the twist potential
+psi, and omega is never needed.
+
+1. **Code.**
+   a. `stationary/geometry.py`: `SFields(h, G, lam, psi)`; `residuals_at` dispatches on it to
+      `_residuals_stationary`: ricci = R_ij - (dV dV + dpsi dpsi)/(2V^2), gauge, lam_eq =
+      Delta_h V - (|dV|^2 - |dpsi|^2)/V, and a new group psi_eq = Delta_h psi - 2 dV.dpsi/V (scale
+      exponent and weight default to lam_eq's).  Only the default forms (full Ricci, "lambda" form).
+   b. `stationary/model.py`: `stationary=True` gives `AxisymHybridNet` a sixth output psi (odd under
+      z -> -z with `--z-reflect`) and `HybridNet` an eighth.  The axisymmetric metric stays untwisted
+      (no n x z terms), so its chart has zero rotation flux about the axis.
+   c. `stationary/losses.py`: psi is Dirichlet inner data (inner_bc = reference only); outer Robin on
+      psi with base 2, order as lambda's, so a rho^-1 (NUT) term is not in the kernel; the scalar Robin
+      condition acts on Hansen's potential (1 - V^2 - psi^2)/(4V) (= P for psi = 0);
+      `--gauge-source weighted` = Gamma^i = h^ij d_j ln(1 + psi^2/V^2) from the candidate's fields;
+      the centre-of-mass flux uses U = ln(V)/2 in the harmonic gauge (the bare D of the note, whose
+      volume term is O(J^2)) and G/2 = ln|E|/2 with the weight a in the weighted gauge (conserved).
+   d. `stationary/kerr.py`: Kerr in the untwisted harmonic chart w0 (z = u cos th, x + iy = A(u)
+      sin th e^{i phi}, A = u cos chi + a sin chi), chart point -> (u, theta) by Newton with an
+      implicit-function JVP (derivatives to any order).  `--kerr --kerr-M --kerr-a` (chart units) set
+      it as inner data, Robin source and reference, like `--weyl`; the inner sphere must lie outside
+      the ergosphere (checked).
+   e. `scripts/grade_kerr.py`: chart errors against w0 (harmonic gauge only) and chart-INDEPENDENT
+      errors: the network's E gives Boyer-Lindquist r - i a cos th = 2M/(1 - E), and
+      e_rr = (Q/Delta) |dr|^2_h - 1, e_cc = Q |d cos th|^2_h - sin^2 th, e_rc, e_pp =
+      h(d_phi, d_phi)/(Delta sin^2 th) - 1 vanish for Kerr in any chart (checked: 1e-15 in w0 and in a
+      radially bumped chart); plus the conserved surface mass on five spheres.
+2. **Verified** (`tests/test_kerr.py`, 8 tests): Kerr (M = 0.5, a = 0.3) solves the stationary system
+   in harmonic gauge to 1e-15 at four points; a = 0 is the paper's spherical solution to 1e-16; the
+   Ernst potential; the ergosphere check; the network path and the loss (groups pde_psi_eq,
+   inner_psi, outer_psi); psi odd with --z-reflect; the exact solution is a zero of every boundary
+   term; centre-of-mass flux 0 for Kerr and M k for Kerr translated by k; the weighted gauge source on
+   the harmonic chart is O(J^2/rho^5).  The rest of the suite passes except
+   `test_laplace_robin.py::test_network_solve_with_an_order_ramp_matches_the_exact_solution`, which
+   fails identically without these changes (its last stage ends at 3% of its start loss, the test
+   asks for 1%), and `tests/test_pins.py` (1 failure, 6 errors: `Config` rejects the value pins together with the default `pin_h_robin = True`), also identical without these changes.
+3. **Runs: recipe phase N** (`Paper/hub_recipe.sh`), M = 1, a = 0.6, inner sphere at rho = 2M (chart
+   rho_in = 1, M = 0.5, a = 0.3; V >= 0.31 on it), recipe network (axisymmetric, width 20, 16384 +
+   1024 + 1024 points) and the single-run scheme:
+   a. `kerr_a06_one`: the Weyl recipe (exact Robin source, rho_out = 10), harmonic gauge.
+   b. `kerr_a06_r100_one`: homogeneous Robin conditions (no source), rho_out = 100, harmonic gauge.
+   c. `kerr_a06_wgt_one`: b in the weighted gauge; only the gauge differs.  Graded by grade_kerr.py.
+   A SMOKE run of the phase passed (pipeline only).
