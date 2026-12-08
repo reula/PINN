@@ -268,6 +268,23 @@ $P^{(n+1)}={\cal C}\bigl[\tilde DP^{(n)}-\tfrac12n(2n-1)\tilde R\,P^{(n-1)}\bigr
 \item What is added here is not a new definition but its form: the dipole as a flux through any finite surface (with the volume term, or conserved in the weighted gauge), which can be imposed as a term of the loss. The rotation condition $F_R=0$ has no counterpart among the moments: it fixes a decaying mode of the chart, invisible at $\Lambda$.
 \end{enumerate}
 
+\subsection{The weighted gauge as a conformal rescaling}
+In three dimensions $\Delta_{\hat h}f=a^{-3}\nabla_a(a\nabla^af)$ for $\hat h=a^2h$, so the weighted gauge is the harmonic gauge of the rescaled metric $\hat h$, and $\nabla_a(a\nabla^aG)=0$ says that $G$ is $\hat h$-harmonic.
+With $a\,\partial_\nu\,\dd A_h=\partial_{\hat\nu}\,\dd A_{\hat h}$ the conserved flux is the plain Green identity of the static case,
+\begin{equation}
+  \oint_S a\bigl(x^i\partial_\nu G-G\,\partial_\nu x^i\bigr)\dd A_h=\oint_S\bigl(x^i\partial_{\hat\nu}G-G\,\partial_{\hat\nu}x^i\bigr)\dd A_{\hat h}.
+\end{equation}
+So choice 2 is the static structure verbatim, with $h\to\hat h=(|E|^2/V^2)^2h$ and $U\to\tfrac12\ln|E|$.
+One can keep $h$ as the unknown (equations unchanged, gauge source $\Gamma^i=h^{ij}\partial_j\ln a$, as in Eq.~\eqref{eqs}) or take $\hat h$ in plain harmonic gauge; then the Ricci equation gains the conformal terms, with second derivatives of $\sigma=\ln a$:
+$\hat R_{ab}=R_{ab}-\nabla_a\nabla_b\sigma+\nabla_a\sigma\nabla_b\sigma-(\Delta\sigma+|\nabla\sigma|^2)h_{ab}$.
+
+The decay of $\hat h$ and the multipoles:
+\begin{enumerate}
+\item Choice 2: $a-1\simeq4J^2\cos^2\theta/\rho^4$, so $\hat h-h=O(J^2/\rho^4)$, the same order at which $h$ itself first feels the rotation. The leading form $\delta_{ij}-(M^2/\rho^2)(\delta_{ij}-n_in_j)$ and the mass and dipole formulas are those of the static case.
+\item Choice 1: $a=V^{-2}\simeq1+4M/\rho$, so $\hat h\simeq(1+8M/\rho)h$ has a $1/\rho$ tail and a mass of its own ($4M$), unlike $h$. The decay changes at leading order, the outer conditions would change, and the dipole is the weighted flux \eqref{Dtilde}.
+\item The Geroch--Hansen recipe is tied to $h$: it needs $\tilde h=\Omega^2h$ smooth at $\Lambda$ and $P^{(0)}=\Omega^{-1/2}\phi$. Starting from $\hat h$ one must use $\hat\Omega=\Omega/a$, which gives back the same $\tilde h$ and the same moments. Applied to $\hat h$ as if it were $h$ (that is, $P^{(0)}=\hat\Omega^{-1/2}\phi$) it would change: in choice 1, $1/a=1-4M\tilde\rho+\dots$ is not differentiable at $\Lambda$ and the recipe fails; in choice 2, $a-1=4J^2\tilde z^2\tilde\rho^2+\dots$ vanishes to fourth order at $\Lambda$, so the moments agree through the octupole and differ from the next one on.
+\end{enumerate}
+
 \section{Consequences for a stationary run}
 \begin{enumerate}
 \item Translations: in the $h$-harmonic gauge impose $D_\infty=0$, Eq.~\eqref{Dinf}; the bare flux is not enough. Alternatively use the weighted gauge of Sec.~\ref{sec:gauge}, choice 2 ($\Gamma^i=h^{ij}\partial_j\ln(1+\psi^2/V^2)$), and impose the conserved flux, a pure surface condition like the static one.

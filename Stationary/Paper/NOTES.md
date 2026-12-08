@@ -600,3 +600,11 @@ Theory and exact-solution checks only; no network run. Written up in `Paper/note
    R_ab = 2(dphi_M dphi_M + dphi_J dphi_J - dphi_K dphi_K): checked on Kerr in `scripts/stationary_gauge_checks.py`,
    section 4). D_inf = 0 is Geroch's center of mass (zero Hansen mass dipole); the rotation condition has no
    counterpart among the moments.
+
+4. **The weighted gauge is a conformal rescaling** (user's remark, 2026-12-08). In 3D, Lap_{a^2 h} f =
+   a^-3 div(a grad f): the weighted gauge is the harmonic gauge of hhat = a^2 h, G is hhat-harmonic and the conserved
+   flux is the plain Green identity in hhat. Choice 2 is then the static structure verbatim (hhat = (|E|^2/V^2)^2 h,
+   U -> ln|E| / 2). Decay: choice 2 changes h only at O(J^2/rho^4) (mass and dipole formulas as in the static case);
+   choice 1 gives hhat a 1/rho tail (mass 4M). Geroch–Hansen is tied to h: from hhat use Omega/a; applied naively to
+   hhat it fails in choice 1 and agrees only through the octupole in choice 2. Note subsection "The weighted gauge as
+   a conformal rescaling".
