@@ -615,3 +615,11 @@ Theory and exact-solution checks only; no network run. Written up in `Paper/note
    rewritten around the kept gauge (flux with the factor 1/2, since G = 2U statically), the Schwarzschild comparison
    table was removed, and the multipole remark now says: with Omega/a the Geroch–Hansen moments are the same at every
    order; applied naively to a^2 h, the same at least through the octupole.
+
+6. **Higher moments matter too** (user, 2026-12-08: the quadrupole field was studied and higher orders may be).
+   Geroch–Hansen moments computed from h are the same at every order (h stays the unknown; the gauge only changes
+   the chart). Read from the far field as the coefficient of the l-pole at rho^-(l+1): the weighted chart shifts a
+   potential by xi . grad U = 2 M J^2 sin^2(th)/rho^5 (l = 0, 2 only) and by rho^-4 terms with l <= 2 from the
+   homogeneous part, so the leading quadrupole and octupole coefficients are unchanged; not expanded further.
+   Subleading terms of each l are chart dependent, so a fit at finite radius must separate the leading power.
+   Expansion argument, not a computation.
