@@ -127,37 +127,27 @@ The idea does work one multipole order up.
 Under a translation the current quadrupole (the $l=2$ moment of $\psi$) changes, to leading order, by a multiple of the symmetric trace-free part of $k\otimes J$, whose squared norm $\tfrac12|k|^2|J|^2+\tfrac16(k\cdot J)^2$ is positive definite in $k$ when $J\neq0$; minimizing the norm of the current quadrupole over $k$ therefore has a unique solution, a ``center of spin''.
 It is in general a different point from the center of mass, it does not exist for $J=0$, and it needs a higher moment, which is harder to extract accurately; we keep the center of mass, Eq.~\eqref{Dinf}.
 
-\section{A conserved center of mass in another gauge}\label{sec:gauge}
+\section{A conserved center of mass in a weighted gauge}\label{sec:gauge}
 The current of Eq.~\eqref{Msurf} is not a gradient, but it is one up to a factor:
 \begin{equation}
-  \frac{\nabla V}{V}+\frac{\psi\nabla\psi}{V^2}=\frac1{V^2}\,\nabla F,\qquad F=\tfrac12\bigl(V^2+\psi^2-1\bigr)=\tfrac12\bigl(|\mathcal E|^2-1\bigr).
+  \frac{\nabla V}{V}+\frac{\psi\nabla\psi}{V^2}=a\,\nabla G,\qquad a=\frac{|\mathcal E|^2}{V^2}=1+\frac{\psi^2}{V^2},\qquad G=\ln|\mathcal E|=\tfrac12\ln\bigl(V^2+\psi^2\bigr),
 \end{equation}
-The other current, $\nabla\psi/V^2$, has the same factor.
-So $F$ and $\psi$ are both in the kernel of the same linear operator,
+so $\nabla_a(a\nabla^aG)=0$.
+If the coordinates are chosen in the kernel of the same operator, $\nabla_a(a\nabla^ax^i)=0$, Green's identity makes the mass and its dipole exactly conserved surface integrals, with no volume terms:
 \begin{equation}
-  L f\equiv\nabla_a\bigl(V^{-2}\nabla^af\bigr),\qquad LF=0,\qquad L\psi=0,
+  M=\frac1{8\pi}\oint_S a\,\partial_\nu G\,\dd A_h, \qquad
+  \tilde D^i=\frac12\oint_S a\bigl(x^i\partial_\nu G-G\,\partial_\nu x^i\bigr)\dd A_h=4\pi M\,x_c^i . \label{Dtilde}
 \end{equation}
-which in three dimensions is, up to a factor, the Laplacian of the conformal metric $\tilde h=V^{-4}h$.
-If the coordinates are chosen in the kernel of $L$ too, $Lx^i=0$, i.e.\ harmonic for $\tilde h$ instead of $h$, or in terms of $h$ the gauge source
-\begin{equation}
-  \Gamma^i=-2\,h^{ij}\partial_j\ln V ,
-\end{equation}
-then Green's identity for $L$ makes all of the following exactly conserved surface integrals, with no volume terms:
-\begin{align}
-  M&=\frac1{8\pi}\oint_S V^{-2}\,\partial_\nu F\,\dd A_h, &
-  \tilde D^i&=\frac12\oint_S V^{-2}\bigl(x^i\partial_\nu F-F\,\partial_\nu x^i\bigr)\dd A_h=4\pi M\,x_c^i, \label{Dtilde}\\
-  N&\propto\oint_S V^{-2}\,\partial_\nu\psi\,\dd A_h, &
-  J^i&=\pm\frac1{8\pi}\oint_S V^{-2}\bigl(x^i\partial_\nu\psi-\psi\,\partial_\nu x^i\bigr)\dd A_h ,
-\end{align}
-together with the rotation flux $\frac1{16\pi}\epsilon_{kij}\oint V^{-2}(x^i\partial_\nu x^j-x^j\partial_\nu x^i)\,\dd A_h$.
-Asymptotically $F=-2M/\rho-2M\,x_c\!\cdot n/\rho^2+\dots$ (the term $4M^2/\rho^2$ has $l=0$ and does not contribute), so $\tilde D$ is the mass dipole and a translation changes it by $4\pi Mk_T$; for $\psi=0$ it reduces to twice the divergence of $\nabla U$, the static case in a different gauge.
-The gauge source contains first derivatives of $V$ only, so the principal part of the system becomes triangular and stays elliptic.
+The mass is Eq.~\eqref{Msurf}. Asymptotically $G=-2M/\rho-2M\,x_c\!\cdot n/\rho^2+\dots$, so $\tilde D$ is the mass dipole and a translation changes it by $4\pi Mk_T$.
+The rotation flux carries the same weight, $\frac1{16\pi}\epsilon_{kij}\oint a\,(x^i\partial_\nu x^j-x^j\partial_\nu x^i)\,\dd A_h$.
+For $\psi=0$: $a=1$, $G=2U$, and this is the static paper exactly (for Schwarzschild the chart $\rho=r-M$).
+The angular momentum is not a conserved flux in this gauge ($\psi$ is not in the kernel); it is still the dipole of $\psi$ at infinity.
 
-Checked so far: on Kerr $LF$ and $L\psi$ vanish to $10^{-16}$ (while $LU=0.46$ at the same point), and the mass in~\eqref{Dtilde} is Eq.~\eqref{Msurf}.
-Not done: the $\tilde h$-harmonic coordinates of Kerr (we do not have them in closed form), any run, and a search of the literature.
+The factor is not unique: for any function $\bar G(G)$ the same current is $\bar a\,\nabla\bar G$ with $\bar a=a/\bar G'$.
+For instance $\bar a=V^{-2}$, $\bar G=\tfrac12(|\mathcal E|^2-1)$ has $\psi$ in its kernel too, so the angular momentum is conserved as well; but it does not reduce to the gauge of the static paper (Schwarzschild's chart becomes $r-3M$, and the metric components gain a $1/\rho$ tail).
+We keep $a=|\mathcal E|^2/V^2$ only.
 
-\subsection{The equations in a weighted gauge}
-The factor is not unique: for any function $G(F)$ the same current is $a\,\nabla G$ with $a=V^{-2}/G'(F)$, and the gauge $\nabla_a(a\nabla^ax^i)=0$ makes $\oint a\,(x^i\partial_\nu G-G\,\partial_\nu x^i)\,\dd A_h$ conserved.
+\subsection{The equations}
 With $h$, $V$, $\psi$ as unknowns the field equations do not change; only the gauge condition does:
 \begin{align}
   R_{ab}(h)&=\frac{\partial_aV\partial_bV+\partial_a\psi\,\partial_b\psi}{2V^2}, &
@@ -165,42 +155,27 @@ With $h$, $V$, $\psi$ as unknowns the field equations do not change; only the ga
   \Delta_h\psi&=\frac{2\nabla V\!\cdot\!\nabla\psi}{V}, &
   \Gamma^i&=h^{ij}\partial_j\ln a , \label{eqs}
 \end{align}
-with $\Gamma^i=h^{jk}\Gamma^i_{jk}$.
+with $\Gamma^i=h^{jk}\Gamma^i_{jk}$ and $\ln a=\ln(1+\psi^2/V^2)$; the gauge source is of order $J^2/\rho^5$.
 In the solver this is one more scalar field and its equation, and a gauge residual $\Gamma^i-h^{ij}\partial_j\ln a$ in place of $\Gamma^i$.
-In the gauge-reduced form the Ricci equation reads $-\tfrac12h^{cd}\partial_c\partial_dh_{ab}+\nabla_a\nabla_b\ln a+\dots$, so second derivatives of $V$ and $\psi$ enter the metric equation and the principal part is triangular.
-Equivalently one can take $\tilde h=a^2h$ as the unknown in the ordinary harmonic gauge: with $\varphi=-\ln a$,
+In the gauge-reduced form the Ricci equation reads $-\tfrac12h^{cd}\partial_c\partial_dh_{ab}+\nabla_a\nabla_b\ln a+\dots$, so second derivatives of $V$ and $\psi$ enter the metric equation and the principal part is triangular and stays elliptic.
+
+\subsection{The same gauge as a conformal rescaling}
+In three dimensions $\Delta_{\hat h}f=a^{-3}\nabla_a(a\nabla^af)$ for $\hat h=a^2h$, so the weighted gauge is the harmonic gauge of the rescaled metric $\hat h=(|\mathcal E|^2/V^2)^2h$, and $G$ is $\hat h$-harmonic.
+With $a\,\partial_\nu\,\dd A_h=\partial_{\hat\nu}\,\dd A_{\hat h}$ the conserved flux is the plain Green identity of the static case,
 \begin{equation}
-  \tilde R_{ab}=R_{ab}(h)+\tilde\nabla_a\tilde\nabla_b\varphi-\partial_a\varphi\,\partial_b\varphi+\bigl(\tilde\Delta\varphi+|\tilde\nabla\varphi|^2\bigr)\tilde h_{ab},\qquad \tilde\Delta G=0 ,
+  \tilde D^i=\frac12\oint_S\bigl(x^i\partial_{\hat\nu}G-G\,\partial_{\hat\nu}x^i\bigr)\dd A_{\hat h},
 \end{equation}
-and the equation for $G$ is the linear Laplace equation.
+so in terms of $\hat h$ this is the static structure verbatim, with $U\to\tfrac12\ln|\mathcal E|$.
+One can therefore also take $\hat h$ as the unknown in the ordinary harmonic gauge: with $\varphi=-\ln a$,
+\begin{equation}
+  \hat R_{ab}=R_{ab}(h)+\hat\nabla_a\hat\nabla_b\varphi-\partial_a\varphi\,\partial_b\varphi+\bigl(\hat\Delta\varphi+|\hat\nabla\varphi|^2\bigr)\hat h_{ab},\qquad \hat\Delta G=0 .
+\end{equation}
+Far away $a-1\simeq4J^2\cos^2\theta/\rho^4$, so $\hat h-h=O(J^2/\rho^4)$, the same order at which $h$ itself first feels the rotation: the leading form $\delta_{ij}-(M^2/\rho^2)(\delta_{ij}-n_in_j)$, the outer conditions and the mass and dipole formulas are those of the static case.
 
-Two choices of the factor:
-\begin{enumerate}
-\item $a=V^{-2}$, $G=F$: the gauge of Eq.~\eqref{Dtilde}, $\Gamma^i=-2h^{ij}\partial_j\ln V$. Both $F$ and $\psi$ are in the kernel, so the center of mass and the angular momentum are conserved fluxes. It does \emph{not} reduce to the harmonic gauge of the static paper.
-\item $a=|\mathcal E|^2/V^2=1+\psi^2/V^2$, $G=\ln|\mathcal E|$: $\Gamma^i=h^{ij}\partial_j\ln(1+\psi^2/V^2)$. For $\psi=0$ it is the harmonic gauge with $G=U$, i.e.\ the static paper exactly, and the gauge source is of order $J^2/\rho^5$. The center of mass $\oint a\,(x^i\partial_\nu G-G\,\partial_\nu x^i)\,\dd A_h=4\pi Mx_c^i$ is conserved; $\psi$ is not in the kernel, so the angular momentum is not a conserved flux.
-\end{enumerate}
-On Kerr, $\nabla_a(a\nabla^aG)$ vanishes for both choices and the Ricci equation of $h$ holds (exact arithmetic, \texttt{scripts/stationary\_gauge\_checks.py}).
+Checked: on Kerr $\nabla_a(a\nabla^aG)$ vanishes and the Ricci equation of $h$ holds (exact arithmetic, \texttt{scripts/stationary\_gauge\_checks.py}).
+Not done: any run, and a search of the literature.
 
-\subsection{Schwarzschild in the two gauges}
-With $h=\dd r^2+r(r-2M)\,\dd\Omega^2$ and $V=1-2M/r$:
-\begin{center}
-\begin{tabular}{lcc}
-\toprule
- & choice 2 (= static paper) & choice 1, $a=V^{-2}$\\
-\midrule
-radial coordinate & $\rho=r-M$ & $\tilde\rho=r-3M$\\
-$h_{ij}$ & $\delta_{ij}-\dfrac{M^2}{\rho^2}(\delta_{ij}-n_in_j)$ & $\delta_{ij}+\Bigl(\dfrac{4M}{\tilde\rho}+\dfrac{3M^2}{\tilde\rho^2}\Bigr)(\delta_{ij}-n_in_j)$\\[2mm]
-$V$ & $\dfrac{\rho-M}{\rho+M}$ & $\dfrac{\tilde\rho+M}{\tilde\rho+3M}$\\[2mm]
-conserved scalar & $U=\tfrac12\ln V$ & $F=-\dfrac{2M(\tilde\rho+2M)}{(\tilde\rho+3M)^2}$\\[2mm]
-chart covers & $r>M$ (horizon at $\rho=M$) & $r>3M$ only\\
-\bottomrule
-\end{tabular}
-\end{center}
-In choice 1 the origin of the chart is the photon sphere $r=3M$, so an inner sphere must lie outside it, and $h$ has a $1/\tilde\rho$ tail, so the outer Robin conditions would have to change.
-The Schwarzschild test of the paper (inner sphere at $r=3.24M$) would have $\tilde\rho_{\rm in}=0.24M$, and the inner sphere of the quadrupole problem ($\lambda_0=1/3$, i.e.\ $r=3M_0$) is exactly the origin of this chart; it could only be posed by using the other radial solution, the freedom $\rho\to\rho+c_2F_2(\rho)$ of the paper.
-Choice 2 has neither problem and is the one to use.
-
-\subsection{Kerr in choice 2}
+\subsection{Kerr in the weighted gauge}
 The weight $a=1+\psi^2/V^2$, with $\psi/V=-2Ma\cos\theta/(r^2-2Mr+a^2\cos^2\theta)$, depends on $r$ and $\theta$, the operator $\nabla_a(a\nabla^a\,\cdot\,)$ does not separate in Boyer--Lindquist coordinates, and we found no closed form.
 $V$ and $\psi$ are the same functions of $(r,\theta)$; only the chart changes.
 Write $x^i=x_0^i+\xi^i$ with $x_0$ the untwisted $h$-harmonic chart ($z_0=(r-M)\cos\theta$, $x_0+iy_0=w_0$); then $\nabla_a(a\nabla^a\xi^i)=-\nabla_a\bigl((a-1)\nabla^ax_0^i\bigr)$.
@@ -228,7 +203,7 @@ $r$ & $a$ on the axis & $\max|\xi^z|$ & $\max|\xi^x|$ & $\max|\xi|/\rho$\\
 \end{tabular}
 \end{center}
 With that pinning the far field is the homogeneous $l=1$ part, $\xi^z\to-0.464\cos\theta/\rho^2$, $\xi^x\to-0.354\sin\theta\cos\phi/\rho^2$.
-So Kerr in choice 2 is the untwisted harmonic chart displaced by at most $0.06M$ ($3\%$ of $\rho$), and $h_{ij}$ changes by $-(\partial_i\xi_j+\partial_j\xi_i)$.
+So Kerr in the weighted gauge is the untwisted harmonic chart displaced by at most $0.06M$ ($3\%$ of $\rho$), and $h_{ij}$ changes by $-(\partial_i\xi_j+\partial_j\xi_i)$.
 The weight is $1$ on the equator and diverges at the ergosurface.
 A Kerr test in this gauge needs this computed chart for its exact data; in the $h$-harmonic gauge the chart is the closed form $w_0$.
 
@@ -236,7 +211,7 @@ A Kerr test in this gauge needs this computed chart for its exact data; in the $
 Restoring $c$: $V=1+2\Phi/c^2+\dots$, $\psi=O(c^{-3})$, $h_{ij}=\delta_{ij}+O(c^{-4})$.
 To leading order $\Delta\Phi=0$ and $\Delta\psi=0$ outside the sources in flat space, with $\Phi$ the Newtonian potential and $\psi$ the scalar potential of the gravitomagnetic field ($\psi\to-2J\cdot x/\rho^3$).
 All that rotation adds to the static case is quadratic in $\psi$: the volume term of Eqs.~\eqref{M}--\eqref{Dinf} and the weight $a-1=\psi^2/V^2$ are $O(c^{-6})$ against $U=O(c^{-2})$.
-So for any stationary solution $D^i\to4\pi M x^i_{\rm cm}$, the Newtonian center of mass, and the $h$-harmonic gauge with $D_\infty$ and the weighted gauge (choice 2) differ only at relative order $c^{-4}$.
+So for any stationary solution $D^i\to4\pi M x^i_{\rm cm}$, the Newtonian center of mass, and the $h$-harmonic gauge with $D_\infty$ and the weighted gauge differ only at relative order $c^{-4}$.
 The linear fields combine in ${\cal E}=(E-1)/2\simeq U+i\psi/2$, a complex harmonic function, and its dipole flux is
 \begin{equation}
   \oint_S\bigl(x^i\partial_\nu{\cal E}-{\cal E}\,\partial_\nu x^i\bigr)\dd A=4\pi\bigl(M\,x^i_{\rm cm}+i\,J^i\bigr): \label{Dc}
@@ -264,30 +239,14 @@ $P^{(n+1)}={\cal C}\bigl[\tilde DP^{(n)}-\tfrac12n(2n-1)\tilde R\,P^{(n-1)}\bigr
 \begin{enumerate}
 \item The recipe is covariant on $(\Sigma,h)$: no coordinates enter, so neither the harmonic nor the weighted gauge changes it. For Kerr it gives $M_l+iJ_l=M(ia)^l$, the moments of the Appell potential of Sec.~\ref{sec:newton} with no nonlinear correction.
 \item The origin enters through the conformal factor: $\Omega\to\omega\,\Omega$ with $\omega(\Lambda)=1$ changes the moments as a translation by $\tilde D\omega|_\Lambda$, the dipole by $-\tfrac12P^{(0)}\tilde D_a\omega$. Geroch's center of mass is the frame in which the mass dipole vanishes. The angular-momentum dipole does not move, since its monopole (the NUT charge) is zero.
-\item Monopole and dipole need no curvature term ($\tilde R$ enters from the quadrupole on), and $\phi_M=U+O(\rho^{-3})$, so in asymptotically harmonic coordinates the Hansen mass dipole is the $l=1$, $\rho^{-2}$ coefficient of $U$: it is $D_\infty/4\pi$ of Eq.~\eqref{Dinf}, or the conserved flux of Sec.~\ref{sec:gauge}. The condition $D_\infty=0$ is Geroch's center of mass.
+\item Monopole and dipole need no curvature term ($\tilde R$ enters from the quadrupole on), and $\phi_M=U+O(\rho^{-3})$, so in asymptotically harmonic coordinates the Hansen mass dipole is the $l=1$, $\rho^{-2}$ coefficient of $U$: it is $D_\infty/4\pi$ of Eq.~\eqref{Dinf}, or $\tilde D/4\pi$ of Eq.~\eqref{Dtilde} in the weighted gauge. The condition $D_\infty=0$ is Geroch's center of mass.
 \item What is added here is not a new definition but its form: the dipole as a flux through any finite surface (with the volume term, or conserved in the weighted gauge), which can be imposed as a term of the loss. The rotation condition $F_R=0$ has no counterpart among the moments: it fixes a decaying mode of the chart, invisible at $\Lambda$.
-\end{enumerate}
-
-\subsection{The weighted gauge as a conformal rescaling}
-In three dimensions $\Delta_{\hat h}f=a^{-3}\nabla_a(a\nabla^af)$ for $\hat h=a^2h$, so the weighted gauge is the harmonic gauge of the rescaled metric $\hat h$, and $\nabla_a(a\nabla^aG)=0$ says that $G$ is $\hat h$-harmonic.
-With $a\,\partial_\nu\,\dd A_h=\partial_{\hat\nu}\,\dd A_{\hat h}$ the conserved flux is the plain Green identity of the static case,
-\begin{equation}
-  \oint_S a\bigl(x^i\partial_\nu G-G\,\partial_\nu x^i\bigr)\dd A_h=\oint_S\bigl(x^i\partial_{\hat\nu}G-G\,\partial_{\hat\nu}x^i\bigr)\dd A_{\hat h}.
-\end{equation}
-So choice 2 is the static structure verbatim, with $h\to\hat h=(|E|^2/V^2)^2h$ and $U\to\tfrac12\ln|E|$.
-One can keep $h$ as the unknown (equations unchanged, gauge source $\Gamma^i=h^{ij}\partial_j\ln a$, as in Eq.~\eqref{eqs}) or take $\hat h$ in plain harmonic gauge; then the Ricci equation gains the conformal terms, with second derivatives of $\sigma=\ln a$:
-$\hat R_{ab}=R_{ab}-\nabla_a\nabla_b\sigma+\nabla_a\sigma\nabla_b\sigma-(\Delta\sigma+|\nabla\sigma|^2)h_{ab}$.
-
-The decay of $\hat h$ and the multipoles:
-\begin{enumerate}
-\item Choice 2: $a-1\simeq4J^2\cos^2\theta/\rho^4$, so $\hat h-h=O(J^2/\rho^4)$, the same order at which $h$ itself first feels the rotation. The leading form $\delta_{ij}-(M^2/\rho^2)(\delta_{ij}-n_in_j)$ and the mass and dipole formulas are those of the static case.
-\item Choice 1: $a=V^{-2}\simeq1+4M/\rho$, so $\hat h\simeq(1+8M/\rho)h$ has a $1/\rho$ tail and a mass of its own ($4M$), unlike $h$. The decay changes at leading order, the outer conditions would change, and the dipole is the weighted flux \eqref{Dtilde}.
-\item The Geroch--Hansen recipe is tied to $h$: it needs $\tilde h=\Omega^2h$ smooth at $\Lambda$ and $P^{(0)}=\Omega^{-1/2}\phi$. Starting from $\hat h$ one must use $\hat\Omega=\Omega/a$, which gives back the same $\tilde h$ and the same moments. Applied to $\hat h$ as if it were $h$ (that is, $P^{(0)}=\hat\Omega^{-1/2}\phi$) it would change: in choice 1, $1/a=1-4M\tilde\rho+\dots$ is not differentiable at $\Lambda$ and the recipe fails; in choice 2, $a-1=4J^2\tilde z^2\tilde\rho^2+\dots$ vanishes to fourth order at $\Lambda$, so the moments agree through the octupole and differ from the next one on.
+\item The recipe is tied to $h$: it needs $\tilde h=\Omega^2h$ smooth at $\Lambda$ and $P^{(0)}=\Omega^{-1/2}\phi$. Starting from the rescaled metric $\hat h=a^2h$ of Sec.~\ref{sec:gauge} one uses $\hat\Omega=\Omega/a$, which gives back the same $\tilde h$ and the same moments at every order. Even applied to $\hat h$ as if it were $h$ (that is, with $P^{(0)}=\hat\Omega^{-1/2}\phi$) nothing changes at least through the octupole, because $a-1=4J^2\tilde z^2\tilde\rho^2+\dots$ vanishes to fourth order at $\Lambda$.
 \end{enumerate}
 
 \section{Consequences for a stationary run}
 \begin{enumerate}
-\item Translations: in the $h$-harmonic gauge impose $D_\infty=0$, Eq.~\eqref{Dinf}; the bare flux is not enough. Alternatively use the weighted gauge of Sec.~\ref{sec:gauge}, choice 2 ($\Gamma^i=h^{ij}\partial_j\ln(1+\psi^2/V^2)$), and impose the conserved flux, a pure surface condition like the static one.
+\item Translations: in the $h$-harmonic gauge impose $D_\infty=0$, Eq.~\eqref{Dinf}; the bare flux is not enough. Alternatively use the weighted gauge of Sec.~\ref{sec:gauge} ($\Gamma^i=h^{ij}\partial_j\ln(1+\psi^2/V^2)$), and impose the conserved flux, a pure surface condition like the static one.
 \item Rotations: $F_R=0$ selects the untwisted chart $w_0$. A Kerr test must take its exact data in that chart, or impose $F_R=-aM^2/3$ with $w_1$.
 \item The inner sphere must lie outside the ergosphere ($r>2M$ on the equator), where $V>0$.
 \end{enumerate}

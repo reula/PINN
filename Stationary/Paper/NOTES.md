@@ -608,3 +608,10 @@ Theory and exact-solution checks only; no network run. Written up in `Paper/note
    choice 1 gives hhat a 1/rho tail (mass 4M). Geroch–Hansen is tied to h: from hhat use Omega/a; applied naively to
    hhat it fails in choice 1 and agrees only through the octupole in choice 2. Note subsection "The weighted gauge as
    a conformal rescaling".
+
+5. **Decision (user, 2026-12-08): one weighted gauge only**, a = |E|^2/V^2 with G = ln|E| (the former "choice 2").
+   The other factor (a = V^-2, G = (|E|^2 - 1)/2, the former "choice 1") is mentioned once in the note, in
+   `sec:gauge`, and nowhere else; the earlier entries about it in this file are history. The note's section was
+   rewritten around the kept gauge (flux with the factor 1/2, since G = 2U statically), the Schwarzschild comparison
+   table was removed, and the multipole remark now says: with Omega/a the Geroch–Hansen moments are the same at every
+   order; applied naively to a^2 h, the same at least through the octupole.
