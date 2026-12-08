@@ -568,3 +568,35 @@ changes (and second derivatives of V, psi enter the reduced metric equation: tri
 Checked with sympy in exact arithmetic: Kerr satisfies R_ab(h) = (dV dV + dpsi dpsi)/(2V^2); div(a grad G) = 0 for both
 choices; div(V^-2 grad[(r-3M) cos th]) = 0 on Schwarzschild.  Correction to an earlier remark of mine: in the
 quadrupole problem the chart is not rho = r - M (the c2 freedom), so its horizon is not at rho = 0.58.
+
+
+## Kerr in the weighted gauge (choice 2), the Newtonian limit, Geroch–Hansen (2026-12-08)
+
+Theory and exact-solution checks only; no network run. Written up in `Paper/notes/kerr_fluxes.tex` (subsection
+"Kerr in choice 2", sections "The weak-field (Newtonian) limit" and "Relation to the Geroch–Hansen multipoles").
+
+1. **Kerr in choice 2** (`scripts/kerr_gauge2.py`, needs sympy; `--a`, `--rin`). The weight a = 1 + psi^2/V^2 depends
+   on r and theta, the operator does not separate, no closed form. x = x0 + xi, x0 the untwisted h-harmonic chart.
+   a. Leading term far away: xi = -J^2 grad(sin^2 th / rho^2) (xi_z = 4 J^2 sin^2 cos / rho^3,
+      xi_x = -2 J^2 sin cos(2 th) cos(phi) / rho^3). Against the exact operator its residual relative to the source is
+      5.0e-2, 1.1e-2, 2.7e-3, 6.7e-4, 1.6e-4 at r = 10, 20, 40, 80, 160 (falls as r^-2).
+   b. Numerical chart with xi = 0 on r = 2.5 (M = 1, a = 0.6), spectral least squares, relative residual 3e-8, change
+      with resolution 4e-10: max|xi_z| = 6.1e-2 (r = 3), 4.3e-2 (4), 1.8e-2 (6), 5.7e-3 (10), 1.3e-3 (20), 1.9e-4 (50);
+      max|xi_x| = 3.6e-2, 2.4e-2, 9.9e-3, 3.5e-3, 8.9e-4, 1.4e-4. Far field = homogeneous l = 1 part
+      (-0.464 cos th / rho^2, -0.354 sin th / rho^2), which is the choice of chart (the inner pinning).
+   c. A first version of the solve gave residuals 0.2 and 1: the source P x0 was evaluated as a difference of large
+      terms at r up to 2.5e4. Fixed by evaluating only the (a - 1) part (the a = 1 part vanishes identically) and by
+      weighting rows with r instead of r^3.
+   d. Consequence: a Kerr test in choice 2 needs this computed chart for its exact data; the h-harmonic gauge has the
+      closed form w0.
+2. **Newtonian limit.** V = 1 + 2 Phi/c^2, psi = O(c^-3), h = delta + O(c^-4). The volume term and a - 1 are
+   O(psi^2) = O(c^-6): for any stationary solution D -> 4 pi M x_cm and the gauges differ at relative order c^-4.
+   Complex dipole of (E - 1)/2 = U + i psi/2: 4 pi (M x_cm + i J). Kerr: (E - 1)/2 = -M/(r - i a cos th)
+   = -M/sqrt(x^2 + y^2 + (z - i a)^2) exactly (checked), the Appell potential (point mass at i a z^); M -> 0 at fixed a
+   gives flat h in oblate spheroidal coordinates. Volume term to leading order 4 J^2/(3 rho^3): 6.6e-4, 2.0e-5, 4.9e-7
+   at r = 10, 30, 100 against the measured 6e-4, 1.9e-5, 5e-7.
+3. **Geroch–Hansen.** The recipe lives on the same h and is coordinate free, so the gauge does not change it; the
+   stationary case only adds the second potential (phi_M = (|E|^2 - 1)/(4V), phi_J = psi/(2V), (Lap - 2R) phi = 0,
+   R_ab = 2(dphi_M dphi_M + dphi_J dphi_J - dphi_K dphi_K): checked on Kerr in `scripts/stationary_gauge_checks.py`,
+   section 4). D_inf = 0 is Geroch's center of mass (zero Hansen mass dipole); the rotation condition has no
+   counterpart among the moments.

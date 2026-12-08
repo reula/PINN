@@ -50,3 +50,17 @@ for name, w, f in (("a = V^-2,       F = (|E|^2-1)/2", V**-2, (E2 - 1)/2), ("a =
 Vs = 1 - 2*M/r; hs = sp.diag(1, r*(r - 2*M), r*(r - 2*M)*s**2)
 print("Schwarzschild: div(V^-2 grad [(r-3M) cos th]) =", sp.simplify(Lw(Vs**-2, (r - 3*M)*c, hs)),
       "   div(grad [(r-M) cos th]) =", sp.simplify(Lw(1, (r - M)*c, hs)))
+
+# 4. Hansen's potentials (the Geroch-Hansen multipole recipe lives on the same h):
+#    phi_M = (|E|^2 - 1)/(4V), phi_J = psi/(2V), phi_K = (|E|^2 + 1)/(4V);  Lap phi = 2 R phi,
+#    R_ab = 2 (dphi_M dphi_M + dphi_J dphi_J - dphi_K dphi_K)
+Rs = sum(hi[i, i]*R[i, i] for i in range(3))
+pots = {"phi_M": (E2 - 1)/(4*V), "phi_J": psi/(2*V), "phi_K": (E2 + 1)/(4*V)}
+for name, f in pots.items():
+    print(f"Kerr: Lap {name} - 2 R {name} = {abs(sp.N((Lw(1, f) - 2*Rs*f).subs(num), 25)):.2e}")
+err = 0
+for i in range(2):
+    for j in range(2):
+        d = lambda f: sp.diff(f, X[i])*sp.diff(f, X[j])
+        err = max(err, abs(sp.N((R[i, j] - 2*(d(pots["phi_M"]) + d(pots["phi_J"]) - d(pots["phi_K"]))).subs(num), 25)))
+print(f"Kerr: max |R_ab - 2(dphi_M dphi_M + dphi_J dphi_J - dphi_K dphi_K)| = {err:.2e}")

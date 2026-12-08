@@ -200,6 +200,74 @@ In choice 1 the origin of the chart is the photon sphere $r=3M$, so an inner sph
 The Schwarzschild test of the paper (inner sphere at $r=3.24M$) would have $\tilde\rho_{\rm in}=0.24M$, and the inner sphere of the quadrupole problem ($\lambda_0=1/3$, i.e.\ $r=3M_0$) is exactly the origin of this chart; it could only be posed by using the other radial solution, the freedom $\rho\to\rho+c_2F_2(\rho)$ of the paper.
 Choice 2 has neither problem and is the one to use.
 
+\subsection{Kerr in choice 2}
+The weight $a=1+\psi^2/V^2$, with $\psi/V=-2Ma\cos\theta/(r^2-2Mr+a^2\cos^2\theta)$, depends on $r$ and $\theta$, the operator $\nabla_a(a\nabla^a\,\cdot\,)$ does not separate in Boyer--Lindquist coordinates, and we found no closed form.
+$V$ and $\psi$ are the same functions of $(r,\theta)$; only the chart changes.
+Write $x^i=x_0^i+\xi^i$ with $x_0$ the untwisted $h$-harmonic chart ($z_0=(r-M)\cos\theta$, $x_0+iy_0=w_0$); then $\nabla_a(a\nabla^a\xi^i)=-\nabla_a\bigl((a-1)\nabla^ax_0^i\bigr)$.
+Far away $a-1\simeq4J^2\cos^2\theta/\rho^4$ and
+\begin{equation}
+  \xi^i\simeq-J^2\,\partial_i\frac{\sin^2\theta}{\rho^2},\qquad
+  \xi^z=\frac{4J^2\sin^2\theta\cos\theta}{\rho^3},\quad \xi^x=-\frac{2J^2\sin\theta\cos2\theta\cos\phi}{\rho^3},
+\end{equation}
+plus decaying homogeneous solutions (from $\rho^{-2}$ on), which are a choice of chart: in a run they are fixed by the inner data.
+Against the exact operator the residual of this leading term, relative to the source, is $5.0\times10^{-2}$, $1.1\times10^{-2}$, $2.7\times10^{-3}$, $6.7\times10^{-4}$ at $r=10,20,40,80$: it falls as $r^{-2}$.
+The script \texttt{scripts/kerr\_gauge2.py} solves for $\xi$ with $\xi=0$ on $r=2.5M$ (spectral least squares, relative residual $3\times10^{-8}$, change with resolution $4\times10^{-10}$), for $M=1$, $a=0.6$:
+\begin{center}
+\begin{tabular}{rcccc}
+\toprule
+$r$ & $a$ on the axis & $\max|\xi^z|$ & $\max|\xi^x|$ & $\max|\xi|/\rho$\\
+\midrule
+2.5 & 1.5555 & 0 & 0 & 0\\
+3 & 1.1276 & $6.1\times10^{-2}$ & $3.6\times10^{-2}$ & $3.1\times10^{-2}$\\
+4 & 1.0206 & $4.3\times10^{-2}$ & $2.4\times10^{-2}$ & $1.4\times10^{-2}$\\
+6 & 1.0024 & $1.8\times10^{-2}$ & $9.9\times10^{-3}$ & $3.5\times10^{-3}$\\
+10 & 1.0002 & $5.7\times10^{-3}$ & $3.5\times10^{-3}$ & $6.3\times10^{-4}$\\
+20 & 1.0000 & $1.3\times10^{-3}$ & $8.9\times10^{-4}$ & $6.7\times10^{-5}$\\
+50 & 1.0000 & $1.9\times10^{-4}$ & $1.4\times10^{-4}$ & $3.9\times10^{-6}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+With that pinning the far field is the homogeneous $l=1$ part, $\xi^z\to-0.464\cos\theta/\rho^2$, $\xi^x\to-0.354\sin\theta\cos\phi/\rho^2$.
+So Kerr in choice 2 is the untwisted harmonic chart displaced by at most $0.06M$ ($3\%$ of $\rho$), and $h_{ij}$ changes by $-(\partial_i\xi_j+\partial_j\xi_i)$.
+The weight is $1$ on the equator and diverges at the ergosurface.
+A Kerr test in this gauge needs this computed chart for its exact data; in the $h$-harmonic gauge the chart is the closed form $w_0$.
+
+\section{The weak-field (Newtonian) limit}\label{sec:newton}
+Restoring $c$: $V=1+2\Phi/c^2+\dots$, $\psi=O(c^{-3})$, $h_{ij}=\delta_{ij}+O(c^{-4})$.
+To leading order $\Delta\Phi=0$ and $\Delta\psi=0$ outside the sources in flat space, with $\Phi$ the Newtonian potential and $\psi$ the scalar potential of the gravitomagnetic field ($\psi\to-2J\cdot x/\rho^3$).
+All that rotation adds to the static case is quadratic in $\psi$: the volume term of Eqs.~\eqref{M}--\eqref{Dinf} and the weight $a-1=\psi^2/V^2$ are $O(c^{-6})$ against $U=O(c^{-2})$.
+So for any stationary solution $D^i\to4\pi M x^i_{\rm cm}$, the Newtonian center of mass, and the $h$-harmonic gauge with $D_\infty$ and the weighted gauge (choice 2) differ only at relative order $c^{-4}$.
+The linear fields combine in ${\cal E}=(E-1)/2\simeq U+i\psi/2$, a complex harmonic function, and its dipole flux is
+\begin{equation}
+  \oint_S\bigl(x^i\partial_\nu{\cal E}-{\cal E}\,\partial_\nu x^i\bigr)\dd A=4\pi\bigl(M\,x^i_{\rm cm}+i\,J^i\bigr): \label{Dc}
+\end{equation}
+the angular momentum is the imaginary part of the mass dipole. A translation by $k$ adds $4\pi Mk$, real, which is why $J$ is origin independent.
+
+For Kerr, exactly,
+\begin{equation}
+  {\cal E}=-\frac{M}{r-ia\cos\theta}=-\frac{M}{\sqrt{x^2+y^2+(z-ia)^2}},\qquad x+iy=\sqrt{r^2+a^2}\,\sin\theta\,e^{i\phi},\quad z=r\cos\theta .
+\end{equation}
+At $M\to0$ with $a$ fixed, $h$ is the flat metric in these (oblate spheroidal) coordinates, they are harmonic ($u\to r$, $\chi\to\arctan(a/r)$, $w_0\to\sqrt{r^2+a^2}\sin\theta e^{i\phi}$), and Kerr is Appell's potential: a point mass at the complex position $ia\,\hat z$.
+Its dipole \eqref{Dc} is $4\pi M\,ia\,\hat z$: center of mass at the origin, $J=Ma$; its multipoles are $M_l+iJ_l=M(ia)^l$.
+For a black hole $a\le M$, so the limit is the far field $\rho\gg M$: a point mass, the spin dipole and the quadrupole $-Ma^2$.
+The size of the corrections in the data above: the volume term is $4J^2/(3\rho^3)$ to leading order, i.e.\ $6.6\times10^{-4}$, $2.0\times10^{-5}$, $4.9\times10^{-7}$ at $r=10,30,100$, against the measured $m(S)-M=6\times10^{-4}$, $1.9\times10^{-5}$, $5\times10^{-7}$.
+
+\section{Relation to the Geroch--Hansen multipoles}
+Geroch's recipe for static solutions (J.\ Math.\ Phys.\ 11, 2580, 1970) was extended to stationary ones by Hansen (J.\ Math.\ Phys.\ 15, 46, 1974), on the same quotient metric $h$ used here.
+The only change is that there are two potentials instead of one,
+\begin{equation}
+  \phi_M=\frac{V^2+\psi^2-1}{4V},\qquad \phi_J=\frac{\psi}{2V},\qquad (\Delta_h-2R)\,\phi_{M,J}=0
+\end{equation}
+(checked on Kerr in \texttt{scripts/stationary\_gauge\_checks.py}); statically $\phi_M=\tfrac12\sinh2U$.
+One completes $(\Sigma,h)$ with a point $\Lambda$ at infinity, $\tilde h=\Omega^2h$, $\Omega\sim\rho^{-2}$, sets $P^{(0)}=\Omega^{-1/2}\phi$, $P^{(1)}_a=\tilde D_aP^{(0)}$ and
+$P^{(n+1)}={\cal C}\bigl[\tilde DP^{(n)}-\tfrac12n(2n-1)\tilde R\,P^{(n-1)}\bigr]$ (${\cal C}$ the symmetric trace-free part); the moments are these tensors at $\Lambda$, one set for the mass and one for the angular momentum.
+\begin{enumerate}
+\item The recipe is covariant on $(\Sigma,h)$: no coordinates enter, so neither the harmonic nor the weighted gauge changes it. For Kerr it gives $M_l+iJ_l=M(ia)^l$, the moments of the Appell potential of Sec.~\ref{sec:newton} with no nonlinear correction.
+\item The origin enters through the conformal factor: $\Omega\to\omega\,\Omega$ with $\omega(\Lambda)=1$ changes the moments as a translation by $\tilde D\omega|_\Lambda$, the dipole by $-\tfrac12P^{(0)}\tilde D_a\omega$. Geroch's center of mass is the frame in which the mass dipole vanishes. The angular-momentum dipole does not move, since its monopole (the NUT charge) is zero.
+\item Monopole and dipole need no curvature term ($\tilde R$ enters from the quadrupole on), and $\phi_M=U+O(\rho^{-3})$, so in asymptotically harmonic coordinates the Hansen mass dipole is the $l=1$, $\rho^{-2}$ coefficient of $U$: it is $D_\infty/4\pi$ of Eq.~\eqref{Dinf}, or the conserved flux of Sec.~\ref{sec:gauge}. The condition $D_\infty=0$ is Geroch's center of mass.
+\item What is added here is not a new definition but its form: the dipole as a flux through any finite surface (with the volume term, or conserved in the weighted gauge), which can be imposed as a term of the loss. The rotation condition $F_R=0$ has no counterpart among the moments: it fixes a decaying mode of the chart, invisible at $\Lambda$.
+\end{enumerate}
+
 \section{Consequences for a stationary run}
 \begin{enumerate}
 \item Translations: in the $h$-harmonic gauge impose $D_\infty=0$, Eq.~\eqref{Dinf}; the bare flux is not enough. Alternatively use the weighted gauge of Sec.~\ref{sec:gauge}, choice 2 ($\Gamma^i=h^{ij}\partial_j\ln(1+\psi^2/V^2)$), and impose the conserved flux, a pure surface condition like the static one.
