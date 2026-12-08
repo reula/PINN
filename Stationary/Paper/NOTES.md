@@ -552,3 +552,19 @@ exact surface fluxes with no volume term: mass (1/8pi) oint V^-2 d_nu F, centre 
 psi d_nu x^i), NUT, and the rotation flux with weight V^-2.  In the h-harmonic gauge no surface form exists: the
 curl of any constant combination of the three currents is a multiple of grad V x grad psi.  Not done: Kerr's
 htilde-harmonic coordinates, any run, literature.  In Paper/notes/kerr_fluxes (Sec. "another gauge").
+
+### The stationary equations in a weighted gauge; Schwarzschild in it (2026-12-08; scripts/stationary_gauge_checks.py)
+The integrating factor is not unique: J2 = a grad G for any G(F), a = V^-2/G'(F); gauge div(a grad x^i) = 0, i.e.
+Gamma^i = h^ij d_j ln a.  The field equations for (h, V, psi) are unchanged (Ricci, V, psi); only the gauge residual
+changes (and second derivatives of V, psi enter the reduced metric equation: triangular principal part).
+1. a = V^-2, G = F = (|E|^2-1)/2: F and psi both in the kernel (centre of mass AND angular momentum conserved), but
+   it is not the static paper's gauge: Schwarzschild has rho~ = r - 3M (origin at the photon sphere, covers r > 3M
+   only), h = delta + (4M/rho~ + 3M^2/rho~^2)(delta - n n) (1/rho tail), V = (rho~+M)/(rho~+3M).  The paper's
+   Schwarzschild test would have rho~_in = 0.24 M and the quadrupole problem's inner sphere (lambda0 = 1/3, r = 3 M0)
+   is the origin of that chart.
+2. a = |E|^2/V^2 = 1 + psi^2/V^2, G = ln|E|: reduces exactly to the harmonic gauge and G = U when psi = 0
+   (Schwarzschild as in the paper, rho = r - M); gauge source O(J^2/rho^5); centre of mass conserved, angular
+   momentum not.  THE ONE TO USE.
+Checked with sympy in exact arithmetic: Kerr satisfies R_ab(h) = (dV dV + dpsi dpsi)/(2V^2); div(a grad G) = 0 for both
+choices; div(V^-2 grad[(r-3M) cos th]) = 0 on Schwarzschild.  Correction to an earlier remark of mine: in the
+quadrupole problem the chart is not rho = r - M (the c2 freedom), so its horizon is not at rho = 0.58.

@@ -156,9 +156,53 @@ The gauge source contains first derivatives of $V$ only, so the principal part o
 Checked so far: on Kerr $LF$ and $L\psi$ vanish to $10^{-16}$ (while $LU=0.46$ at the same point), and the mass in~\eqref{Dtilde} is Eq.~\eqref{Msurf}.
 Not done: the $\tilde h$-harmonic coordinates of Kerr (we do not have them in closed form), any run, and a search of the literature.
 
+\subsection{The equations in a weighted gauge}
+The factor is not unique: for any function $G(F)$ the same current is $a\,\nabla G$ with $a=V^{-2}/G'(F)$, and the gauge $\nabla_a(a\nabla^ax^i)=0$ makes $\oint a\,(x^i\partial_\nu G-G\,\partial_\nu x^i)\,\dd A_h$ conserved.
+With $h$, $V$, $\psi$ as unknowns the field equations do not change; only the gauge condition does:
+\begin{align}
+  R_{ab}(h)&=\frac{\partial_aV\partial_bV+\partial_a\psi\,\partial_b\psi}{2V^2}, &
+  \Delta_hV&=\frac{|\nabla V|^2-|\nabla\psi|^2}{V}, &
+  \Delta_h\psi&=\frac{2\nabla V\!\cdot\!\nabla\psi}{V}, &
+  \Gamma^i&=h^{ij}\partial_j\ln a , \label{eqs}
+\end{align}
+with $\Gamma^i=h^{jk}\Gamma^i_{jk}$.
+In the solver this is one more scalar field and its equation, and a gauge residual $\Gamma^i-h^{ij}\partial_j\ln a$ in place of $\Gamma^i$.
+In the gauge-reduced form the Ricci equation reads $-\tfrac12h^{cd}\partial_c\partial_dh_{ab}+\nabla_a\nabla_b\ln a+\dots$, so second derivatives of $V$ and $\psi$ enter the metric equation and the principal part is triangular.
+Equivalently one can take $\tilde h=a^2h$ as the unknown in the ordinary harmonic gauge: with $\varphi=-\ln a$,
+\begin{equation}
+  \tilde R_{ab}=R_{ab}(h)+\tilde\nabla_a\tilde\nabla_b\varphi-\partial_a\varphi\,\partial_b\varphi+\bigl(\tilde\Delta\varphi+|\tilde\nabla\varphi|^2\bigr)\tilde h_{ab},\qquad \tilde\Delta G=0 ,
+\end{equation}
+and the equation for $G$ is the linear Laplace equation.
+
+Two choices of the factor:
+\begin{enumerate}
+\item $a=V^{-2}$, $G=F$: the gauge of Eq.~\eqref{Dtilde}, $\Gamma^i=-2h^{ij}\partial_j\ln V$. Both $F$ and $\psi$ are in the kernel, so the center of mass and the angular momentum are conserved fluxes. It does \emph{not} reduce to the harmonic gauge of the static paper.
+\item $a=|\mathcal E|^2/V^2=1+\psi^2/V^2$, $G=\ln|\mathcal E|$: $\Gamma^i=h^{ij}\partial_j\ln(1+\psi^2/V^2)$. For $\psi=0$ it is the harmonic gauge with $G=U$, i.e.\ the static paper exactly, and the gauge source is of order $J^2/\rho^5$. The center of mass $\oint a\,(x^i\partial_\nu G-G\,\partial_\nu x^i)\,\dd A_h=4\pi Mx_c^i$ is conserved; $\psi$ is not in the kernel, so the angular momentum is not a conserved flux.
+\end{enumerate}
+On Kerr, $\nabla_a(a\nabla^aG)$ vanishes for both choices and the Ricci equation of $h$ holds (exact arithmetic, \texttt{scripts/stationary\_gauge\_checks.py}).
+
+\subsection{Schwarzschild in the two gauges}
+With $h=\dd r^2+r(r-2M)\,\dd\Omega^2$ and $V=1-2M/r$:
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+ & choice 2 (= static paper) & choice 1, $a=V^{-2}$\\
+\midrule
+radial coordinate & $\rho=r-M$ & $\tilde\rho=r-3M$\\
+$h_{ij}$ & $\delta_{ij}-\dfrac{M^2}{\rho^2}(\delta_{ij}-n_in_j)$ & $\delta_{ij}+\Bigl(\dfrac{4M}{\tilde\rho}+\dfrac{3M^2}{\tilde\rho^2}\Bigr)(\delta_{ij}-n_in_j)$\\[2mm]
+$V$ & $\dfrac{\rho-M}{\rho+M}$ & $\dfrac{\tilde\rho+M}{\tilde\rho+3M}$\\[2mm]
+conserved scalar & $U=\tfrac12\ln V$ & $F=-\dfrac{2M(\tilde\rho+2M)}{(\tilde\rho+3M)^2}$\\[2mm]
+chart covers & $r>M$ (horizon at $\rho=M$) & $r>3M$ only\\
+\bottomrule
+\end{tabular}
+\end{center}
+In choice 1 the origin of the chart is the photon sphere $r=3M$, so an inner sphere must lie outside it, and $h$ has a $1/\tilde\rho$ tail, so the outer Robin conditions would have to change.
+The Schwarzschild test of the paper (inner sphere at $r=3.24M$) would have $\tilde\rho_{\rm in}=0.24M$, and the inner sphere of the quadrupole problem ($\lambda_0=1/3$, i.e.\ $r=3M_0$) is exactly the origin of this chart; it could only be posed by using the other radial solution, the freedom $\rho\to\rho+c_2F_2(\rho)$ of the paper.
+Choice 2 has neither problem and is the one to use.
+
 \section{Consequences for a stationary run}
 \begin{enumerate}
-\item Translations: in the $h$-harmonic gauge impose $D_\infty=0$, Eq.~\eqref{Dinf}; the bare flux is not enough. Alternatively use the gauge of Sec.~\ref{sec:gauge} and impose $\tilde D=0$, Eq.~\eqref{Dtilde}, a pure surface condition like the static one.
+\item Translations: in the $h$-harmonic gauge impose $D_\infty=0$, Eq.~\eqref{Dinf}; the bare flux is not enough. Alternatively use the weighted gauge of Sec.~\ref{sec:gauge}, choice 2 ($\Gamma^i=h^{ij}\partial_j\ln(1+\psi^2/V^2)$), and impose the conserved flux, a pure surface condition like the static one.
 \item Rotations: $F_R=0$ selects the untwisted chart $w_0$. A Kerr test must take its exact data in that chart, or impose $F_R=-aM^2/3$ with $w_1$.
 \item The inner sphere must lie outside the ergosphere ($r>2M$ on the equator), where $V>0$.
 \end{enumerate}
