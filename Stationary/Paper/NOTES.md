@@ -712,3 +712,14 @@ psi, and omega is never needed.
    c. The chart-independent errors of the fits (e_cc, e_rc ~1e-7 at rho_out 10, ~5e-6 at 100) are
       LARGER than the run's although their fields are better: they carry derivatives of psi amplified
       by ~(r/M)^2.  Read them in the near bins (fit: 1.4-3.5e-9 at rho < 1.8).
+7. **`kerr_a06_r100_one`** (harmonic, homogeneous Robin, rho_out 100; loss 2.1e-13 after 31750
+   SSBroyden iterations, 47 min, plateau stop): rms |dh| 2.2e-8 (max 3.3e-7), |dV| 7.8e-10, |dpsi|
+   4.3e-10; dh by bin 4.4e-8 (rho 1-3.2), 4.8e-9, 6.6e-10, 4.7e-10 (32-100); invariants 4e-8 - 1.7e-7
+   rms; surface mass M(1 - 1.7e-8) at rho_in, within 1e-9 from rho = 10 out.  Against its H^2 fit:
+   280x larger error, 1600x lower PINN loss.
+8. **The H^3 fit** (`fit_kerr_a06_H3`, rho_out 10, job 1194003): rms |dh| 2.7e-10, |dV| 6.2e-11, |dpsi|
+   1.3e-10, mass to 2e-9; PINN loss 1.0e-12 (H^2: 7.4e-12; the run: 3.3e-15), its outer terms still
+   ~1e4x and its lam/psi equations ~10x the run's.  Conclusion: the PINN objective cannot pin the
+   error below ~1e-9 here.  Its minimum is a different network, with smaller residuals than networks
+   10-70x closer to Kerr; a loss of 1e-15 certifies an error of a few 1e-9.  Open: which directions
+   the run's error lies in (mode decomposition against the gauge / near-kernel modes).
