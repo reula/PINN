@@ -885,3 +885,26 @@ psi, and omega is never needed.
 4. **Phase T**: `kerr_a06_s1_one` = `kerr_a06` with `--seed 1`, against `kerr_a06_gtol0_one` (seed 0,
    same recipe).  Are the amplitudes of the symmetry modes of the error (kerr_error_multipoles.py:
    scale, shift, dM, da, NUT, scaling of h) set by the training path?  Result: pending.
+
+## The difference between two runs as an error estimate (2026-12-09, `scripts/run_difference.py`)
+
+1. Two networks trained on the same problem at N and 2N points (or widths w and 2w) differ by
+   d = |u_N - u_2N|; |d - e_N| <= e_2N, so d estimates the coarser run's error without any reference,
+   provided the finer run is clearly better and the two do not share an error.
+   `scripts/run_difference.py <coarse> <fine>` measures d as the runs are graded (the 4096 points and
+   norms of `specref.compare`) and sets it beside each run's `grade_rotated_final.json`.
+2. Tested on the four off-axis quadrupole runs of phases B and G (S2 = -1/12, 3-D hybrid network, old
+   `chain` scheme), whose errors against the spectral reference (`specref_nonlinear_fine`) are known.
+   d / e_coarse over the shell, metric h / lambda:
+   | coarse -> fine | rms d_h | e_h coarse | e_h fine | d_h/e_h | d_lam/e_lam |
+   | `qp_rot3_w4` (w 20, 16384) -> `rp_w20_n32768_w4` (w 20, 32768) | 1.42e-3 | 1.19e-3 | 8.2e-4 | 1.19 | 1.39 |
+   | `rp_w40_n16384_w4` (w 40, 16384) -> `qp_rot4_n32768_w4` (w 40, 32768) | 6.6e-4 | 7.2e-4 | 2.6e-4 | 0.91 | 1.06 |
+   | `qp_rot3_w4` (w 20, 16384) -> `rp_w40_n16384_w4` (w 40, 16384) | 8.7e-4 | 1.19e-3 | 7.2e-4 | 0.73 | 1.41 |
+   | `rp_w20_n32768_w4` (w 20, 32768) -> `qp_rot4_n32768_w4` (w 40, 32768) | 8.5e-4 | 8.2e-4 | 2.6e-4 | 1.05 | 0.94 |
+   The same ratios hold region by region (rho 1-3, 3-10, 10-30: 0.72-1.19 for h, 0.93-1.42 for lambda;
+   30-100: 0.86-1.37 and 1.01-1.98).
+3. Reading: the difference reproduces the coarser run's error to within about 40% in every region, and
+   to 5% where the finer run is three times better (the last row), as the triangle inequality says.
+   Where the refinement gains little (first and third rows: e_fine/e_coarse 0.6-0.7, and lambda got
+   WORSE) the estimate is off by 20-40% but still the right size.  It is an estimate from the network
+   alone; it cannot see an error common to both runs.
