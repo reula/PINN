@@ -322,5 +322,15 @@ if [[ $PHASES == *O* ]]; then
     done
     note O "Sobolev fits to Kerr done"
 fi
+# ----------------------------------------------------------------- P: Kerr rho_out 100 WITH the Robin source
+# kerr_a06_r100 with the exact (Kerr) Robin source kept on: only the source differs from kerr_a06_r100,
+# only the shell (and the CoM spheres) from kerr_a06.  Separates the two causes of their 6x (2026-12-09).
+if [[ $PHASES == *P* ]]; then
+    one kerr_a06_r100_src "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 100.0 \
+        --com-pin 1,1.5,3,10,30,100
+    "$PY" -u scripts/grade_kerr.py $R/kerr_a06_r100_src_one || echo "!!! grade_kerr kerr_a06_r100_src_one failed"
+    "$PY" -u scripts/kerr_error_multipoles.py $R/kerr_a06_r100_src_one || echo "!!! multipoles failed"
+    note P "Kerr r100 with source done"
+fi
 echo "=== hub_recipe $PHASES finished $(date -u '+%F %T UTC')"
 note done "phases $PHASES finished"
