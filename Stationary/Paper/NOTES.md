@@ -1440,8 +1440,20 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
       33125 parameters are an inverse Hessian of 8.8 GB, and the points are not what limits it.
       eps by item 3's rule (3e-7 for -1/4).  Graded against `specref_nonlinear_damp` (-1/4) and
       `specref_nonlinear_big_l20` (-0.30).
-   Probes of 300 iterations with `--gres=gpu:2` on the short partition first: jobs 1194717
-   (tilted, width 60) and 1194718 (hard end, -1/4).  Results: pending.
+   Probes of 300 iterations with `--gres=gpu:2` on the short partition (jobs 1194717, 1194718):
+   both fit.  Tilted, width 60: 1342 s for 300 iterations (4.5 s each with the compilation; width
+   40 on one card 1.3 s), blocks 4.92, 4.85, 4.94 e-10 -- the same flat start as at width 40;
+   fresh loss 3.25e-10 against the first stage's 3.1e-10, errors unchanged (dh 7.99e-7).  Hard end
+   -1/4, width 60 at 131072: 1130 s (3.8 s each), blocks 4.31, 3.75, 3.94 e-10, fresh loss
+   2.08e-10 against the first stage's 2.18e-10.
+   Full runs submitted 2026-12-09, two cards, 48 h, cap 30000 iterations: 1194740 (phase f),
+   1194741 (g), 1194742 (i, -1/4), 1194743 (i, -0.30); and on one card the source-free tilted
+   stage at width 40, `mn_b1_rot45_r100_st2_rar_w40` (1194744, 20 h), which costs a seventh of
+   the width-60 run and says first whether a 3-D stage descends at all.
+9. **A node without a GPU.**  `recipe_X_s1` (1194687, ivb10) ran 1.5 h on the CPU: `cuInit(0)
+   failed: CUDA_ERROR_UNKNOWN`, and JAX falls back with a warning only.  Cancelled, its partial
+   directory moved to `runs/_invalid/mn_b1_r100_s1_one_cpu_ivb10`, resubmitted (1194739); every
+   pending job excludes ivb10; the recipe now stops a batch job when JAX sees no GPU.
 8. **The same-sample rule is the stuck rule with tolerance zero** (author's question, 2026-12-09):
    the line search accepts only steps that lower the loss, so a block ends below its own start
    whenever it accepted a step, and H is never reset.  All the stages of this section therefore
