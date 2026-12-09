@@ -151,6 +151,13 @@ ap.add_argument("--n_change", type=int, default=250)
 ap.add_argument("--keep_best", action="store_true",
                 help="(2026-11-08, the user's go-ahead) each window keeps the iterate with the lowest held loss instead of "
                      "the last one (some windows end on a held-loss spike: adm30_ic window 9 at 1.6)")
+ap.add_argument("--keep_H", action="store_true",
+                help="(2026-12-09) keep the quasi-Newton inverse Hessian across the redraws of the points inside a window "
+                     "(and inside a second stage). Without it every draw (every --n_change iterations) restarts SSBroyden from "
+                     "the scaled identity, so the optimiser never holds more than --n_change curvature pairs: that is how "
+                     "every run before this date was made. The matrix is still rebuilt at the start of each window and of "
+                     "each second stage (a new loss). The optimiser itself drops a carried matrix whose first step on the "
+                     "new points has no positive curvature (qn_reset in the log and in history.csv)")
 ap.add_argument("--n_mid", type=int, default=0,
                 help="(2026-11-08, the user's idea) extra points per draw, log-uniform in r on [--mid_lo, --mid_hi] (around "
                      "and outside the horizon, r_h ~ 0.25-0.45, not into the puncture), added to the interior, end-slice, IC "
@@ -303,6 +310,25 @@ ns = load(["--n_stars", "1", "--BL_masses", repr(MASS), "--BL_momenta", "0", "--
            "--chi_bg_mode", "physical", "--bh_center_mode", "fixed"] + rest, outdir=tempfile.mkdtemp(prefix="sing1d_"))
 jax, jnp, np = ns["jax"], ns["jnp"], ns["np"]
 ON_GPU = jax.devices()[0].platform == "gpu"
+
+
+_sym_H = jax.jit(lambda H: 0.5 * (H + H.T))
+
+
+def qn_segment(mb, fl, fvg, w, opts, H=None):
+    """One quasi-Newton segment (--n_change iterations on one draw of points). Returns the parameters, the inverse
+    Hessian to hand to the next segment (None without --keep_H: the next segment starts from the scaled identity, as
+    every run before 2026-12-09) and the optimiser's counters. With --keep_H the matrix that comes back is
+    symmetrised (round-off) and dropped if it is not finite."""
+    res = mb.minimize(fl, fvg, w, opts if H is None else {**opts, "initial_H": H})
+    st = dict(getattr(res, "stats", None) or {})
+    Hn = None
+    if a.keep_H:
+        Hn = _sym_H(res.hess_inv)
+        if not bool(jnp.isfinite(jnp.trace(Hn))) or not bool(jnp.all(jnp.isfinite(res.x))):
+            Hn = None
+            st["n_reset"] = st.get("n_reset", 0) + 1
+    return res.x, Hn, st
 if a.n_gpus is None:
     a.n_gpus = min(2, len(jax.devices())) if (a.settings == "cluster" and ON_GPU) else 1
 elif a.n_gpus != (min(2, len(jax.devices())) if a.settings == "cluster" else 1):
@@ -913,10 +939,11 @@ if a.fit_ref:
     print(f"fit to {a.fit_ref}, window {a.fit_window}: t in [{t0:g}, {t1:g}], {len(J)} snapshots, {w.size} parameters"
           + (f", Sobolev weights r f' {a.fit_d1:g}, r^2 f'' {a.fit_d2:g}, d_t f {a.fit_dt:g} (dt {dt_ref:g})" if SOB else ""),
           flush=True)
+    Hq = None
     while it < a.iters:
         key, kd = jax.random.split(key)
         b = fit_batch(kd, a.n_int)
-        w = mb.minimize(lambda v: fl(v, b), lambda v: fvg(v, b), w, opts).x
+        w, Hq, _ = qn_segment(mb, lambda v: fl(v, b), lambda v: fvg(v, b), w, opts, Hq)
         it += a.n_change
         hp = {n: float(v) for n, v in parts_jit(unr(w), win, held).items()}
         rows.append(dict(iteration=it, seconds=round(time.time() - t_start, 1), fit=float(fl(w, fheld)), fit_val=float(fval(w, fheld)),
@@ -1009,10 +1036,11 @@ if a.stage2:
     mb = ns["_minimize_mod"]
     opts = {"maxiter": a.n_change, "gtol": 0.0, "update_method": "ssbroyden2", "initial_scale": True,
             "line_search": "wolfe", "c2": 0.9, "scale_invariant": True, "max_iter": 100, "alphamin": 1e-15}
+    Hq = None                                                # (a resumed second stage restarts from the identity)
     while it < a.iters:
         key, kd = jax.random.split(key)
         Q = s2_draw(kd, a.s2_n)
-        w = mb.minimize(lambda v: s2_total(v, Q), lambda v: s2_vg(v, Q), w, opts).x
+        w, Hq, _ = qn_segment(mb, lambda v: s2_total(v, Q), lambda v: s2_vg(v, Q), w, opts, Hq)
         it += a.n_change
         hp = {k: float(v) for k, v in s2_pj(unr(w), held).items()}
         row = dict(iteration=it, seconds=round(time.time() - t_start, 1), train=float(s2_total(w, Q)),
@@ -1075,6 +1103,8 @@ if a.inner_hi > 0:                                         # only when set, so r
     SET["inner_hi"] = a.inner_hi
 if a.inner_hw > 0:
     SET["inner_hw"] = a.inner_hw
+if a.keep_H:
+    SET["keep_H"] = True
 print(f"settings: {a.settings}" + (f" NON-STANDARD ({', '.join(NONSTD)})" if NONSTD else "")
       + f" | points per draw: interior {a.n_int}, end slice {a.n_end}, hand-off slice {a.n_ic}, outer boundary "
         f"{max(a.n_end // 2, 8)} | held {a.n_held} | {a.iters} iterations per window, new draw every {a.n_change} | "
@@ -1186,6 +1216,7 @@ for k in range(k0, a.N_window):
             {"window": [], "iteration": [], "order": [], "snapshot": [], "held": [], "L0": [], "err": [], "mass": []}
         print(f"  loss orders: held loss before training {LO_L0:.3e}", flush=True)
     kb_h, kb_w, kb_it = np.inf, None, 0                           # --keep_best: lowest held loss so far
+    Hq = None                                                     # --keep_H: the inverse Hessian, rebuilt in every window
     while it < n_iters:
         key, kd = jax.random.split(key)
         batch = shard(draw(kd, win, a.n_int, a.n_end, a.n_ic, Uic_fn))
@@ -1195,13 +1226,15 @@ for k in range(k0, a.N_window):
             print("  causal: bin loss " + " ".join(f"{float(v):.1e}" for v in cw_L) + " | weight "
                   + " ".join(f"{float(v):.2f}" for v in cw_b) + f" | end {float(cw_e):.2f}", flush=True)
         batch = chunked(batch)                                  # --chunks: after the causal weights, which use the whole batch
-        w = mb.minimize(lambda v: loss_fn(v, unr, win, batch), lambda v: vg_fn(v, unr, win, batch), w, opts).x
+        w, Hq, qst = qn_segment(mb, lambda v: loss_fn(v, unr, win, batch), lambda v: vg_fn(v, unr, win, batch), w, opts, Hq)
         it += a.n_change
         hp = {n: float(v) for n, v in parts_jit(unr(w), win, held).items()}
         row = dict(window=k, iteration=it, seconds=round(time.time() - t_start, 1),
                    train=float(loss_fn(w, unr, win, batch)), held=sum(hp.values()), **{f"held_{n}": hp[n] for n in PART_NAMES})
         if a.causal_eps > 0:                                    # the weights this segment was trained with
             row.update(causal_w_last=float(cw_b[-1]), causal_w_end=float(cw_e))
+        if a.keep_H:                                            # curvature pairs used / skipped, carried matrix dropped
+            row.update(qn_update=qst.get("n_update", -1), qn_skip=qst.get("n_skip", -1), qn_reset=qst.get("n_reset", -1))
         if a.keep_best and np.isfinite(row["held"]) and row["held"] < kb_h:
             kb_h, kb_w, kb_it = row["held"], w, it
         new = not os.path.exists(hist)
@@ -1213,6 +1246,7 @@ for k in range(k0, a.N_window):
         st = jax.devices()[0].memory_stats()                     # None on the CPU
         print(f"  it {it:6d} {row['seconds']:7.0f} s  train {row['train']:.3e}  held {row['held']:.3e} ("
               + " ".join(f"{n} {hp[n]:.1e}" for n in PART_NAMES) + ")"
+              + f"  qn {qst.get('n_update', '?')}/{qst.get('n_skip', '?')}/{qst.get('n_reset', '?')} first {qst.get('n_first', '?')}"
               + (f"  peak mem {st['peak_bytes_in_use'] / 1e9:.2f} GB" if st and "peak_bytes_in_use" in st else ""),
               flush=True)
         if a.loss_orders > 0:
@@ -1247,10 +1281,11 @@ for k in range(k0, a.N_window):
         print(f"  second stage: correction {a.s2_layers} x {a.s2_hidden} ({w2.size} parameters), eps {a.s2_eps}, "
               f"rc {a.s2_rc}; held after the first stage {h1:.3e}", flush=True)
         it2, best_h, best_w, best_it = 0, h1, None, 0             # best_w None = keep N2 = 0
+        Hq = None
         while it2 < a.s2_window_iters:
             key, kd = jax.random.split(key)
             batch = draw(kd, win, a.n_int, a.n_end, a.n_ic, Uic_fn)
-            w2 = mb.minimize(lambda v: loss2(v, win, batch), lambda v: vg2(v, win, batch), w2, opts).x
+            w2, Hq, _ = qn_segment(mb, lambda v: loss2(v, win, batch), lambda v: vg2(v, win, batch), w2, opts, Hq)
             it2 += a.n_change
             hp = {n: float(v) for n, v in parts_jit(full(w2), win, held).items()}
             row = dict(window=k, iteration=it + it2, seconds=round(time.time() - t_start, 1),

@@ -367,3 +367,11 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
 35. 2026-11-20: both cluster runs graded (README "Results of the two cluster runs"): more points + half-Gaussian
    give no overall gain; dropping the end term (`--lam_tapa 0`) gives 2-6x smaller seam jumps and better inner
    fields but a worse outer-edge mass (8.2e-3). Nothing running. Next runs: 4 chunks (default now).
+36. 2026-12-09: FOUND IN OUR CODE: `sing_1d.py`, `sing_pinn.py` and `stage2.py` rebuilt the SSBroyden inverse
+   Hessian from the scaled identity at every draw of the points (every `--n_change` = 250 iterations): they kept
+   only `.x` of each optimiser call. Every `sing_*` run so far was made that way; the baseline driver carries the
+   matrix. `sing_1d.py --keep_H` built (README, last paragraph; not yet in `sing_pinn.py`). Probe = try 71,
+   `1d_T025_rinB_cluster_hw_keepH`: window 0 of try 68 + `--keep_H`, on the hub if a server starts, otherwise
+   Mendieta `short`. Grade against window 0 of `1d_T8_tplzz60_con_rinB_cluster_hw` (held per 250 iterations,
+   errors at t = 0.25, seconds, peak memory, the qn counters). If it gains: the full 32-window run, then the flag
+   in `sing_pinn.py`.

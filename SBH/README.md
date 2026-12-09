@@ -3177,3 +3177,19 @@ Against B seeds 7, 8 (mini sizes, old placement):
   3.3e-3 (1.8e-3) and r = 12-20 8.2e-3 (5.1e-3): the worst mass, at the outer edge, is the worst of the four runs.
   Its held loss lacks the end part by construction (lower by ~2x).
 One seed each; the point count and the placement are not separated (the run that would separate them was cancelled).
+
+**The inverse Hessian was rebuilt at every draw of the points (found 2026-12-09; `--keep_H`).** `sing_1d.py`,
+`sing_pinn.py` and `stage2.py` call the optimiser once per draw (every `--n_change` = 250 iterations) and kept only
+the parameters it returned, so SSBroyden restarted from the scaled identity at every draw: no `sing_*` run so far
+(the 70 tries of TRIES_1D.md, the 3D `sing` runs) ever held more than 250 curvature pairs, for 8730 to 19090
+parameters. The baseline driver `EEccz4_BH_puncture.py` does carry the matrix from draw to draw (`initial_H`).
+`sing_1d.py --keep_H` carries it inside a window and inside a second stage (symmetrised, dropped if not finite;
+rebuilt at the start of every window, where the loss changes); the optimiser itself drops a carried matrix whose
+first step on the new points has no positive curvature. The log line of every draw now ends with
+`qn updates/skipped/dropped first N` and, with the flag, history.csv has the columns `qn_update, qn_skip, qn_reset`.
+Without the flag nothing changes. Check on the mini (one window, 6 x 20, 400 points, draws every 40 iterations, 200
+iterations): the first 40 iterations are the same digit for digit with and without the flag; at iteration 200 the
+held loss is 2.5e-5 with it against 2.2e-4 without. Probe on a GPU (try 71): `1d_T025_rinB_cluster_hw_keepH` =
+window 0 of `1d_T8_tplzz60_con_rinB_cluster_hw` (try 68: cluster settings 20000 / 5000 / 8000 points, 10 chunks,
+6 x 60, seed 7, 4000 iterations) + `--keep_H`; the control's window 0 ends at held 1.14e-9 after 1418 s, peak
+memory 9.4 GB. Result: pending.
