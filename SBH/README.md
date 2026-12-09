@@ -3342,3 +3342,46 @@ difference, as before).
    the interval and the placement of the points. What sets it is open (the 6 x 60 network, the accuracy of the
    template table, the end-slice term, the number of iterations); so is whether later windows respond differently.
    Both tests are window 0 only.
+
+**Where the residual of the trained window 0 sits (2026-12-09, the user; plots/2026-12-09/residual_where_w0.png,
+new `tools/plot_residual_where.py`; `sing_1d.py --eval_tr` extended).** Three trained window-0 networks of the
+cluster-settings run (flags as above), each evaluated on 100000 points of the base distribution (and 25000 on the
+end slice): the matrix rebuilt at every draw (`1d_T8_tplzz60_con_rinB_cluster_hw`), the matrix kept
+(`1d_T8_tplzz60_con_rinB_cluster_hw_keepH`), and the matrix kept with half residual-weighted points
+(`1d_T025_rinB_cluster_hw_keepH_rw`). q is a point's summand of the einstein + gauge loss with the loss's own
+weights; its mean over these points reproduces the held values (matrix kept: einstein + gauge 2.6e-11, end term
+2.3e-11; held, on 2000 / 250 points: 2.1e-11, 2.9e-11). The domain reaches R = 24. Loss by band of r, absolute:
+
+| r | 0.225-0.3 | 0.3-0.5 | 0.5-1 | 1-3 | 3-10 | 10-20 | 20-24 | total |
+|---|---|---|---|---|---|---|---|---|
+| fraction of the points | 0.06 | 0.13 | 0.22 | 0.21 | 0.15 | 0.13 | 0.11 | |
+| interior, matrix rebuilt | 1.1e-10 | 2.9e-10 | 2.4e-10 | 1.6e-10 | 3.0e-11 | 8.8e-12 | 7.2e-12 | 8.4e-10 |
+| interior, matrix kept | 1.5e-11 | 2.5e-12 | 2.3e-13 | 2.3e-13 | 3.4e-13 | 2.4e-12 | 5.8e-12 | 2.6e-11 |
+| end term, matrix rebuilt | 4.2e-11 | 1.1e-10 | 7.3e-11 | 5.0e-11 | 2.6e-11 | 4.2e-12 | 7.2e-12 | 3.1e-10 |
+| end term, matrix kept | 9.3e-12 | 8.6e-12 | 5.6e-14 | 1.3e-13 | 1.5e-13 | 9.7e-13 | 3.7e-12 | 2.3e-11 |
+
+1. With the matrix rebuilt the loss is spread over r = 0.225 - 3 and over the whole window, mostly in the At
+   equations (54%): the optimiser's limit everywhere. With the matrix kept the bulk r = 0.5 - 10 is 500 - 1000x
+   lower (8e-13 in all, 3% of the loss, 58% of the points): there the 6 x 60 network and the 20000 points are NOT
+   what stops the loss.
+2. What is left sits at the two edges. (a) The shell just outside the exact core: r = 0.225 - 0.3 holds 56% of the
+   interior loss on 6% of the points (r < 0.5: 66%), 97% of it in the Ghat equation, and 39% of the whole interior
+   loss is at r < 0.3 in the first tenth of the window (t < 0.025); the 15 worst points have r = 0.226 - 0.254,
+   t < 0.002, q up to 1200x the mean. The end term has 78% in r = 0.225 - 0.5 (Ghat 79%). (b) The outer zone
+   r = 20 - 24: 22% of the interior loss, 16% of the end term, 62% of it in the chi equation, uniform in time, and
+   the SAME in the run that rebuilds the matrix (5.8e-12 against 7.2e-12): keeping the matrix did not touch it.
+3. The shell's residual continues the template table's own. Inside the exact core (r < 0.225: the table alone, no
+   network, no points; hatched in the maps, identical in all runs) q at t = 0 is 2e-7 at r = 0.12 - 0.16 and 7e-8
+   at r = 0.20, all of it in the Ghat equation, and falls with time (1e-8 at t = 0.0125, 3e-9 at 0.025, 1e-10 at
+   0.06). Just outside, with the matrix kept: 3e-8 at r = 0.23, 1e-8 at 0.26, 3e-9 at 0.30 at t = 0, the same
+   equation (98% - 90%). At r = 0.23, t = 0 the two runs agree (4e-8, 3e-8): training does not move it there, where
+   the network's factor vanishes; from r = 0.26 outwards it does (4e-8 -> 1e-8, 3e-8 -> 3e-9). So the plateau near
+   6e-11 is mostly the table's residual in the Ghat equation at early times, seen through the blend next to the
+   core. Why the table has it (its interpolation in time at t = 0, or the first steps of the 1D solution) is NOT
+   established.
+4. The residual-weighted run has the same map (0.225 - 0.3: 49%, 20 - 24: 22%, Ghat 63%), with a bulk 2 - 4x
+   higher: it moved points to the two edges, where the residual does not respond, and took them from the bulk.
+   That is why `--rw_frac` did not help here; it says nothing against it where the residual is the network's.
+5. Consequences to test (none done): the table's residual at t ~ 0 (`--eval_tr_ref` evaluates the 1D solution
+   itself); the outer zone's chi equation against the outer boundary condition; a held loss that leaves out the
+   shell and the outer zone would show how far the network itself is from its limit.

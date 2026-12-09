@@ -413,3 +413,12 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    2 - 4x worse inside r = 3 (one seed). Every run keeping the matrix stops near 6e-11 from iteration ~2750 (half of
    it the end-slice term): THE PLATEAU IS THE OPEN QUESTION (network size? template table? end term?), and whether
    later windows, where the gain of `--keep_H` shrinks (21x in window 0, 3x in window 3), respond differently.
+39. 2026-12-09 (the user: "map where the residual sits"): README "Where the residual of the trained window 0
+   sits", plots/2026-12-09/residual_where_w0.png, `tools/plot_residual_where.py`, `--eval_tr` now also writes q per
+   row on the grid and on base points. WITH THE MATRIX KEPT THE BULK IS NOT THE LIMIT: r = 0.5 - 10 holds 3% of the
+   loss (500 - 1000x below the run that rebuilds the matrix). The plateau near 6e-11 is two edges: (a) the shell
+   outside the exact core, r = 0.225 - 0.5, Ghat equation, strongest at t < 0.025: it continues the template
+   table's own residual (q = 2e-7 inside the core at t = 0, same equation), and at r = 0.23 training does not move
+   it; (b) the outer zone r = 20 - 24, chi equation, the same with and without `--keep_H`. Residual-weighted points
+   went to those edges, hence no gain. OPEN: why the table has that residual at t ~ 0; the outer zone against the
+   boundary condition. Nothing launched for these.

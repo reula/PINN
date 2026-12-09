@@ -262,7 +262,13 @@ ap.add_argument("--fit_dt", type=float, default=0.0,
 ap.add_argument("--eval_tr", default=None, metavar="PKL",
                 help="evaluate the residual of the network in PKL (a window_KKK.pkl or fit_ref_wKKK.pkl) on a (t, r) grid "
                      "over its window: per point the Einstein and gauge parts as the loss weights them (lam x mean of the "
-                     "squared rows) and the r^p constraint density; write --eval_tr_out and exit (2026-11-05)")
+                     "squared rows) and the r^p constraint density; write --eval_tr_out and exit (2026-11-05). Since "
+                     "2026-12-09 also `q` (n_t, n_r, 22): each residual row's share of the summand of the einstein + gauge "
+                     "loss, with the loss's own weights (--res_rin, --con_r0, ...; the sum over the rows is the q of "
+                     "--rw_frac), and the same on --eval_tr_samples points of the BASE distribution (samp_int_t, "
+                     "samp_int_r, samp_int_q) and a quarter as many on the end slice (samp_end_r, samp_end_q; multiply by "
+                     "lam_tapa, saved, for the end term): mean(samp_int_q.sum(1)) is the einstein + gauge loss")
+ap.add_argument("--eval_tr_samples", type=int, default=100000)
 ap.add_argument("--eval_tr_out", default=None, metavar="NPZ")
 ap.add_argument("--eval_tr_ref", default=None, metavar="NPZ",
                 help="with --eval_tr_window K: evaluate the (t, r) residual maps of --eval_tr on the 1D reference ITSELF, "
@@ -922,19 +928,45 @@ if a.eval_tr:
     rg = np.geomspace(1e-3, R, 240)
     T_, R_ = np.meshgrid(tg, rg, indexing="ij")
     Q = jnp.asarray(np.stack([T_.ravel(), R_.ravel(), 0 * T_.ravel(), 0 * T_.ravel()], axis=1))
-    out = {k: [] for k in ("einstein", "gauge", "adm", "rows")}     # rows (2026-11-13): the signed residual, row by row
+    out = {k: [] for k in ("einstein", "gauge", "adm", "rows", "q")}  # rows (2026-11-13): the signed residual, row by row
     st = jax.jit(lambda Q: stacks(Pk, wk, Q))
+
+    def q_rows(res, r, chi):
+        """(n, 22): each row's share of the per-point summand of einstein + gauge (sum over rows = ein_gauge_points)."""
+        wr = res_weight(r, chi)[:, None]
+        e2 = wr * res[:, :18] ** 2
+        if a.con_r0 > 0:
+            e2 = e2.at[:, 14:18].multiply(outer_boost(r, a.con_r0, a.con_q)[:, None])
+        return jnp.concatenate([ns["lam_einstein"] * e2 / 18.0,
+                                ns["lam_gauge"] * a.w_gauge * wr * res[:, 18:22] ** 2 / 4.0], axis=1)
+
+    def q_at(Qs):
+        o = []
+        for i in range(0, Qs.shape[0], 2048):
+            D = st(Qs[i:i + 2048])
+            o.append(np.asarray(q_rows(residual(D)[:, :22], Qs[i:i + 2048, 1], D[0][:, CHI])))
+        return np.concatenate(o)
+
     for i in range(0, Q.shape[0], 2048):
         D = st(Q[i:i + 2048])
         res = residual(D)
+        out["q"].append(np.asarray(q_rows(res[:, :22], Q[i:i + 2048, 1], D[0][:, CHI])))
         out["einstein"].append(np.asarray(ns["lam_einstein"] * jnp.mean(res[:, :18] ** 2, axis=1)))
         out["gauge"].append(np.asarray(ns["lam_gauge"] * a.w_gauge * jnp.mean(res[:, 18:22] ** 2, axis=1)))
         out["adm"].append(np.asarray(adm_density(D, Q[i:i + 2048, 1])))
         out["rows"].append(np.asarray(res))
     shape = T_.shape
+    ks = jax.random.split(jax.random.PRNGKey(a.seed + 1000), 3)      # points of the base distribution
+    ri, re = radii(ks[0], a.eval_tr_samples), radii(ks[1], a.eval_tr_samples // 4)
+    ti = wk[0] + (wk[1] - wk[0]) * jax.random.uniform(ks[2], ri.shape)
+    samp = dict(samp_int_t=np.asarray(ti), samp_int_r=np.asarray(ri), samp_int_q=q_at(axis(ti, ri)),
+                samp_end_r=np.asarray(re), samp_end_q=q_at(axis(jnp.full(re.shape, wk[1]), re)),
+                lam_tapa=float(ns["lam_tapa"]), r_min=float(a.r_min))
     np.savez(a.eval_tr_out, t=tg, r=rg, **{k: np.concatenate(v).reshape(shape + np.concatenate(v).shape[1:])
                                            for k, v in out.items()},
-             src=np.array(a.eval_tr))
+             src=np.array(a.eval_tr), **samp)
+    print(f"base points: einstein + gauge {samp['samp_int_q'].sum(1).mean():.3e}, end term "
+          f"{samp['lam_tapa'] * samp['samp_end_q'].sum(1).mean():.3e}")
     print("wrote", a.eval_tr_out)
     sys.exit(0)
 
