@@ -192,7 +192,7 @@ def test_a_redraw_does_not_cost_the_hessian(tmp_path, monkeypatch):
     kerr_a06_r100_rs100_one stopped as "stalled": the block rules compared a block's final loss
     with the previous block's loss ON THE PREVIOUS SAMPLE.  Each block here lowers the loss on its
     own sample, so every one must hand its H on and the phase must run to its cap."""
-    calls = _noisy_run(tmp_path, monkeypatch, [])
+    calls = _noisy_run(tmp_path, monkeypatch, ["--qn-like-for-like"])
     assert len(calls) == 12, "the stall rule stopped a phase whose every block lowered the loss"
     vs = [c["v"] for c in calls]
     assert any(b > a for a, b in zip(vs, vs[1:])), "the test needs sample scatter above the descent"
@@ -200,6 +200,18 @@ def test_a_redraw_does_not_cost_the_hessian(tmp_path, monkeypatch):
         assert np.allclose(c["H"], MARK * np.eye(len(c["H"]))), "a redraw discarded the Hessian"
 
 
-def test_the_old_block_rule_is_still_there(tmp_path, monkeypatch):
-    calls = _noisy_run(tmp_path, monkeypatch, ["--qn-old-block-rule"])
+def test_the_default_block_rule_compares_across_the_redraw(tmp_path, monkeypatch):
+    """The recipe's rule, kept as the default: kerr_a06_r100_hfix_one, the first run without it,
+    ended 40x above kerr_a06_r100_one (the restarts it causes are also what releases a stuck
+    phase)."""
+    calls = _noisy_run(tmp_path, monkeypatch, [])
     assert any(np.allclose(c["H"], np.eye(len(c["H"]))) for c in calls[1:])
+
+
+def test_a_stuck_block_restarts_from_the_identity(tmp_path, monkeypatch):
+    """--qn-like-for-like with --qn-stuck-tol: every block here lowers its loss by 0.1%, less than
+    the tolerance, so every next block starts from the identity and the stall rule ends the phase."""
+    calls = _noisy_run(tmp_path, monkeypatch, ["--qn-like-for-like", "--qn-stuck-tol", "1e-2"])
+    assert len(calls) == 3, "three stuck blocks in a row are a stall"
+    for c in calls[1:]:
+        assert np.allclose(c["H"], np.eye(len(c["H"])))

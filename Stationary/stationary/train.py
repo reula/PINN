@@ -1318,14 +1318,18 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
         # the data-before-shape rule: same shapes, new values, no recompilation
         f_before = f
         if merged and (resampled or reweighted) and cfg.qn_like_for_like:
-            # LIKE WITH LIKE.  `f` is the previous block's loss on the PREVIOUS sample; this
-            # block ends on the new one.  Both rules below -- carry H only if the block lowered
-            # the loss, count a block that did not as failed -- compared the two, so sampling
-            # noise (a few per cent) discarded the inverse Hessian whenever the descent per block
-            # had fallen below it: 7 to 16% of the blocks of every Kerr run of 2026-12-08/09, all
-            # in the slow part, and with a redraw every block (kerr_a06_r100_rs100_one) 16 of the
-            # last 30, then three in a row and the stall rule ended the phase at 12100
-            # iterations.  The block's starting loss on ITS OWN sample is the reference.
+            # LIKE WITH LIKE (--qn-like-for-like; NOT the default).  `f` is the previous block's
+            # loss on the PREVIOUS sample; this block ends on the new one.  Both rules below --
+            # carry H only if the block lowered the loss, count a block that did not as failed --
+            # compare the two by default, so sampling noise (a few per cent) discards the inverse
+            # Hessian whenever the descent per block has fallen below it: 7 to 16% of the blocks
+            # of every Kerr run of 2026-12-08/09, and with a redraw every block
+            # (kerr_a06_r100_rs100_one) three in a row and the stall rule ended the phase.  Here
+            # the block's starting loss on ITS OWN sample is the reference.
+            # It stays optional because the first rerun with it (kerr_a06_r100_hfix_one) ended 40x
+            # HIGHER than the old run: a phase can get stuck (loss moving 1e-5 per block), the
+            # noisy rule restarts it from the identity sooner or later, and this one never does
+            # unless --qn-stuck-tol says when.
             f_before = float(fun_vg(x, batch, weights)[0])
         # The objective HANDED TO CRUNCH is jitted, not only the one inside it: Crunch calls
         # `jax.value_and_grad(fun)(x0)` itself, and a plain lambda there leaves that
@@ -1441,7 +1445,14 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
             # the carried inverse Hessian was in effect never carried.  Kept there for bitwise
             # reproduction of the older runs.)  A block that did not lower the loss starts the
             # next one from the identity, which initial_scale (fail_streak > 0) rescales.
-            H = res.hess_inv if f < f_before else jnp.eye(n, dtype=flat0.dtype)
+            # `lowered`: below the reference loss; under --qn-like-for-like with --qn-stuck-tol
+            # t > 0, below it by more than the fraction t -- a block that moved the loss by 1e-5 of
+            # itself in 250 iterations is STUCK, and restarting from the identity is what
+            # releases it (kerr_a06_r100_one, blocks 33-35: the old rule did that by accident,
+            # because the stuck block's loss on a new sample came out above the previous one).
+            _tol = float(cfg.qn_stuck_tol) if cfg.qn_like_for_like else 0.0
+            lowered = (f_before - f) > _tol * abs(f_before)
+            H = res.hess_inv if lowered else jnp.eye(n, dtype=flat0.dtype)
         elif status == 0 and res.hess_inv is not None:
             H = res.hess_inv
         o, parts_b = outer_res(x)
@@ -1526,7 +1537,7 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
         # counter a failed block does not advance (frozen at 49 of 100 for pq_c100_vac), and it
         # asks for a 1% improvement on a best that a no-op block cannot beat.  So count the
         # blocks that failed AND changed nothing, and stop on those.
-        fail_streak = fail_streak + 1 if (status != 0 and f >= f_before) else 0
+        fail_streak = fail_streak + 1 if (status != 0 and not (lowered if merged else f < f_before)) else 0
         if fail_streak >= pat:
             stop_reason = "stall"
             stopped_on_stall = True
@@ -2196,11 +2207,18 @@ def parse_args(argv=None):
                         "carries the Robin conditions and every pin, the inner only the "
                         "imposed data, so the two do not want the same resolution")
     p.add_argument("--resample-every", type=int, default=None)
+    p.add_argument("--qn-like-for-like", action="store_true",
+                   help="judge a quasi-Newton block (carry its inverse Hessian / count it as "
+                        "failed) by its final loss against its STARTING loss on its own sample.  "
+                        "The default compares with the previous block's final loss, also across a "
+                        "redraw of the sample, which drops the inverse Hessian on sampling noise "
+                        "-- and, by the same accident, releases a stuck phase (Paper/NOTES.md)")
+    p.add_argument("--qn-stuck-tol", type=float, default=None,
+                   help="with --qn-like-for-like: a block that lowered its loss by less than this "
+                        "fraction is stuck; the next one restarts from the identity (default 0)")
     p.add_argument("--qn-old-block-rule", action="store_true",
-                   help="the block rules of the runs before 2026-12-09: a block's final loss is "
-                        "compared with the PREVIOUS block's, also across a redraw of the sample "
-                        "(which discards the inverse Hessian on sampling noise).  Only to "
-                        "reproduce those runs")
+                   help="the default block rule, said explicitly (kept for the command lines of "
+                        "2026-12-09)")
     p.add_argument("--rar-frac", type=float, default=None, dest="rar_frac",
                    help="residual-weighted resampling: this fraction of the collocation points of "
                         "every redraw after the first is selected from a pool of base-distributed "
@@ -2611,8 +2629,14 @@ def parse_args(argv=None):
         cfg.lam_eq_form = a.lam_eq_form
     if a.relative_terms:
         cfg.relative_terms = True
+    if a.qn_like_for_like:
+        cfg.qn_like_for_like = True
     if a.qn_old_block_rule:
+        if a.qn_like_for_like:
+            raise SystemExit("--qn-old-block-rule and --qn-like-for-like contradict each other")
         cfg.qn_like_for_like = False
+    if a.qn_stuck_tol is not None:
+        cfg.qn_stuck_tol = a.qn_stuck_tol
     if a.rar_frac is not None:
         cfg.rar_frac = a.rar_frac
     if a.rar_pool is not None:

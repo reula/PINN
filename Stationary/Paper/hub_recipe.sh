@@ -19,10 +19,11 @@
 #            on 5 fresh samples.  The optimiser's absolute gradient test is OFF (--qn-gtol 0, since
 #            2026-12-09: at its old value 1e-9 it ended kerr_a06_one before the plateau rule; runs
 #            made before that date had it on, and only kerr_a06_one stopped on it, phase R).
-#            The inverse Hessian is carried across the redraws: a block is judged by its loss
-#            against its own starting loss on the same sample (2026-12-09; before, against the
-#            previous block's on the previous sample, which dropped it on sampling noise in 7-16%
-#            of the blocks of the Kerr runs -- phases a, b, c, and --qn-old-block-rule).  Phases A-H were run the OLD way (`chain`: Adam 5000, then separate
+#            Between blocks the inverse Hessian is carried only if the block ended below the
+#            previous block's loss -- also across a redraw, where it is lost on sampling noise
+#            (7-16% of the blocks of the Kerr runs).  That stays the recipe: the same restarts
+#            release a stuck phase, and the first run without them ended 40x higher (phases a-e,
+#            --qn-like-for-like, --qn-stuck-tol; Paper/NOTES.md).  Phases A-H were run the OLD way (`chain`: Adam 5000, then separate
 #            SSBroyden stages of 10000, 2 axisymmetric / 4 in 3-D, no plateau stop), and the paper's
 #            numbers so far come from them.  The old way threw the inverse Hessian away at every stage
 #            and, since each stage counted its iterations from 0, REPLAYED stage 1's point draws in
@@ -375,11 +376,10 @@ fi
 #   kerr_a06_r100_rar_rs100  both.
 # Is the shorter interval more efficient?  Compare the fixed-sample loss against iterations and the
 # wall time of the [qn] line, besides the errors (scripts/grade_kerr.py, kerr_error_multipoles.py).
-# THESE THREE RAN UNDER THE OLD BLOCK RULE (--qn-old-block-rule keeps them reproducible): the
-# quasi-Newton phase compared a block's final loss with the previous block's loss on the previous
-# sample, and dropped the inverse Hessian when it was not lower.  With a redraw every block that is
-# sampling noise: kerr_a06_r100_rs100 lost H in 16 of its last 30 blocks and was stopped as
-# "stalled" at 12100 iterations.  Phases a and b repeat them under the corrected rule.
+# With a redraw every block the recipe's block rule (final loss against the previous block's, on
+# another sample) is sampling noise: kerr_a06_r100_rs100 lost H in 16 of its last 30 blocks and was
+# stopped as "stalled" at 12100 iterations, kerr_a06_r100_rar_rs100 at 11500.  Phase a repeats the
+# first with --qn-like-for-like.
 B=("${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 100.0 --no-robin-source --com-pin 1,1.5,3,10,30,100)
 RS100=(--resample-every 100 --qn-block 100 --plateau-window 40); RSMOKE=()
 if [ "${SMOKE:-0}" = "1" ]; then RS100=(--resample-every 5 --qn-block 5); RSMOKE=(--resample-every 10); fi
@@ -391,40 +391,48 @@ one_s() {   # one_s <tag> <flags after ONE...>: as `one` on kerr_a06_r100's flag
     "$PY" -u scripts/kerr_error_multipoles.py $R/${tag}_one || echo "!!! multipoles ${tag}_one failed"
 }
 if [[ $PHASES == *S* ]]; then
-    one_s kerr_a06_r100_rar --rar-frac 0.5 --qn-old-block-rule "${RSMOKE[@]}"
-    one_s kerr_a06_r100_rs100 --qn-old-block-rule "${RS100[@]}"
-    one_s kerr_a06_r100_rar_rs100 --rar-frac 0.5 --qn-old-block-rule "${RS100[@]}"
+    one_s kerr_a06_r100_rar --rar-frac 0.5 "${RSMOKE[@]}"
+    one_s kerr_a06_r100_rs100 "${RS100[@]}"
+    one_s kerr_a06_r100_rar_rs100 --rar-frac 0.5 "${RS100[@]}"
     note S "kerr_a06_r100 with residual-weighted / shorter resampling done"
 fi
-# ----------------------------------------------------------------- a, b, c: the corrected block rule
-# From 2026-12-09 a block's final loss is compared with its STARTING loss on the same sample
-# (Config.qn_like_for_like), so a redraw no longer costs the inverse Hessian.  Every Kerr run before
-# that lost it in 7 to 16% of its blocks, all in the slow part of the descent (Paper/NOTES.md).  The
-# same runs again, nothing else changed; the old ones are the controls:
+# ----------------------------------------------------------------- a, b, c, e: the block rule
+# --qn-like-for-like (name suffix hfix): a block's final loss is compared with its STARTING loss on
+# the same sample, so a redraw never costs the inverse Hessian.  Nothing else changed; the runs
+# without the suffix are the controls.
 #   a  kerr_a06_r100_hfix            = kerr_a06_r100 (redrawn every 500, blocks of 250)
+#        RESULT: stuck from block 29 (loss moving 1e-5 per block), plateau stop at 11250 iterations
+#        with 8.6e-12 against 2.1e-13.  kerr_a06_r100_one was stuck the same way at blocks 33-34 and
+#        the recipe's rule restarted it from the identity.
 #      kerr_a06_r100_hfix_rs100      = kerr_a06_r100_rs100 (redrawn every 100, blocks of 100)
-#   b  kerr_a06_r100_hfix_rar        = kerr_a06_r100_rar (--rar-frac 0.5)
-#      kerr_a06_r100_hfix_rar_rs100  = kerr_a06_r100_rar_rs100
-#   c  kerr_a06_hfix, kerr_a06_s1_hfix = kerr_a06_gtol0 (seed 0) and kerr_a06_s1 (seed 1), rho_out 10:
-#      does the 13x spread in loss between the two seeds survive?
+#   b  kerr_a06_r100_hfix_rar, kerr_a06_r100_hfix_rar_rs100 (--rar-frac 0.5)        [not run]
+#   c  kerr_a06_hfix, kerr_a06_s1_hfix = kerr_a06_gtol0 (seed 0), kerr_a06_s1 (seed 1) [not run]
+#   e  kerr_a06_r100_hfix_stuck      = kerr_a06_r100_hfix with --qn-stuck-tol 1e-3: a block that
+#        lowered its loss by less than 0.1% restarts the next one from the identity -- the restart
+#        of the recipe's rule, without the ones on sampling noise.
+LFL=(--qn-like-for-like)
 if [[ $PHASES == *a* ]]; then
-    one_s kerr_a06_r100_hfix "${RSMOKE[@]}"
-    one_s kerr_a06_r100_hfix_rs100 "${RS100[@]}"
-    note a "kerr_a06_r100 under the corrected block rule done (hfix, hfix_rs100)"
+    one_s kerr_a06_r100_hfix "${LFL[@]}" "${RSMOKE[@]}"
+    one_s kerr_a06_r100_hfix_rs100 "${LFL[@]}" "${RS100[@]}"
+    note a "kerr_a06_r100 with --qn-like-for-like done (hfix, hfix_rs100)"
 fi
 if [[ $PHASES == *b* ]]; then
-    one_s kerr_a06_r100_hfix_rar --rar-frac 0.5 "${RSMOKE[@]}"
-    one_s kerr_a06_r100_hfix_rar_rs100 --rar-frac 0.5 "${RS100[@]}"
-    note b "kerr_a06_r100 with residual-weighted resampling under the corrected block rule done"
+    one_s kerr_a06_r100_hfix_rar "${LFL[@]}" --rar-frac 0.5 "${RSMOKE[@]}"
+    one_s kerr_a06_r100_hfix_rar_rs100 "${LFL[@]}" --rar-frac 0.5 "${RS100[@]}"
+    note b "kerr_a06_r100 with residual-weighted resampling and --qn-like-for-like done"
 fi
 if [[ $PHASES == *c* ]]; then
     for sd in 0 1; do
         tag=kerr_a06_hfix; [ $sd = 1 ] && tag=kerr_a06_s1_hfix
-        one $tag "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 10.0 --com-pin 1,1.5,3,6,10 --seed $sd
+        one $tag "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 10.0 --com-pin 1,1.5,3,6,10 --seed $sd "${LFL[@]}"
         "$PY" -u scripts/grade_kerr.py $R/${tag}_one || echo "!!! grade_kerr ${tag}_one failed"
         "$PY" -u scripts/kerr_error_multipoles.py $R/${tag}_one || echo "!!! multipoles ${tag}_one failed"
     done
-    note c "kerr_a06 seeds 0 and 1 under the corrected block rule done"
+    note c "kerr_a06 seeds 0 and 1 with --qn-like-for-like done"
+fi
+if [[ $PHASES == *e* ]]; then
+    one_s kerr_a06_r100_hfix_stuck "${LFL[@]}" --qn-stuck-tol 1e-3 "${RSMOKE[@]}"
+    note e "kerr_a06_r100_hfix_stuck (like-for-like, stuck blocks restart) done"
 fi
 # ----------------------------------------------------------------- T: a second seed of kerr_a06
 # kerr_a06_s1 = kerr_a06 with --seed 1 (network initialisation and every point draw).  To compare with
@@ -470,28 +478,29 @@ stage2() {  # stage2 <tag> <extra flags...>: the second stage on kerr_a06_r100_o
     "$PY" -u scripts/grade_kerr.py $R/$tag || echo "!!! grade_kerr $tag failed"
     "$PY" -u scripts/kerr_error_multipoles.py $R/$tag || echo "!!! multipoles $tag failed"
 }
-# U and W ran under the old block rule (--qn-old-block-rule; see phases a, b, c): kerr_a06_r100_st2
-# descended to 5.0e-16 by iteration 5750, lost its inverse Hessian at block 24 and stayed there.
-# V was rerun under the corrected rule after its first attempt met a non-finite block at iteration 900.
-#   d  kerr_a06_r100_st2_hfix = kerr_a06_r100_st2 under the corrected rule, nothing else changed.
+# U and W (the recipe's block rule): kerr_a06_r100_st2 descended to 5.0e-16 by iteration 5750, lost
+# its inverse Hessian at block 24 (a redraw) and stayed there; kerr_a06_r100_st2_rnd the same.
+# V met a non-finite block at iteration 900 under the recipe's rule (kept as
+# kerr_a06_r100_st2_rar_nan900) and was rerun with --qn-like-for-like.
+#   d  kerr_a06_r100_st2_hfix = kerr_a06_r100_st2 with --qn-like-for-like, nothing else changed.
 if [[ $PHASES == *U* ]]; then
-    stage2 kerr_a06_r100_st2 --qn-old-block-rule
+    stage2 kerr_a06_r100_st2
     note U "kerr_a06_r100_st2 (second stage on kerr_a06_r100_one, recipe sampling) done"
 fi
 if [[ $PHASES == *V* ]]; then
-    stage2 kerr_a06_r100_st2_rar "${ST_RS[@]}"
+    stage2 kerr_a06_r100_st2_rar "${ST_RS[@]}" --qn-like-for-like
     note V "kerr_a06_r100_st2_rar (second stage, residual-weighted, redrawn every 100) done"
 fi
 # W: the control for the zero start.  kerr_a06_r100_st2_rnd = kerr_a06_r100_st2 with the correction's last
 # layer drawn at random (standard deviation 1e-2, as in the October trial) instead of zero; only the
 # initialisation of that layer differs.  Is the zero start better (final loss and error, iterations)?
 if [[ $PHASES == *W* ]]; then
-    stage2 kerr_a06_r100_st2_rnd --stage-out-std 1e-2 --qn-old-block-rule
+    stage2 kerr_a06_r100_st2_rnd --stage-out-std 1e-2
     note W "kerr_a06_r100_st2_rnd (second stage, random last layer) done"
 fi
 if [[ $PHASES == *d* ]]; then
-    stage2 kerr_a06_r100_st2_hfix
-    note d "kerr_a06_r100_st2_hfix (second stage, corrected block rule) done"
+    stage2 kerr_a06_r100_st2_hfix --qn-like-for-like
+    note d "kerr_a06_r100_st2_hfix (second stage, --qn-like-for-like) done"
 fi
 # ----------------------------------------------------------------- X, Y, Z: Manko-Novikov at rho_out 100, aligned and tilted
 # The known-solution test of the FULL stationary system.  Manko-Novikov with the same Kerr part as the

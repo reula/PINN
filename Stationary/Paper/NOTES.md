@@ -1020,14 +1020,14 @@ psi, and omega is never needed.
    redraw block, ended at 5.05e-16: the inverse Hessian was dropped (the section "The inverse Hessian
    was dropped at the redraws").  From block 25 on the line-search statistics change (unit steps
    accepted in 90 to 140 of 250 iterations, none before) and the loss stays at 5 to 6e-16 for the 4000
-   iterations the plateau rule needs.  `kerr_a06_r100_st2_hfix` (phase d) repeats the run under the
-   corrected rule.
+   iterations the plateau rule needs.  `kerr_a06_r100_st2_hfix` (phase d) repeats the run with
+   `--qn-like-for-like`.
 7. **`kerr_a06_r100_st2_rar`, first attempt** (job 1194367; kept as `runs/kerr_a06_r100_st2_rar_nan900`):
    training loss 3.6e-13 -> 3.3e-13 in 900 iterations (fresh 1.9e-13: the selected half carries 2.4x
    the pool's residual density), then a non-finite block at iteration 900, retried twice on the SAME
    sample and stopped as stalled.  Graded where it stood, it is the first stage (rms dh 2.2e-8).
    The cause of the non-finite value is not known; the retry now draws another sample and dumps the
-   failing point.  Rerun: job 1194384, corrected rule.
+   failing point.  Rerun: job 1194384, with `--qn-like-for-like`.
 8. **`kerr_a06_r100_st2_rnd`** (random last layer, standard deviation 1e-2; job 1194370, old rule):
    starts at 1.19e-11, 50 times above the first stage, and is level with the zero start by
    iteration 1000 (1.6e-13, 4.1e-14, 7.1e-15, 7.3e-16 at 1000, 2000, 3000, 6000 against 1.7e-13,
@@ -1068,30 +1068,52 @@ psi, and omega is never needed.
    the stall rule at 12100 iterations with loss 7.5e-12 (973 s; rms dh 2.4e-7), and
    `kerr_a06_r100_rar_rs100_one` at 11500 with 5.3e-12 (940 s; fresh 4.1e-12, rms dh 1.3e-7), against
    2.1e-13 and 2.2e-8 for `kerr_a06_r100_one`: three blocks in a row ended above their predecessors.
-   Neither is a test of the shorter interval.  And `kerr_a06_r100_st2` stopped descending at the
-   block where it first lost H (second-stage section, item 6).
-4. **What it may have done.**  The drops begin where every run's descent slows.  Whether the
-   plateaus are (partly) their consequence is what the reruns measure; nothing is claimed before.
-5. **The correction** (`Config.qn_like_for_like`, default on): after a redraw or a reweight the
-   block's starting loss is evaluated on the block's own sample and that is the reference of both
-   rules.  `--qn-old-block-rule` restores the old behaviour, to reproduce the earlier runs.
-   `tests/test_qn_merged.py`: a phase that redraws every block and descends by 0.1% per block keeps
-   its H in every block and runs to its cap; with the old rule it does not.
-6. **Also** (found on `kerr_a06_r100_st2_rar`, see the second-stage section): a block rejected as
+   Neither is a test of the shorter interval.
+4. **`--qn-like-for-like`** (`Config.qn_like_for_like`, name suffix `hfix`): after a redraw or a
+   reweight the block's starting loss is evaluated on the block's own sample and that is the reference
+   of both rules.  For three hours of 2026-12-09 it was the default ("the corrected rule").
+5. **It is not a correction: `kerr_a06_r100_hfix_one` ended 40 times HIGHER** (job 1194385; only the
+   rule differs from `kerr_a06_r100_one`, and the two descents agree to 10% up to 7000 iterations):
+   | | `kerr_a06_r100_one` (recipe's rule) | `kerr_a06_r100_hfix_one` |
+   |---|---|---|
+   | stop | plateau at 31750 (2830 s) | plateau at 11250 (1930 s) |
+   | loss, fresh | 2.1e-13, 2.2e-13 | 8.6e-12, 8.7e-12 |
+   | rms dh, dV, dpsi | 2.2e-8, 7.8e-10, 4.3e-10 | 2.7e-7, 4.2e-9, 5.0e-9 |
+   What happened: from block 29 (five curvature pairs refused in it) the phase is STUCK -- every
+   update accepted, no unit step accepted, the loss moving by 1e-5 of itself per block of 250
+   (8.669616e-12 -> 8.669273e-12) -- and stays so for the 4000 iterations the plateau rule needs.
+   `kerr_a06_r100_one` was stuck in exactly this way at blocks 33-34 (4.745987e-12 -> 4.745863e-12);
+   block 34, on a new sample, ended above block 33, the recipe's rule replaced H by the identity, and
+   from block 35 the descent resumed (unit steps in 80-100 of 250 iterations) down to 2.1e-13.
+   So the restarts of the recipe's rule do two things: they discard a good H on sampling noise, and
+   they release a stuck phase -- by the same accident.  The second matters more in the first stage.
+   `mn_b1` and `mn_b1_r100` (run in that window) ended stuck too, from iterations 16250 and 17750.
+6. **Where the noisy restart does hurt: the second stage.**  `kerr_a06_r100_st2` and `_st2_rnd`
+   descended by 1.2-1.5 per block with no unit step accepted (so that statistic alone does not mean
+   stuck), lost H at block 24 and went flat.  `kerr_a06_r100_st2_rar` rerun with `--qn-like-for-like`
+   (job 1194384) passed 2.2e-16 at 9000 iterations, still falling.  (It also differs from them in its
+   sampling; `kerr_a06_r100_st2_hfix`, phase d, is the clean comparison.)
+7. **The recipe keeps its rule** (default again from commit of 2026-12-09 evening; `--qn-old-block-rule`
+   says it explicitly).  What is being tested instead, `--qn-stuck-tol t` with `--qn-like-for-like`:
+   a block that lowered its loss by less than the fraction t on its own sample is stuck, and the next
+   one restarts from the identity (three in a row still end the phase).  That is the restart that
+   helped, without the ones on noise.  `tests/test_qn_merged.py` covers the three rules.
+8. **Also** (found on `kerr_a06_r100_st2_rar`, see the second-stage section): a block rejected as
    non-finite does not advance the iteration counter, so the next block got the same sample and
    failed the same way.  The retry now draws another sample, and the rejected block writes its
    starting point and sample to `<run>/nonfinite_block<NNNN>.npz` and says in the log whether the
    gradient there was finite (a bad point of the sample) or not (the line search left the region
    where the network is finite).
-7. **Reruns, nothing else changed** (recipe phases a, b, c; jobs 1194385-87; the old runs are the
-   controls):
-   a. `kerr_a06_r100_hfix` = `kerr_a06_r100`; `kerr_a06_r100_hfix_rs100` = `kerr_a06_r100_rs100`;
-   b. `kerr_a06_r100_hfix_rar` = `kerr_a06_r100_rar`; `kerr_a06_r100_hfix_rar_rs100`;
-   c. `kerr_a06_hfix` (seed 0) and `kerr_a06_s1_hfix` (seed 1) = `kerr_a06_gtol0`, `kerr_a06_s1`:
-      does the 13x spread in loss between the two seeds survive?
-   d. `kerr_a06_r100_st2_hfix` = `kerr_a06_r100_st2` (the second stage).
-   Runs started after 2026-12-09 17:05 UTC use the corrected rule (the second stages
-   `kerr_a06_r100_st2` and `kerr_a06_r100_st2_rnd`, already running, do not).  Results: pending.
+9. **Runs** (recipe phases a-e; the runs without the suffix are the controls):
+   a. `kerr_a06_r100_hfix` (item 5); `kerr_a06_r100_hfix_rs100` = `kerr_a06_r100_rs100`, running;
+   b, c. the residual-weighted and the two-seed reruns with `--qn-like-for-like`: cancelled after
+      item 5 (not run);
+   d. `kerr_a06_r100_st2_hfix` = `kerr_a06_r100_st2` with `--qn-like-for-like`;
+   e. `kerr_a06_r100_hfix_stuck` = `kerr_a06_r100_hfix` with `--qn-stuck-tol 1e-3`.
+   Which rule each run had is in its `config.json` (`qn_like_for_like`, `qn_stuck_tol`; absent = the
+   recipe's rule).  Run under `--qn-like-for-like` without the suffix in the name at first, renamed:
+   `mn_b1_hfix_one`, `mn_b1_r100_hfix_one`, `mn_b1_r100_src_hfix_one`; and `kerr_a06_r100_st2_rar`
+   (second attempt), which keeps its name.
 
 ## Manko-Novikov: gamma in closed form, the tilted solution, the runs at rho_out 100 (2026-12-09)
 
@@ -1143,4 +1165,4 @@ psi, and omega is never needed.
    (h_rhorho - 1) h^{ij} d_j ln rho_n, singular on the tilted axis unless h_rhorho = 1 there, which
    the axisymmetric network has by construction and the 3-D one has to learn (the gauge group led
    the loss until Adam step 1400).  The rotated Weyl runs (`wr_rot45*`) had the same term.
-   Full runs, started clean under the corrected block rule: jobs 1194389 (Y), 1194390 (Z), 10 h.
+   Full runs, started clean, the recipe's block rule: jobs 1194389 (Y), 1194390 (Z), 10 h.
