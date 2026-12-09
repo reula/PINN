@@ -85,22 +85,12 @@ def surface_mass(pf, radius, n_mu, n_phi):
     return float(radius ** 2 * jnp.sum(wts * vals) / (8 * jnp.pi))
 
 
-def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("run")
-    ap.add_argument("--params", default="params.pkl")
-    ap.add_argument("--n", type=int, default=4096)
-    ap.add_argument("--nbins", type=int, default=4)
-    a = ap.parse_args(argv)
-    cfg, model, state = load_run(a.run, a.params)[:3]
-    if not getattr(cfg, "kerr", False):
-        raise SystemExit(f"{a.run} is not a --kerr run")
-    pf = point_fields(model, state["net"])
+def grade(pf, cfg, n: int = 4096, nbins: int = 4) -> dict:
+    """The full Kerr grade of the fields `pf` (x -> SFields) on the shell of `cfg` (see the docstring)."""
     K = Kerr(cfg.kerr_M, cfg.kerr_a)
-
     rng = np.random.default_rng(12345)
-    rho = np.exp(rng.uniform(np.log(cfg.rho_in), np.log(cfg.rho_out), a.n))
-    d = rng.normal(size=(a.n, 3))
+    rho = np.exp(rng.uniform(np.log(cfg.rho_in), np.log(cfg.rho_out), n))
+    d = rng.normal(size=(n, 3))
     xs = jnp.asarray(rho[:, None] * d / np.linalg.norm(d, axis=1, keepdims=True))
 
     def chart(x):
@@ -109,7 +99,7 @@ def main(argv=None):
 
     C = np.asarray(jax.vmap(chart)(xs))
     E = np.asarray(jax.vmap(lambda x: invariant_errors(pf, K, x))(xs))
-    edges = np.geomspace(cfg.rho_in, cfg.rho_out, a.nbins + 1)
+    edges = np.geomspace(cfg.rho_in, cfg.rho_out, nbins + 1)
     rms = lambda v: float(np.sqrt(np.mean(v ** 2)))
     bins = []
     for lo, hi in zip(edges[:-1], edges[1:]):
@@ -120,27 +110,46 @@ def main(argv=None):
     n_mu, n_phi = com_quadrature(cfg)
     radii = [float(r) for r in np.geomspace(cfg.rho_in, cfg.rho_out, 5)]
     masses = [surface_mass(pf, r, n_mu, n_phi) for r in radii]
-    out = dict(run=a.run, params=a.params, M=K.M, a=K.a, gauge=cfg.gauge_source,
-               chart=dict(rms_dh=rms(C[:, 0]), rms_dV=rms(C[:, 1]), rms_dpsi=rms(C[:, 2]),
-                          max_dh=float(C[:, 0].max()), max_dV=float(C[:, 1].max()),
-                          max_dpsi=float(C[:, 2].max())),
-               invariant=dict(names=["e_rr", "e_cc", "e_rc", "e_pp"],
-                              rms=[rms(E[:, j]) for j in range(4)],
-                              max=[float(np.abs(E[:, j]).max()) for j in range(4)]),
-               bins=bins, mass=dict(radii=radii, M_surface=masses, M_exact=K.M))
-    print(f"[kerr] {a.run}: M = {K.M:g}, a = {K.a:g} (chart units), gauge {cfg.gauge_source}")
-    c = out["chart"]
-    print(f"[kerr] chart errors (vs the harmonic chart w0):  rms |dh| {c['rms_dh']:.2e} (max {c['max_dh']:.2e})"
+    return dict(M=K.M, a=K.a, gauge=cfg.gauge_source,
+                chart=dict(rms_dh=rms(C[:, 0]), rms_dV=rms(C[:, 1]), rms_dpsi=rms(C[:, 2]),
+                           max_dh=float(C[:, 0].max()), max_dV=float(C[:, 1].max()),
+                           max_dpsi=float(C[:, 2].max())),
+                invariant=dict(names=["e_rr", "e_cc", "e_rc", "e_pp"],
+                               rms=[rms(E[:, j]) for j in range(4)],
+                               max=[float(np.abs(E[:, j]).max()) for j in range(4)]),
+                bins=bins, mass=dict(radii=radii, M_surface=masses, M_exact=K.M))
+
+
+def print_grade(g: dict, label: str, tag: str = "[kerr]") -> None:
+    print(f"{tag} {label}: M = {g['M']:g}, a = {g['a']:g} (chart units), gauge {g['gauge']}")
+    c = g["chart"]
+    print(f"{tag} chart errors (vs the harmonic chart w0):  rms |dh| {c['rms_dh']:.2e} (max {c['max_dh']:.2e})"
           f"   rms |dV| {c['rms_dV']:.2e}   rms |dpsi| {c['rms_dpsi']:.2e}")
-    iv = out["invariant"]
-    print("[kerr] chart-independent errors (rms / max):  "
+    iv = g["invariant"]
+    print(f"{tag} chart-independent errors (rms / max):  "
           + "   ".join(f"{n} {r:.2e} / {m:.2e}" for n, r, m in zip(iv["names"], iv["rms"], iv["max"])))
-    for b in bins:
-        print(f"[kerr]   rho {b['rho_lo']:6.2f}-{b['rho_hi']:6.2f}  chart dh {b['chart_rms_dh']:.2e} "
+    for b in g["bins"]:
+        print(f"{tag}   rho {b['rho_lo']:6.2f}-{b['rho_hi']:6.2f}  chart dh {b['chart_rms_dh']:.2e} "
               f"dV {b['chart_rms_dV']:.2e} dpsi {b['chart_rms_dpsi']:.2e}   inv "
               + " ".join(f"{v:.2e}" for v in b["inv_rms"]))
-    print("[kerr] surface mass / M - 1 on rho = " + ", ".join(f"{r:.3g}" for r in radii) + ":  "
-          + "  ".join(f"{m / K.M - 1:+.2e}" for m in masses))
+    ms = g["mass"]
+    print(f"{tag} surface mass / M - 1 on rho = " + ", ".join(f"{r:.3g}" for r in ms["radii"]) + ":  "
+          + "  ".join(f"{m / ms['M_exact'] - 1:+.2e}" for m in ms["M_surface"]))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("run")
+    ap.add_argument("--params", default="params.pkl")
+    ap.add_argument("--n", type=int, default=4096)
+    ap.add_argument("--nbins", type=int, default=4)
+    a = ap.parse_args(argv)
+    cfg, model, state = load_run(a.run, a.params)[:3]
+    if not getattr(cfg, "kerr", False):
+        raise SystemExit(f"{a.run} is not a --kerr run")
+    g = grade(point_fields(model, state["net"]), cfg, a.n, a.nbins)
+    out = dict(run=a.run, params=a.params) | g
+    print_grade(g, a.run)
     with open(os.path.join(a.run, "grade_kerr.json"), "w") as fh:
         json.dump(out, fh, indent=1)
 

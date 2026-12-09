@@ -307,5 +307,20 @@ if [[ $PHASES == *N* ]]; then
     done
     note N "Kerr runs done (kerr_a06, kerr_a06_r100, kerr_a06_wgt)"
 fi
+# ----------------------------------------------------------------- O: the Sobolev fit to Kerr (the ceiling)
+# The recipe network fitted to exact Kerr in the H^2 norm (values, rho D, rho^2 D^2 of h, V, psi), no PDE:
+# 500 Adam steps, then SSBroyden (Wolfe) in blocks of 500 with the points redrawn each block (16384, the
+# run's n_coll).  Graded like the runs, plus each run's PINN loss (scripts/fit_kerr.py), 2026-12-09.
+if [[ $PHASES == *O* ]]; then
+    for v in "fit_kerr_a06:--rho-out 10.0 --com-pin 1,1.5,3,6,10" \
+             "fit_kerr_a06_r100:--rho-out 100.0 --no-robin-source --com-pin 1,1.5,3,10,30,100"; do
+        tag=${v%%:*}; read -r -a X <<< "${v#*:}"
+        [ -f "$R/$tag/fit_kerr.json" ] && { echo "--- $tag: done, skipped"; continue; }
+        echo "--- $tag  $(date -u '+%T UTC')"
+        "$PY" -u scripts/fit_kerr.py --out "$R/$tag" -- "${NUM[@]}" "${AX[@]}" "${KERR[@]}" "${X[@]}" \
+            || echo "!!! fit $tag failed"
+    done
+    note O "Sobolev fits to Kerr done"
+fi
 echo "=== hub_recipe $PHASES finished $(date -u '+%F %T UTC')"
 note done "phases $PHASES finished"

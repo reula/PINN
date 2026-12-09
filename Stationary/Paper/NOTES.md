@@ -672,3 +672,17 @@ psi, and omega is never needed.
    b. `kerr_a06_r100_one`: homogeneous Robin conditions (no source), rho_out = 100, harmonic gauge.
    c. `kerr_a06_wgt_one`: b in the weighted gauge; only the gauge differs.  Graded by grade_kerr.py.
    A SMOKE run of the phase passed (pipeline only).
+4. **The Sobolev fit, the ceiling** (user, 2026-12-09: fit the exact solution with the network in a high
+   enough Sobolev norm and check errors and losses, to compare with the runs).  `scripts/fit_kerr.py`
+   takes a run's training flags and fits that network, with no PDE, to Kerr in the dimensionless H^k
+   norm sum_m mean |rho^m D^m (F_net - F_Kerr)|^2, F = (h, V, psi), k = 2 by default (every term of
+   the second-order equations; k = 3 would also cover the Robin conditions).  500 Adam steps (user),
+   then SSBroyden/Wolfe in blocks of 500, the 16384 points redrawn each block, plateau stop on a fixed
+   check sample.  Graded with grade_kerr.grade, plus the run's PINN loss on fresh samples.  Recipe
+   phase O: fit_kerr_a06 (rho_out 10) and fit_kerr_a06_r100 (rho_out 100, which also serves the
+   weighted run: the network and the shell are the same).
+   A conditioning remark from the smoke fit: the chart-independent errors map the network's E to
+   Boyer-Lindquist (r, cos th) through 2M/(1 - E), and far away 1 - E ~ 2M/r, so a field error dE
+   becomes dr ~ r^2 dE / 2M and d(cos th) ~ r^2 dpsi / (2 M a): they amplify errors by ~ (r/M)^2 in
+   the far field.  They are the measure to read near the hole; far out the chart errors (harmonic
+   runs) and the mass are the cleaner ones.
