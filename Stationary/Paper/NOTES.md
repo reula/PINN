@@ -1283,3 +1283,23 @@ psi, and omega is never needed.
       others.  Aligned: centre of mass <= 2.1e-8, 1.1e-8; rotation <= 4e-12.
    d. The source-free outer condition is violated by the exact tilted solution at 1.2e-11 (h),
       1.3e-11 (V), 2.9e-11 (psi): below every error above, as intended (item 4).
+10. **4-D curvature of the Manko-Novikov runs** (`scripts/geometry_stationary_runs.py <run>`, extended
+   2026-12-09: the yardstick is the exact solution through the same pipeline at the same chart
+   points, since there is no closed form as for Kerr; a tilted run is first turned back to the
+   chart with the axis along z; 24 x 37 points of the half-plane; median over the shell / median over
+   the quarter nearest the hole):
+   | run | K_net/K - 1 | Pontryagin | S_net - S | Ric4/sqrt K |
+   |---|---|---|---|---|
+   | `mn_b1_one` | 1.8e-7 / 3.0e-6 | 7.4e-8 / 1.5e-6 | 4.1e-9 / 7.0e-7 | 1.2e-7 / 1.3e-6 |
+   | `mn_b1_r100_one` | 1.8e-7 / 1.9e-6 | 8.3e-8 / 1.2e-6 | 2.5e-10 / 4.7e-7 | 1.2e-7 / 2.4e-6 |
+   | `mn_b1_r100_src_one` | 1.0e-7 / 3.6e-6 | 5.5e-8 / 1.2e-6 | 2.7e-10 / 6.7e-7 | 8.1e-8 / 3.2e-6 |
+   | `mn_b1_rot45_r100_one` | 3.7e-7 / 1.3e-5 | 1.8e-7 / 3.5e-6 | 1.0e-9 / 1.2e-6 | 6.4e-7 / 1.1e-5 |
+   | `mn_b1_rot45_r100_src_one` | 3.6e-7 / 8.1e-6 | 1.2e-7 / 3.5e-6 | 7.5e-10 / 1.4e-6 | 5.0e-7 / 1.2e-5 |
+   The exact solution's own |S - 1| reaches 0.24, so S is a test here (for Kerr it is not).  The
+   frame-dragging ratio W_net/W - 1 has medians 1.5 to 5e-6 but is unusable as a maximum (W changes
+   sign).  The surface mass this script prints for a TILTED run uses 4 azimuthal points and is wrong
+   at the inner sphere (1.5e-6); `grade_exact.py`'s is the one to quote.  Figures:
+   `runs/_remote/<run>/geometry_slice.png` (the two made before the labels were corrected still say
+   "Kerr" for the exact yardstick).
+11. **In the paper**: `sec:mn` (closed-form gamma, the run `mn_b1_one`, its curvature) and `sec:rotmn`
+   (the rotated configuration, Table `tab:rotmn` with the four runs of item 9).
