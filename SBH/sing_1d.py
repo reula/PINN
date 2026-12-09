@@ -315,20 +315,38 @@ ON_GPU = jax.devices()[0].platform == "gpu"
 _sym_H = jax.jit(lambda H: 0.5 * (H + H.T))
 
 
-def qn_segment(mb, fl, fvg, w, opts, H=None):
-    """One quasi-Newton segment (--n_change iterations on one draw of points). Returns the parameters, the inverse
-    Hessian to hand to the next segment (None without --keep_H: the next segment starts from the scaled identity, as
-    every run before 2026-12-09) and the optimiser's counters. With --keep_H the matrix that comes back is
-    symmetrised (round-off) and dropped if it is not finite."""
-    res = mb.minimize(fl, fvg, w, opts if H is None else {**opts, "initial_H": H})
+class _OptsOnce(dict):
+    """Optimiser options whose 'initial_H' is handed over once: the optimiser's options.get('initial_H', ...) removes
+    it from the dict, so the matrix the segment starts from is freed at the optimiser's first update, as the identity
+    of a run without --keep_H is. (A plain dict kept it alive for the whole segment: one more n x n matrix, 2.9 GB
+    at 6 x 60, and the probe of 2026-12-09 ran out of GPU memory on the hub at iteration 3000.)"""
+    def get(self, k, d=None):
+        return self.pop(k, d) if k == "initial_H" else super().get(k, d)
+
+
+def qn_segment(mb, fl, fvg, w, opts, box):
+    """One quasi-Newton segment (--n_change iterations on one draw of points). box is a one-element list holding the
+    inverse Hessian to start from (None: the scaled identity, as every run before 2026-12-09); with --keep_H the
+    matrix the optimiser ends with is left there for the next segment (symmetrised against round-off, 1e-12
+    relative per segment; None if it is not finite). Returns the parameters and the optimiser's counters. No
+    reference to a matrix is kept here or in the caller beyond box, so the memory in use is that of a run without
+    the flag."""
+    o = _OptsOnce(opts)
+    if box[0] is not None:
+        o["initial_H"], box[0] = box[0], None
+    res = mb.minimize(fl, fvg, w, o)
+    assert "initial_H" not in o, "the optimiser did not take the carried inverse Hessian"
     st = dict(getattr(res, "stats", None) or {})
-    Hn = None
+    x = res.x
     if a.keep_H:
-        Hn = _sym_H(res.hess_inv)
-        if not bool(jnp.isfinite(jnp.trace(Hn))) or not bool(jnp.all(jnp.isfinite(res.x))):
-            Hn = None
+        Hn = res.hess_inv
+        del res
+        Hn = _sym_H(Hn)
+        if bool(jnp.isfinite(jnp.trace(Hn))) and bool(jnp.all(jnp.isfinite(x))):
+            box[0] = Hn
+        else:
             st["n_reset"] = st.get("n_reset", 0) + 1
-    return res.x, Hn, st
+    return x, st
 if a.n_gpus is None:
     a.n_gpus = min(2, len(jax.devices())) if (a.settings == "cluster" and ON_GPU) else 1
 elif a.n_gpus != (min(2, len(jax.devices())) if a.settings == "cluster" else 1):
@@ -939,11 +957,11 @@ if a.fit_ref:
     print(f"fit to {a.fit_ref}, window {a.fit_window}: t in [{t0:g}, {t1:g}], {len(J)} snapshots, {w.size} parameters"
           + (f", Sobolev weights r f' {a.fit_d1:g}, r^2 f'' {a.fit_d2:g}, d_t f {a.fit_dt:g} (dt {dt_ref:g})" if SOB else ""),
           flush=True)
-    Hq = None
+    Hq = [None]
     while it < a.iters:
         key, kd = jax.random.split(key)
         b = fit_batch(kd, a.n_int)
-        w, Hq, _ = qn_segment(mb, lambda v: fl(v, b), lambda v: fvg(v, b), w, opts, Hq)
+        w, _ = qn_segment(mb, lambda v: fl(v, b), lambda v: fvg(v, b), w, opts, Hq)
         it += a.n_change
         hp = {n: float(v) for n, v in parts_jit(unr(w), win, held).items()}
         rows.append(dict(iteration=it, seconds=round(time.time() - t_start, 1), fit=float(fl(w, fheld)), fit_val=float(fval(w, fheld)),
@@ -1036,11 +1054,11 @@ if a.stage2:
     mb = ns["_minimize_mod"]
     opts = {"maxiter": a.n_change, "gtol": 0.0, "update_method": "ssbroyden2", "initial_scale": True,
             "line_search": "wolfe", "c2": 0.9, "scale_invariant": True, "max_iter": 100, "alphamin": 1e-15}
-    Hq = None                                                # (a resumed second stage restarts from the identity)
+    Hq = [None]                                              # (a resumed second stage restarts from the identity)
     while it < a.iters:
         key, kd = jax.random.split(key)
         Q = s2_draw(kd, a.s2_n)
-        w, Hq, _ = qn_segment(mb, lambda v: s2_total(v, Q), lambda v: s2_vg(v, Q), w, opts, Hq)
+        w, _ = qn_segment(mb, lambda v: s2_total(v, Q), lambda v: s2_vg(v, Q), w, opts, Hq)
         it += a.n_change
         hp = {k: float(v) for k, v in s2_pj(unr(w), held).items()}
         row = dict(iteration=it, seconds=round(time.time() - t_start, 1), train=float(s2_total(w, Q)),
@@ -1216,7 +1234,7 @@ for k in range(k0, a.N_window):
             {"window": [], "iteration": [], "order": [], "snapshot": [], "held": [], "L0": [], "err": [], "mass": []}
         print(f"  loss orders: held loss before training {LO_L0:.3e}", flush=True)
     kb_h, kb_w, kb_it = np.inf, None, 0                           # --keep_best: lowest held loss so far
-    Hq = None                                                     # --keep_H: the inverse Hessian, rebuilt in every window
+    Hq = [None]                                                   # --keep_H: the inverse Hessian, rebuilt in every window
     while it < n_iters:
         key, kd = jax.random.split(key)
         batch = shard(draw(kd, win, a.n_int, a.n_end, a.n_ic, Uic_fn))
@@ -1226,7 +1244,7 @@ for k in range(k0, a.N_window):
             print("  causal: bin loss " + " ".join(f"{float(v):.1e}" for v in cw_L) + " | weight "
                   + " ".join(f"{float(v):.2f}" for v in cw_b) + f" | end {float(cw_e):.2f}", flush=True)
         batch = chunked(batch)                                  # --chunks: after the causal weights, which use the whole batch
-        w, Hq, qst = qn_segment(mb, lambda v: loss_fn(v, unr, win, batch), lambda v: vg_fn(v, unr, win, batch), w, opts, Hq)
+        w, qst = qn_segment(mb, lambda v: loss_fn(v, unr, win, batch), lambda v: vg_fn(v, unr, win, batch), w, opts, Hq)
         it += a.n_change
         hp = {n: float(v) for n, v in parts_jit(unr(w), win, held).items()}
         row = dict(window=k, iteration=it, seconds=round(time.time() - t_start, 1),
@@ -1266,6 +1284,7 @@ for k in range(k0, a.N_window):
                       f"{np.sqrt((err_o[:, 8] ** 2).mean()):.2e}, chi {np.sqrt((err_o[:, 4] ** 2).mean()):.2e}",
                       flush=True)
                 LO_next = o + 1
+    Hq[0] = None                                                  # free the matrix before the report / second stage
     if a.keep_best and kb_w is not None:
         print(f"  keep best: held {kb_h:.3e} at it {kb_it} (last it {it}: {row['held']:.3e})", flush=True)
         w = kb_w
@@ -1281,11 +1300,11 @@ for k in range(k0, a.N_window):
         print(f"  second stage: correction {a.s2_layers} x {a.s2_hidden} ({w2.size} parameters), eps {a.s2_eps}, "
               f"rc {a.s2_rc}; held after the first stage {h1:.3e}", flush=True)
         it2, best_h, best_w, best_it = 0, h1, None, 0             # best_w None = keep N2 = 0
-        Hq = None
+        Hq = [None]
         while it2 < a.s2_window_iters:
             key, kd = jax.random.split(key)
             batch = draw(kd, win, a.n_int, a.n_end, a.n_ic, Uic_fn)
-            w2, Hq, _ = qn_segment(mb, lambda v: loss2(v, win, batch), lambda v: vg2(v, win, batch), w2, opts, Hq)
+            w2, _ = qn_segment(mb, lambda v: loss2(v, win, batch), lambda v: vg2(v, win, batch), w2, opts, Hq)
             it2 += a.n_change
             hp = {n: float(v) for n, v in parts_jit(full(w2), win, held).items()}
             row = dict(window=k, iteration=it + it2, seconds=round(time.time() - t_start, 1),

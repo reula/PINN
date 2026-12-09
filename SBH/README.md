@@ -3192,4 +3192,16 @@ iterations): the first 40 iterations are the same digit for digit with and witho
 held loss is 2.5e-5 with it against 2.2e-4 without. Probe on a GPU (try 71): `1d_T025_rinB_cluster_hw_keepH` =
 window 0 of `1d_T8_tplzz60_con_rinB_cluster_hw` (try 68: cluster settings 20000 / 5000 / 8000 points, 10 chunks,
 6 x 60, seed 7, 4000 iterations) + `--keep_H`; the control's window 0 ends at held 1.14e-9 after 1418 s, peak
-memory 9.4 GB. Result: pending.
+memory 9.4 GB.
+
+First attempt (hub, 2026-12-09 15:51 UTC, one A30 with an 18.4 GB limit, pool 14.7 GB; history in
+eval_data/1d_T025_rinB_cluster_hw_keepH_try1): the first 250 iterations did NOT reproduce the control (held 2.45e-5
+against 3.59e-5): the flag cannot act there, so that factor 1.5 is the machine (hub against a Mendieta node). From
+the first carried matrix on the held loss falls faster: 2.87e-8 at iteration 1000 (control 2.06e-7), 9.2e-10 at 1750
+(9.2e-9), 1.04e-10 at 2500 (2.7e-9), 6.9e-11 at 3000 (1.8e-9), flattening from 2750 (1.1x per 250 iterations); 250
+updates, none skipped, no matrix dropped in any segment. It then DIED OF GPU MEMORY at the start of the segment
+after iteration 3000 (three 2.9 GB blocks alive in a fragmented pool) and the hub server went down: the first
+version of the helper kept the segment's starting matrix alive for the whole segment and one more copy at the
+hand-over. Fixed (`_OptsOnce`: the matrix is handed to the optimiser once and no other reference is kept; same
+numbers on the mini check); relaunched under the same name, the first attempt's directory kept as `..._try1`. No
+errors at t = 0.25 from the first attempt (the window never finished).
