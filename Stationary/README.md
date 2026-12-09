@@ -182,6 +182,24 @@ check stay on the base distribution.  The quasi-Newton phase draws once per bloc
 interval shorter than `--qn-block` needs the block lowered too.  `tests/test_rar.py`; first runs in
 `Paper/hub_recipe.sh` phase S (Paper/NOTES.md, "Residual-weighted resampling").
 
+**The quasi-Newton block rule** (2026-12-09).  Between blocks the inverse Hessian is carried only if
+the block "lowered the loss", and three blocks in a row that did not end the phase.  By default (the
+recipe) that compares the block's final loss with the PREVIOUS block's, also across a redraw of the
+sample: sampling noise then discards H in 7-28% of the blocks (`scripts/count_h_resets.py <logs>`),
+and the same restarts release a phase that is stuck.  `--qn-like-for-like` compares with the block's
+starting loss on its own sample; `--qn-stuck-tol t` then restarts from the identity only after a
+block that lowered its loss by less than the fraction `t`.  Measured on Kerr (Paper/NOTES.md, "The
+inverse Hessian was dropped at the redraws"): in a first stage like-for-like alone gets stuck (40x
+higher loss), with `--qn-stuck-tol 1e-3` it ends 3.6x lower than the recipe's rule; in a second
+stage like-for-like is 18x lower in error.  A block that comes back non-finite is rejected, retried
+on another sample, and its starting point and sample are written to `<run>/nonfinite_block<N>.npz`.
+
+`scripts/grade_exact.py <run>` grades a `--kerr` or `--mn-beta` run, aligned or tilted
+(`--rotate-deg`), against its exact solution in the same chart (by region, surface mass,
+centre-of-mass and rotation fluxes); `scripts/geometry_stationary_runs.py <run>` does the 4-D
+curvature of a Manko-Novikov run against the exact solution through the same pipeline (a tilted run
+is turned back first).
+
 `--stage-base <run> [--stage-eps 1e-4]` (2026-10-29) trains a **second-stage network**
 (`model.StagedNet`): the run's solution is frozen and a correction is trained on the same loss,
 `h = h_0 + eps sym3(y[:6])`, `lambda = lambda_0 exp(eps y[6])`, with `y` a metric-only network on

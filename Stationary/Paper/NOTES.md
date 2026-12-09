@@ -1250,3 +1250,36 @@ psi, and omega is never needed.
    c. The two block rules on `mn_b1`: 2.9e-12 against 8.2e-13 in loss, 8.6e-8 against 4.2e-8 in dh,
       in favour of `--qn-like-for-like` -- the opposite of `kerr_a06_r100`, and inside the spread
       between two seeds (13 in loss).
+9. **The four runs at rho_out 100 under the recipe's rule: aligned and tilted, without and with the
+   outer source** (jobs 1194533, 1194389, 1194390; all stopped by the plateau rule; fresh/training
+   1.03 to 1.05):
+   | run | network | outer source | iterations (s) | loss | rms dh (max) | rms dV | rms dpsi |
+   |---|---|---|---|---|---|---|---|
+   | `mn_b1_r100_one` | axisymmetric, width 20, 16384 | none | 16750 (1579) | 3.3e-11 | 2.6e-7 (5.9e-6) | 1.3e-8 | 9.5e-9 |
+   | `mn_b1_r100_src_one` | same | exact | 17000 (1558) | 2.5e-11 | 2.5e-7 (4.9e-6) | 8.4e-9 | 8.5e-9 |
+   | `mn_b1_rot45_r100_one` | 3-D, width 40, 32768, tilt 45 deg | none | 23250 (6288) | 3.1e-10 | 8.0e-7 (8.4e-6) | 5.7e-8 | 3.8e-8 |
+   | `mn_b1_rot45_r100_src_one` | same | exact | 23000 (6375) | 2.6e-10 | 5.4e-7 (8.0e-6) | 3.3e-8 | 2.8e-8 |
+   By region (rho 1-3.16 / 3.16-10 / 10-31.6 / 31.6-100):
+   | run | dh | dV | dpsi | surface mass / M - 1 at rho = 1, 3.16, 10, 31.6, 100 |
+   |---|---|---|---|---|
+   | `mn_b1_r100_one` | 5.2e-7 / 4.3e-8 / 3.5e-9 / 7.5e-10 | 2.5e-8 / 7.8e-9 / 2.8e-9 / 6.4e-10 | 1.9e-8 / 2.6e-9 / 6.5e-10 / 2.1e-10 | -9.0e-8, +4.3e-8, +6.0e-8, +6.0e-8, +5.9e-8 |
+   | `mn_b1_r100_src_one` | 5.0e-7 / 3.0e-8 / 2.6e-9 / 1.0e-9 | 1.7e-8 / 2.5e-9 / 4.2e-10 / 1.2e-10 | 1.7e-8 / 1.9e-9 / 2.9e-10 / 2.3e-10 | +1.4e-8, -2.7e-8, -1.2e-8, -8.1e-9, -8.8e-9 |
+   | `mn_b1_rot45_r100_one` | 1.6e-6 / 1.2e-7 / 1.4e-8 / 2.9e-9 | 1.1e-7 / 1.6e-8 / 4.6e-9 / 3.1e-9 | 7.5e-8 / 6.7e-9 / 8.6e-10 / 3.9e-10 | +2.3e-8, -2.9e-8, -5.6e-8, -4.8e-8, -4.4e-8 |
+   | `mn_b1_rot45_r100_src_one` | 1.1e-6 / 8.9e-8 / 1.2e-8 / 4.9e-9 | 6.6e-8 / 6.7e-9 / 7.8e-10 / 9.2e-10 | 5.5e-8 / 9.6e-9 / 2.0e-9 / 5.1e-10 | -8.1e-8, +2.7e-8, +4.3e-9, -2.8e-9, -4.4e-9 |
+   a. **The full 3-D stationary system reproduces a known solution with no symmetry in the chart**:
+      rms dh 5 to 8e-7, dV 3 to 6e-8, dpsi 3 to 4e-8, the error next to the hole (1 to 1.6e-6 in
+      rho < 3.16, 3 to 5e-9 beyond 31.6).  Against the aligned twin on the axisymmetric network: 2 to
+      3 times in dh, 4 in dV and dpsi, 10 in loss, at 4 times the wall time.
+   b. **With or without the outer source**: in dh and in the loss the pairs are the same within what
+      one run of each shows (1.05 and 1.5 in dh).  Where the source is seen, in both pairs: dV
+      beyond rho = 10 (2.8e-9 / 6.4e-10 -> 4.2e-10 / 1.2e-10 aligned; 4.6e-9 / 3.1e-9 -> 7.8e-10 /
+      9.2e-10 tilted) and the surface mass outside the hole (6e-8 -> 1e-8 aligned; 5e-8 -> 4e-9
+      tilted): 4 to 10 times smaller with it.  That is the constant-dV (Ernst scale, mass) mode,
+      which the interior equations do not hold and the outer condition does.  The `hfix` pair of
+      item 8 does not show it (mass +3e-8 without, +5e-8 with), so one more seed is needed before it
+      is a statement.
+   c. Fluxes of the tilted runs: centre of mass <= 2.4e-8 (without) and 1.6e-8 (with) on every
+      sphere; rotation flux <= 8.2e-7 and 2.6e-7 (largest on the sphere rho = 30), 1e-9 to 5e-8 on the
+      others.  Aligned: centre of mass <= 2.1e-8, 1.1e-8; rotation <= 4e-12.
+   d. The source-free outer condition is violated by the exact tilted solution at 1.2e-11 (h),
+      1.3e-11 (V), 2.9e-11 (psi): below every error above, as intended (item 4).

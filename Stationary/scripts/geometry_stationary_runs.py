@@ -3,6 +3,8 @@
 
     .venv/bin/python scripts/geometry_stationary_runs.py --check            # exact Kerr validation
     .venv/bin/python scripts/geometry_stationary_runs.py runs/<kerr run>     # a Kerr run
+    .venv/bin/python scripts/geometry_stationary_runs.py runs/<mn run>       # a Manko-Novikov run,
+                         aligned or tilted: against the exact solution through the same pipeline
     .venv/bin/python scripts/geometry_stationary_runs.py --exact-mn --out <dir> [--beta 1]
 
 The 4-metric g = -V(dt + omega)^2 + h/V is rebuilt from the network's (h, V, psi), omega = W dphi
@@ -136,6 +138,22 @@ def summary(q, R):
             for k, v in e.items()}
 
 
+def summary_against(q, qe, R):
+    """As `summary`, with the yardstick the SAME pipeline on an exact solution at the same chart
+    points (Manko-Novikov runs: there is no closed form for its curvature, and the run is in the
+    exact solution's chart up to its own error, which this then includes)."""
+    sh = R.shape
+    absK = np.abs(qe["K"] + 1j * qe["P"])
+    e = dict(K=np.abs(q["K"] / qe["K"] - 1), P=np.abs(q["P"] - qe["P"]) / absK,
+             W=np.abs(q["W"] / qe["W"] - 1), S=np.abs(q["S"] - qe["S"]),
+             ric=q["ric"] / np.sqrt(np.abs(q["K"])))
+    out = {k: dict(median=float(np.median(v)), max=float(np.max(v)),
+                   inner_rows_median=float(np.median(v.reshape(sh)[: max(1, sh[0] // 4)])))
+           for k, v in e.items()}
+    out["S_exact_minus_1_max"] = float(np.max(np.abs(qe["S"] - 1)))
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("run", nargs="?")
@@ -168,6 +186,7 @@ def main(argv=None):
         pf, M, aa, rin, rout = m.fields, a.M, a.a, a.rho_in, a.rho_out
         label = f"exact Manko-Novikov M={a.M} a={a.a} beta={a.beta} (Weyl-Papapetrou chart)"
         out = a.out or "."
+        beta = None
     else:
         from stationary.evaluate import load_run
         from stationary.model import point_fields
@@ -176,11 +195,32 @@ def main(argv=None):
         M, aa, rin, rout = cfg.kerr_M, cfg.kerr_a, cfg.rho_in, cfg.rho_out
         label = f"{os.path.basename(a.run.rstrip('/'))}: gauge {cfg.gauge_source}, rho {rin:g}-{rout:g}"
         out = a.out or a.run
+        beta = getattr(cfg, "mn_beta", None)
+        if beta is not None:
+            # A Manko-Novikov run.  A tilted one is first turned back to the chart whose axis is
+            # z (the 4-metric is rebuilt with omega = W dphi about z); the yardstick is the exact
+            # solution through the same pipeline at the same chart points.
+            from stationary.manko_novikov import MankoNovikov
+            tilt = float(getattr(cfg, "weyl_rotate_deg", 0.0) or 0.0)
+            if tilt:
+                from stationary.geometry import rotated_sfields
+                from stationary.weyl import rotation_matrix
+                pf = rotated_sfields(pf, rotation_matrix(tilt).T)
+            pf_exact = MankoNovikov(M, aa, beta).fields
+            label += f", Manko-Novikov beta {beta:g}" + (f", tilt {tilt:g} deg (turned back)" if tilt else "")
     os.makedirs(out, exist_ok=True)
     R, Z, xs = polar_grid(rin, rout, a.n_r, a.n_th)
     print(f"[geo] {label}: {len(xs)} points ...", flush=True)
     q = compute(pf, M, aa, xs)
-    s = summary(q, R)
+    if not a.exact_mn and beta is not None:
+        qe = compute(pf_exact, M, aa, xs)
+        s = summary_against(q, qe, R)
+        print(f"[geo]   against exact Manko-Novikov at the same chart points (its own |S - 1| reaches "
+              f"{s.pop('S_exact_minus_1_max'):.2f}):")
+        # the figure's "Kerr" panels become "exact" panels
+        q = dict(q, K_kerr=qe["K"], P_kerr=qe["P"], W_kerr=qe["W"], S=1 + (q["S"] - qe["S"]))
+    else:
+        s = summary(q, R)
     for k, v in s.items():
         print(f"[geo]   {k:4s} median {v['median']:.2e}  max {v['max']:.2e}  inner quarter median {v['inner_rows_median']:.2e}")
     radii = list(np.geomspace(rin, rout, 8))
