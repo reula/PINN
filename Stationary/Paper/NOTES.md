@@ -967,7 +967,7 @@ psi, and omega is never needed.
    WORSE) the estimate is off by 20-40% but still the right size.  It is an estimate from the network
    alone; it cannot see an error common to both runs.
 
-## A second stage on `kerr_a06_r100_one` (2026-12-09, phases U and V)
+## A second stage on `kerr_a06_r100_one` (2026-12-09, phases U, V, W, d)
 
 1. **Why again.**  The October trial (`hub_stage.sh`: rotated Weyl, 3-D `StagedNet`, 8192 points,
    random last layer) overfitted, fresh/training loss 95 to 2e5 (README).  Three things differ now: the
@@ -999,7 +999,38 @@ psi, and omega is never needed.
    Full runs: jobs 1194366 (U), 1194367 (V), started clean.
 5. To read first when they finish: the fixed-sample loss after 2000 iterations against its start, the
    fresh/training ratio, then grade_kerr.py and the mode fit.  A second stage lowers the loss, so it
-   should act on the broadband near-hole error and not on the symmetry-mode part.  Result: pending.
+   should act on the broadband near-hole error and not on the symmetry-mode part.
+6. **`kerr_a06_r100_st2` (job 1194366, old block rule): the second stage works.**
+   Loss 2.16e-13 -> 5.8e-14 at 2000 iterations (0.27 of the start) -> 5.0e-16 at 5750; stopped by the
+   plateau rule at 10000 (3220 s), best fixed-sample loss 5.3e-16, a factor 400 below the first
+   stage.  Fresh/training 1.11 (five samples 4.6e-16 to 1.0e-15): no overfitting.
+   | | `kerr_a06_r100_one` (first stage) | `kerr_a06_r100_st2` | factor |
+   |---|---|---|---|
+   | loss (fresh) | 2.24e-13 | 6.75e-16 | 330 |
+   | rms dh (max) | 2.23e-8 (3.3e-7) | 4.35e-9 (1.7e-7) | 5.1 |
+   | rms dV, dpsi | 7.8e-10, 4.3e-10 | 6.3e-11, 7.5e-11 | 12, 5.7 |
+   | dh, rho 1-3.16 / 3.16-10 / 10-31.6 / 31.6-100 | 4.4e-8 / 4.8e-9 / 6.6e-10 / 4.7e-10 | 8.7e-9 / 1.2e-10 / 1.2e-11 / 1.1e-11 | 5 / 41 / 58 / 44 |
+   | invariants e_rr, e_cc, e_rc, e_pp (rms) | 4.3e-8, 1.7e-7, 1.6e-7, 7.1e-8 | 3.8e-9, 4.9e-8, 4.1e-8, 4.7e-8 | 11, 3.4, 3.8, 1.5 |
+   | surface mass / M - 1 at rho = 1, 3.16, 10, 31.6, 100 | -1.7e-8, -4.0e-9, +7.0e-10, +3.1e-10, -1.8e-10 | -2.9e-10, +2.4e-11, +4.7e-11, +3.7e-11, +3.5e-11 | 57, 170, 15, 8, 5 |
+   The error fell by sqrt(330) = 18 or more outside rho = 3.16 and by 5 next to the hole, where what
+   is left is still broadband (mode fit of dh leaves 0.98).  Mode fit of (dV, dpsi): mass +3.8e-11,
+   spin +2.2e-10, z-shift -4.1e-10, NUT +2.7e-10, leaving 0.20 of the rms on rho >= 3.16: the
+   symmetry-mode part fell too, by 10 to 40.
+   **Where it stopped.**  The loss fell by 1.2 to 1.5 per block up to block 23 (5.03e-16).  Block 24, a
+   redraw block, ended at 5.05e-16: the inverse Hessian was dropped (the section "The inverse Hessian
+   was dropped at the redraws").  From block 25 on the line-search statistics change (unit steps
+   accepted in 90 to 140 of 250 iterations, none before) and the loss stays at 5 to 6e-16 for the 4000
+   iterations the plateau rule needs.  `kerr_a06_r100_st2_hfix` (phase d) repeats the run under the
+   corrected rule.
+7. **`kerr_a06_r100_st2_rar`, first attempt** (job 1194367; kept as `runs/kerr_a06_r100_st2_rar_nan900`):
+   training loss 3.6e-13 -> 3.3e-13 in 900 iterations (fresh 1.9e-13: the selected half carries 2.4x
+   the pool's residual density), then a non-finite block at iteration 900, retried twice on the SAME
+   sample and stopped as stalled.  Graded where it stood, it is the first stage (rms dh 2.2e-8).
+   The cause of the non-finite value is not known; the retry now draws another sample and dumps the
+   failing point.  Rerun: job 1194384, corrected rule.
+8. **`kerr_a06_r100_st2_rnd`** (random last layer; job 1194370, old rule, running): 1.6e-13, 4.1e-14,
+   7.1e-15 at 1000, 2000, 3000 iterations against 1.7e-13, 5.8e-14, 1.1e-14 for the zero start: the
+   random start is not worse so far.  Result: pending.
 
 ## The inverse Hessian was dropped at the redraws (2026-12-09; `scripts/count_h_resets.py`)
 
@@ -1026,9 +1057,11 @@ psi, and omega is never needed.
    11 of 40, `wr_rot45_w2/w3/w4` 10 of 40, `sd*_w2` 5 to 8 of 40, `wr_close35_w2` 8 of 40,
    `hs_030_n65k_w3` 11 of 23: in the late stages about every second redraw.
 3. **What it did for certain.**  `kerr_a06_r100_rs100_one` (redrawn every 100, phase S) was ended by
-   the stall rule at 12100 iterations with loss 7.5e-12, against 2.1e-13 for `kerr_a06_r100_one`:
-   three blocks in a row ended above their predecessors.  It is not a test of the shorter interval,
-   and neither is `kerr_a06_r100_rar_rs100_one`.
+   the stall rule at 12100 iterations with loss 7.5e-12 (973 s; rms dh 2.4e-7), and
+   `kerr_a06_r100_rar_rs100_one` at 11500 with 5.3e-12 (940 s; fresh 4.1e-12, rms dh 1.3e-7), against
+   2.1e-13 and 2.2e-8 for `kerr_a06_r100_one`: three blocks in a row ended above their predecessors.
+   Neither is a test of the shorter interval.  And `kerr_a06_r100_st2` stopped descending at the
+   block where it first lost H (second-stage section, item 6).
 4. **What it may have done.**  The drops begin where every run's descent slows.  Whether the
    plateaus are (partly) their consequence is what the reruns measure; nothing is claimed before.
 5. **The correction** (`Config.qn_like_for_like`, default on): after a redraw or a reweight the
@@ -1048,6 +1081,7 @@ psi, and omega is never needed.
    b. `kerr_a06_r100_hfix_rar` = `kerr_a06_r100_rar`; `kerr_a06_r100_hfix_rar_rs100`;
    c. `kerr_a06_hfix` (seed 0) and `kerr_a06_s1_hfix` (seed 1) = `kerr_a06_gtol0`, `kerr_a06_s1`:
       does the 13x spread in loss between the two seeds survive?
+   d. `kerr_a06_r100_st2_hfix` = `kerr_a06_r100_st2` (the second stage).
    Runs started after 2026-12-09 17:05 UTC use the corrected rule (the second stages
    `kerr_a06_r100_st2` and `kerr_a06_r100_st2_rnd`, already running, do not).  Results: pending.
 

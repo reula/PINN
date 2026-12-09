@@ -470,8 +470,12 @@ stage2() {  # stage2 <tag> <extra flags...>: the second stage on kerr_a06_r100_o
     "$PY" -u scripts/grade_kerr.py $R/$tag || echo "!!! grade_kerr $tag failed"
     "$PY" -u scripts/kerr_error_multipoles.py $R/$tag || echo "!!! multipoles $tag failed"
 }
+# U and W ran under the old block rule (--qn-old-block-rule; see phases a, b, c): kerr_a06_r100_st2
+# descended to 5.0e-16 by iteration 5750, lost its inverse Hessian at block 24 and stayed there.
+# V was rerun under the corrected rule after its first attempt met a non-finite block at iteration 900.
+#   d  kerr_a06_r100_st2_hfix = kerr_a06_r100_st2 under the corrected rule, nothing else changed.
 if [[ $PHASES == *U* ]]; then
-    stage2 kerr_a06_r100_st2
+    stage2 kerr_a06_r100_st2 --qn-old-block-rule
     note U "kerr_a06_r100_st2 (second stage on kerr_a06_r100_one, recipe sampling) done"
 fi
 if [[ $PHASES == *V* ]]; then
@@ -482,8 +486,12 @@ fi
 # layer drawn at random (standard deviation 1e-2, as in the October trial) instead of zero; only the
 # initialisation of that layer differs.  Is the zero start better (final loss and error, iterations)?
 if [[ $PHASES == *W* ]]; then
-    stage2 kerr_a06_r100_st2_rnd --stage-out-std 1e-2
+    stage2 kerr_a06_r100_st2_rnd --stage-out-std 1e-2 --qn-old-block-rule
     note W "kerr_a06_r100_st2_rnd (second stage, random last layer) done"
+fi
+if [[ $PHASES == *d* ]]; then
+    stage2 kerr_a06_r100_st2_hfix
+    note d "kerr_a06_r100_st2_hfix (second stage, corrected block rule) done"
 fi
 # ----------------------------------------------------------------- X, Y, Z: Manko-Novikov at rho_out 100, aligned and tilted
 # The known-solution test of the FULL stationary system.  Manko-Novikov with the same Kerr part as the
