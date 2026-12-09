@@ -3301,4 +3301,44 @@ flag nothing changes. Not yet in the second stages, nor in `sing_pinn.py`.
 Check on the mini (one window, 6 x 20, 400 interior points, draws every 40 iterations, 200 iterations, `--keep_H`):
 the code without the flag gives the same numbers digit for digit as before the change; with `--rw_frac 0.5` the run
 works (peak 3 - 5, top 0.14 - 0.24; held 1.2e-5 against 3.7e-5 at iteration 200, which at these sizes says nothing).
-Results: pending.
+
+**Result of the two one-window tests (2026-12-09; plots/2026-12-09/loss_keepH_interval_rw.png and
+err_r_keepH_interval_rw.png): neither changes window 0.** All runs: window 0 (t = 0 - 0.25) of the full
+cluster-settings run (`--hard_ic --zero_z --w_constraint 0 --res_rin 0.1 --keep_best --r_c 1 --w_power 2 --hidden 60
+--con_r0 1 --con_q 2 --template_file reference_1d/sing_bl_m0.5_dense_r3_t8.npz --r_in 0.225 --r_in_shift --inner_hw
+0.15`, 20000 / 5000 / 8000 points, seed 7, 4000 iterations), one A30 on Mendieta. Held loss (always on base points):
+
+| iteration | 500 | 1000 | 1500 | 2000 | 2500 | 3000 | 3500 | 4000 | seconds |
+|---|---|---|---|---|---|---|---|---|---|
+| matrix rebuilt, new points every 250 (`1d_T8_tplzz60_con_rinB_cluster_hw`, window 0; 10 chunks) | 9.6e-7 | 2.1e-7 | 3.0e-8 | 5.0e-9 | 2.7e-9 | 1.8e-9 | 1.4e-9 | 1.14e-9 | 1418 |
+| matrix kept, every 250 (`..._cluster_hw_keepH`, window 0 of the full run; 4 chunks) | 6.3e-7 | 2.2e-8 | 1.2e-9 | 2.4e-10 | 8.5e-11 | 6.6e-11 | 6.0e-11 | 5.4e-11 | 1346 |
+| matrix kept, every 250 (`1d_T025_rinB_cluster_hw_keepH`, the hub one-window test; 10 chunks) | 6.3e-7 | 2.0e-8 | 2.0e-9 | 3.5e-10 | 1.2e-10 | 7.4e-11 | 6.4e-11 | 5.9e-11 | 1737 (hub) |
+| matrix kept, every 100 (`1d_T025_rinB_cluster_hw_keepH_nc100`; 4 chunks) | 6.6e-7 | 1.9e-8 | 1.4e-9 | 3.3e-10 | 1.2e-10 | 7.7e-11 | 6.6e-11 | 6.2e-11 | 1337 |
+| matrix kept, every 250, half residual-weighted (`1d_T025_rinB_cluster_hw_keepH_rw`, job 1194696; 4 chunks) | 5.3e-7 | 1.7e-8 | 3.5e-9 | 5.1e-10 | 1.9e-10 | 9.6e-11 | 7.0e-11 | 6.3e-11 | 1392 |
+
+Errors of the network at t = 0.25 against the 1D reference, rms per band (r = 0.225-0.5 / 0.5-1 / 1-3 / 3-10):
+
+| run | Khat | B | g | max abs(m/M - 1) |
+|---|---|---|---|---|
+| matrix rebuilt, every 250 | 5.6e-6 / 3.9e-6 / 3.1e-6 / 2.0e-6 | 4.3e-6 / 4.9e-6 / 4.1e-6 / 2.1e-6 | 2.3e-5 / 4.5e-5 / 2.2e-5 / 1.0e-6 | 4.1e-6 / 1.4e-6 / 7.2e-6 / 5.2e-5 |
+| matrix kept, every 250 (full run's window 0) | 1.5e-7 / 1.5e-7 / 1.4e-7 / 9.2e-7 | 3.1e-7 / 1.1e-7 / 1.2e-7 / 1.3e-7 | 6.3e-6 / 1.2e-6 / 2.9e-7 / 9.7e-8 | 5.6e-8 / 1.2e-7 / 1.2e-6 / 2.0e-5 |
+| matrix kept, every 250 (hub one-window test) | 1.6e-7 / 1.8e-7 / 1.1e-7 / 1.3e-6 | 3.1e-7 / 1.2e-7 / 1.1e-7 / 1.8e-7 | 6.4e-6 / 1.8e-6 / 3.4e-7 / 1.4e-7 | 2.5e-8 / 8.4e-8 / 1.5e-6 / 5.4e-5 |
+| matrix kept, every 100 | 1.1e-7 / 7.6e-8 / 9.2e-8 / 1.1e-6 | 3.1e-7 / 1.4e-7 / 1.2e-7 / 1.0e-7 | 6.2e-6 / 1.5e-6 / 2.0e-7 / 9.7e-8 | 6.9e-8 / 1.5e-7 / 1.8e-6 / 3.5e-5 |
+| matrix kept, every 250, half residual-weighted | 3.5e-7 / 2.8e-7 / 3.1e-7 / 1.3e-6 | 3.0e-7 / 2.7e-7 / 2.2e-7 / 1.5e-7 | 6.8e-6 / 1.6e-6 / 1.1e-6 / 2.1e-7 | 7.6e-8 / 4.2e-8 / 1.7e-6 / 2.4e-5 |
+
+alpha and chi are the same in all the runs keeping the matrix (inside r = 1 they sit at the template-reference
+difference, as before).
+1. New points every 100 iterations: no effect. The held loss follows the curve of the runs at 250 and ends at
+   6.2e-11, inside the spread of the two runs at 250 (5.4e-11, 5.9e-11); the errors are inside the spread of that
+   pair too (Khat up to 2x lower in r = 0.5 - 1, not more than the pair differs elsewhere). Same time. 250 stays.
+2. Half of the points residual-weighted: no gain. The held loss is about 2x higher than with base points between
+   iterations 1250 and 3000 and reaches the same value at the end (6.3e-11); Khat is 2x worse inside r = 3, B 2x in
+   r = 0.5 - 3, g up to 4x in r = 1 - 3; alpha, chi and the mass are alike. One seed. The train loss ends 1.8x above
+   the held one, as expected of points that favour large residuals. The largest q / mean(q) among the candidates
+   grows from 5 at the start to 800 at the end: as the loss falls, the residual concentrates in few points (where,
+   in r and t, the run does not record). `--rw_frac` works on the GPU (+3% time) and is not adopted as it is.
+3. What the four runs keeping the matrix share is the plateau: from iteration 2750 - 3000 the held loss falls
+   1.03 - 1.1x per 250 iterations and stops near 6e-11 (end slice 3e-11, Einstein 2e-11, boundary 5e-12), whatever
+   the interval and the placement of the points. What sets it is open (the 6 x 60 network, the accuracy of the
+   template table, the end-slice term, the number of iterations); so is whether later windows respond differently.
+   Both tests are window 0 only.

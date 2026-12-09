@@ -406,3 +406,10 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    (5.9e-11): held loss per iteration, errors at t = 0.25 by band (`tools/plot_1d_err_r.py`), seconds. The two ideas
    are kept in separate runs; a run with both comes only after each is graded. Not in the second stages or
    `sing_pinn.py` yet.
+   RESULT (README "Result of the two one-window tests", plots/2026-12-09/loss_keepH_interval_rw.png,
+   err_r_keepH_interval_rw.png): NEITHER HELPS IN WINDOW 0. Held at iteration 4000: 6.2e-11 (every 100), 6.3e-11
+   (half residual-weighted, job 1194696), 5.4e-11 / 5.9e-11 (the two runs at 250 on base points). The interval makes
+   no difference; the residual-weighted run is 2x slower between iterations 1250 and 3000 and ends with Khat, B, g
+   2 - 4x worse inside r = 3 (one seed). Every run keeping the matrix stops near 6e-11 from iteration ~2750 (half of
+   it the end-slice term): THE PLATEAU IS THE OPEN QUESTION (network size? template table? end term?), and whether
+   later windows, where the gain of `--keep_H` shrinks (21x in window 0, 3x in window 3), respond differently.
