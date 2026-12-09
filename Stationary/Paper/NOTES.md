@@ -907,10 +907,42 @@ psi, and omega is never needed.
    b. `kerr_a06_r100_rs100_one`: `--resample-every 100 --qn-block 100 --plateau-window 40`;
    c. `kerr_a06_r100_rar_rs100_one`: both.
    Question for b and c: is the shorter interval more efficient (fixed-sample loss against iterations,
-   wall time of the `[qn]` line, errors of grade_kerr.py)?  Result: pending.
+   wall time of the `[qn]` line, errors of grade_kerr.py)?  Results: a in item 6; b, c pending.
 4. **Phase T**: `kerr_a06_s1_one` = `kerr_a06` with `--seed 1`, against `kerr_a06_gtol0_one` (seed 0,
    same recipe).  Are the amplitudes of the symmetry modes of the error (kerr_error_multipoles.py:
-   scale, shift, dM, da, NUT, scaling of h) set by the training path?  Result: pending.
+   scale, shift, dM, da, NUT, scaling of h) set by the training path?  Result: item 5.
+5. **Result of phase T: the seed changes the result by an order of magnitude in loss.**
+   `kerr_a06_s1_one` (job 1194311): Adam 4800 (plateau rule), SSBroyden 15000, stopped by the plateau
+   rule (best fixed-sample loss 4.12e-14 -> 3.82e-14 over the last 4000), loss 3.70e-14, fresh/training
+   1.00.  Three runs of the same problem (Kerr a/M 0.6, rho_out 10, exact Robin source, harmonic gauge):
+   | | `kerr_a06_one` (seed 0, gradient test) | `kerr_a06_gtol0_one` (seed 0) | `kerr_a06_s1_one` (seed 1) |
+   | SSBroyden iterations | 28564 | 33750 | 15000 |
+   | loss | 3.34e-15 | 2.82e-15 | 3.70e-14 |
+   | rms dh / dV / dpsi | 3.5e-9 / 1.6e-9 / 1.2e-10 | 2.5e-9 / 7.4e-10 / 2.3e-10 | 1.34e-8 / 2.0e-9 / 1.25e-9 |
+   | rms dh / sqrt(loss) | 0.061 | 0.047 | 0.070 |
+   | surface mass / M - 1 | +1.6e-9 ... +3.6e-9 | +0.8e-9 ... +1.7e-9 | -2.8e-9 ... -4.9e-9 |
+   | scale, shift, dM, da, z-shift, NUT | 3.1e-9, 1.6e-10, 1.4e-9, -1.2e-9, -1.9e-10, -2.7e-10 | 1.2e-9, -3.3e-10, 3.9e-10, 2.9e-9, 5.9e-9, 5.7e-10 | -4.0e-9, -2.2e-9, -2.5e-9, -6.9e-9, 1.8e-8, 3.8e-9 |
+   a. Seed 1 stalls 13x higher in loss and 5x higher in the error of h; the error still follows
+      0.05-0.07 sqrt(loss).
+   b. **Consequence for every comparison made so far with one run per configuration**: a difference
+      of less than about 5x in error, or 13x in loss, is inside the spread between seeds.  In
+      particular "the exact outer source does not help at rho_out 100" (`kerr_a06_r100_src_one` 2-3x
+      worse than `kerr_a06_r100_one`) is NOT established by those two runs; nor is any ordering
+      below.  Comparisons need several seeds, or the best of a fixed list of seeds per configuration.
+   c. The mode amplitudes differ in sign and size in all three runs (1e-10 to 2e-8): set by the path.
+6. **Result of phase S, a: `kerr_a06_r100_rar_one`** (half of every redraw residual-selected, every
+   500), against `kerr_a06_r100_one` (same, base draw only):
+   | | `kerr_a06_r100_one` | `kerr_a06_r100_rar_one` |
+   | Adam + SSBroyden iterations, QN wall time | 3800 + 31750, 2830 s | 4000 + 25750, 2347 s |
+   | loss on base-distributed points | 2.1e-13 | 1.69e-13 (training sample: 2.14e-13; fresh/training 0.79) |
+   | rms dh (max) / dV / dpsi | 2.2e-8 (3.3e-7) / 7.8e-10 / 4.3e-10 | 1.68e-8 (2.5e-7) / 6.4e-10 / 5.8e-10 |
+   | rms dh by bin (1-3.2, 3.2-10, 10-32, 32-100) | 4.4e-8, 4.8e-9, 6.6e-10, 4.7e-10 | 3.3e-8, 4.0e-9, 4.1e-10, 1.8e-10 |
+   | surface mass / M - 1 at rho_in | -1.7e-8 | -4.0e-9 |
+   a. 20-25% lower loss and error in 19% fewer iterations: in the right direction and far inside the
+      seed spread of item 5, so not a result yet.
+   b. Why the effect is small: the selected points carry only 1.6-1.8x the pool's mean residual density
+      and sit at a median rho of 7 against 10.  With the rho^4 weights the residual density is nearly
+      flat over the shell; there is no localised feature for the selection to find.
 
 ## The difference between two runs as an error estimate (2026-12-09, `scripts/run_difference.py`)
 
