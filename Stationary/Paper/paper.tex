@@ -19,7 +19,7 @@
 
 \begin{document}
 
-\title{Solving the static Einstein equations with physics-informed neural networks}
+\title{Solving the stationary Einstein equations with physics-informed neural networks}
 
 \author{\todo{authors}}
 \affiliation{\todo{affiliations}}
@@ -28,12 +28,15 @@
 
 \begin{abstract}
 A classical existence theory guarantees that the stationary vacuum Einstein equations, posed in the region outside a ball, have a unique solution for boundary data close enough to flat space, depending continuously on the data.
-We present a physics-informed neural network (PINN) solver for this boundary-value problem in the static case.
-The unknowns are a Riemannian 3-metric $h$ and the squared norm $\lambda$ of the static Killing vector, in harmonic gauge; the data are $\lambda$ and the induced metric on an inner sphere, and asymptotic flatness is imposed by Robin conditions on an outer sphere.
+We present a physics-informed neural network (PINN) solver for this boundary-value problem.
+The unknowns are the Riemannian metric $h$ of the quotient by the Killing vector, the norm $V$ of the Killing vector and its twist potential $\psi$, in harmonic gauge; the data are $V$, $\psi$ and the induced metric on an inner sphere, and asymptotic flatness is imposed by Robin conditions on an outer sphere.
 The connection is the Christoffel symbol of the network metric.
-We test the solver on Schwarzschild in harmonic coordinates and on two-rod Weyl solutions, on the symmetry axis and rotated so that no symmetry is left.
+In the static case, $\psi=0$, we test the solver on Schwarzschild in harmonic coordinates and on two-rod Weyl solutions, on the symmetry axis and rotated so that no symmetry is left.
+In the stationary case we test it on Kerr, in a closed-form harmonic chart, and on the Manko--Novikov solution, Kerr with an additional mass quadrupole; since a run need not reproduce the chart of the exact solution, we grade these by chart-independent quantities: the metric in the Boyer--Lindquist coordinates defined by the network's own Ernst potential, the conserved mass, and the four-dimensional curvature.
+For Kerr the network reaches errors of a few $10^{-9}$ in the fields and $10^{-8}$ in the curvature; beyond the immediate vicinity of the hole the remaining error consists of the exact symmetry modes of the equations (the normalization of the Killing vector, the mass and the spin), which only the outer conditions hold in place.
 For quadrupolar data, which have no closed-form solution, we compare with an independent spectral solution of the same problem.
 The harmonic gauge and the inner data leave the asymptotic chart free to translate, and this translation dominates the error until it is fixed by Cederbaum's pseudo-Newtonian center of mass, a conserved flux of the static equations; with it, the solution agrees with the spectral one to five to six orders below the size of the perturbation.
+In the stationary case this flux is no longer conserved in harmonic gauge; a weighted harmonic gauge, the harmonic gauge of a conformally rescaled metric, makes it conserved again.
 Without symmetry the chart is also free to rotate; a second conserved flux, the antisymmetric counterpart of the first, fixes the rotation and lowers the error of the general three-dimensional network by three orders of magnitude, to the accuracy of the axisymmetric one.
 Finally, we read the Geroch--Hansen mass moments of the computed solutions off the symmetry axis, without constructing Weyl coordinates; they reproduce the exact moments of the Weyl solutions and the spectral-reference moments of the quadrupolar one.
 \end{abstract}
@@ -53,31 +56,50 @@ The method also gives a simple way to explore other systems of possible physical
 Examples are the construction of minimal-energy data sets~\cite{TODO_minimal_energy} and the equations that give higher-order Newtonian-limit expansions~\cite{TODO_newtonian_limit}.
 \todo{more examples}
 
-We restrict this work to the static Einstein equations.
-The stationary case is no harder from the point of view of the approximation method, and is left for a continuation of this work.
+We treat the stationary vacuum equations in the quotient formulation, in which the static equations are the special case without twist.
+The method was developed, and is tested most thoroughly, in the static case, which also contains the problem without an exact solution that we solve; the stationary case adds one scalar field and its equation, and needs a new way of grading, since its exact solutions are known in charts that a run need not reproduce.
 
 Physics-informed neural networks~\cite{Raissi2019} represent the unknown fields by a neural network and minimize the squared residual of the equations and boundary conditions over sampled points.
 They need no mesh, handle the non-compact exterior through a logarithmic radial variable, and treat a configuration with no symmetry exactly as they treat a symmetric one.
 A small residual does not by itself mean a small error, so every result below is graded against an exact solution or an independent reference.
 
-Section~\ref{sec:equations} states the equations, the gauge, the boundary and asymptotic conditions, and the residual gauge freedom.
+Section~\ref{sec:equations} states the equations, the gauge and the boundary and asymptotic conditions.
 Section~\ref{sec:code} describes the solver.
-Section~\ref{sec:tests} tests it on exact solutions, Sec.~\ref{sec:quadrupole} solves the quadrupolar problem, and Sec.~\ref{sec:moments} extracts the multipole moments.
+Section~\ref{sec:tests} tests it on static exact solutions and Sec.~\ref{sec:stattests} on stationary ones.
+Section~\ref{sec:gaugefreedom} discusses the gauge freedom that the harmonic condition and the data leave, and how we fix it: the center of mass, in the static case and through a weighted harmonic gauge in the stationary one, and the rotation condition.
+Section~\ref{sec:quadrupole} solves the static quadrupolar problem, and Sec.~\ref{sec:moments} extracts the multipole moments.
 Appendix~\ref{app:repro} lists what is needed to repeat every computation.
 
 % =====================================================================================
-\section{The static Einstein equations}\label{sec:equations}
+\section{The stationary Einstein equations}\label{sec:equations}
 % =====================================================================================
 
 \subsection{Variables and field equations}
 
-We write a static vacuum spacetime as
+We write a stationary vacuum spacetime as
+\begin{equation}
+  g = -V\,(\dd t+\omega)^2 + V^{-1} h ,
+  \label{eq:lineelement-stat}
+\end{equation}
+where $\xi=\partial_t$ is the Killing vector, $V = -\xi\cdot\xi$ its squared norm, $h$ a Riemannian metric on the quotient of the spacetime by the orbits of $\xi$, and $\omega$ a one-form on it~\cite{Geroch1971}.
+In vacuum the twist of $\xi$ is closed, so it has a potential $\psi$, related to $\omega$ by $\dd\psi = -V^2\star_h\dd\omega$ (up to the choice of orientation).
+The vacuum equations become equations for $(h,V,\psi)$ alone,
+\begin{align}
+  R_{ab}(h) &= \frac{\nabla_aV\,\nabla_bV+\nabla_a\psi\,\nabla_b\psi}{2V^{2}}, \label{eq:sricci}\\
+  \Delta_h V &= \frac{|\nabla V|^2-|\nabla\psi|^2}{V}, \label{eq:sV}\\
+  \Delta_h \psi &= \frac{2\,\nabla V\cdot\nabla\psi}{V}, \label{eq:spsi}
+\end{align}
+with $\Delta_h = h^{ab}\nabla_a\nabla_b$ and norms in $h$; the last two are the Ernst equation $(\mathrm{Re}\,\mathcal E)\,\Delta_h\mathcal E = \nabla\mathcal E\cdot\nabla\mathcal E$ for $\mathcal E = V+i\psi$~\cite{Ernst1968}.
+The one-form $\omega$ never enters; it can be recovered from $\psi$ by a line integral when the four-metric is wanted (Sec.~\ref{sec:kerr}).
+The system is elliptic where $V>0$, i.e.\ outside the ergoregion, which is where we solve it.
+
+In the static case $\xi$ is hypersurface orthogonal, $\psi = 0$ and $\omega=0$, and we write $\lambda$ for $V$:
 \begin{equation}
   g = -\lambda\,\dd t^2 + \lambda^{-1} h ,
   \label{eq:lineelement}
 \end{equation}
-where $h$ is a Riemannian metric on the spatial slice and $\lambda = -\xi\cdot\xi$ is the squared norm of the static Killing vector $\xi = \partial_t$; if $g = -N^2\dd t^2+\gamma$, then $\lambda = N^2$ and $h = N^2\gamma$.
-The vacuum equations become
+where $h$ is now a Riemannian metric on the spatial slice and $\lambda = -\xi\cdot\xi$ is the squared norm of the static Killing vector $\xi = \partial_t$; if $g = -N^2\dd t^2+\gamma$, then $\lambda = N^2$ and $h = N^2\gamma$.
+Eqs.~\eqref{eq:sricci}--\eqref{eq:spsi} become
 \begin{align}
   R_{ab}(h) &= \frac{1}{2\lambda^{2}}\,\nabla_a\lambda\,\nabla_b\lambda, \label{eq:ricci}\\
   h^{ab}\nabla_a\nabla_b\lambda &= \frac{1}{\lambda}\,h^{ab}\nabla_a\lambda\nabla_b\lambda . \label{eq:lam}
@@ -104,7 +126,8 @@ For the Weyl tests we instead use a source built from the candidate's own metric
   \rho_n = \bigl|x - (x\cdot n)\,n\bigr| ,
   \label{eq:cylsource}
 \end{equation}
-with $n$ the symmetry axis, which the Weyl chart of Sec.~\ref{sec:weylsol} satisfies exactly.
+with $n$ the symmetry axis, which the Weyl chart of Sec.~\ref{sec:weylsol} satisfies exactly; the Weyl--Papapetrou chart of the stationary axisymmetric solutions has a quotient metric of the same form, and satisfies it as well (Sec.~\ref{sec:mn}).
+For the stationary equations Sec.~\ref{sec:gaugefreedom} introduces a weighted harmonic gauge, $S^i = h^{ij}\partial_j\ln(1+\psi^2/V^2)$.
 
 \subsection{The spherical solutions}\label{sec:spherical}
 
@@ -137,6 +160,7 @@ In particular we shall later use:
   \label{eq:innerbc}
 \end{equation}
 with $P = I - n\otimes n$, $r_{\rm in}$ the areal radius of the sphere in $h$ and $e$ an arbitrary constant vector on harmonic coordinates.
+In the stationary case we prescribe $V$ in place of $\lambda$, and $\psi$ as well.
 No condition is imposed on $h_{rr}$ or $h_{rA}$.
 In harmonic gauge these are determined by the solution itself, and prescribing them would leave no solution of the boundary-value problem except when the prescribed values happen to coincide with the solution's own, which are not known in advance.
 Numerically this shows up as a loss that stalls instead of decreasing: a spectral approximation of the quadrupolar problem (Secs.~\ref{sec:specref} and~\ref{sec:quadrupole}; 6 Legendre and 24 Chebyshev modes) computed with $h_{rA}=0$ imposed stalled at a loss of $1.8\times10^{-5}$, with a non-decaying $l=2$ part, and the same approximation reached $3\times10^{-9}$ once the condition was removed.
@@ -162,45 +186,8 @@ For the scalar we therefore impose the condition on the Geroch--Hansen potential
 \end{equation}
 whose monopole $M/\rho + M^3/\rho^3+\dots$ has no $\rho^{-2}$ term, unlike $\lambda = 1-2M/\rho+2M^2/\rho^2-\dots$.
 The Robin conditions are chosen so that $\mathcal P_\infty=0$, i.e.\ $\lambda_\infty=1$, and $h_\infty=\delta$; we use the order $n=3$ for both $h$ and $\mathcal P$ (order 2 in the Schwarzschild test of Sec.~\ref{sec:schw}).
+In the stationary case the scalar condition acts on Hansen's mass potential~\cite{Hansen1974}, $\mathcal P = (1-V^2-\psi^2)/(4V)$, which reduces to Eq.~\eqref{eq:Ppot} for $\psi=0$, and $\psi$ gets its own condition with $p_\psi = 2$: its leading term is the angular-momentum dipole $-2J\cdot n/\rho^2$, and its $\rho^{-1}$ term, a NUT charge, is excluded from the kernel and so forced to vanish.
 These pointwise conditions on the outer sphere are all that is imposed there.
-
-\subsection{The residual gauge freedom and the center of mass}\label{sec:gaugefreedom}
-
-The harmonic condition fixes the chart only up to harmonic diffeomorphisms $x \to x+\xi$, $\Delta_h\xi = 0$.
-One of them is left free by our boundary and asymptotic  data: $\xi = 0$ on the inner sphere and $\xi\to k_T$, ($k_T$ a constant vector) at infinity.
-It keeps the chart harmonic and the inner data unchanged, and translates the asymptotic chart by $k_T$.
-Its effect on the scalar, $\xi\cdot\nabla\lambda$, vanishes at $\rho_{\rm in}$ and decays like $\rho^{-2}$ asymptotically, so the outer conditions barely penalize it: in the run of Sec.~\ref{sec:quadrupole} without the condition, which drifted by $k_{T,z}=-1.8\times10^{-3}$, the dipole of $\mathcal P$ at $\rho=100$ is $-1.1\times10^{-7}$, i.e.\ $M_{\rm ADM}k_{T,z}/\rho^2$, against $4\times10^{-11}$ in the run with it.
-
-To avoid this freedom (which does not change the geometry but does change the pointwise values of our fields and so makes the error determination harder) we fix it by requiring the center of mass to vanish.
-Since $U$ and the coordinates $x^i$ are both $h$-harmonic, Green's identity makes
-\begin{equation}
-  D^i(S) = \oint_S\bigl(x^i\,\partial_\nu U - U\,\partial_\nu x^i\bigr)\,\dd A_h
-  \label{eq:comflux}
-\end{equation}
-the same on every closed surface $S$ enclosing the inner sphere, and $D = 4\pi M k_T$ for a mass $M$ displaced by $k_T$.
-This is the pseudo-Newtonian center of mass that Cederbaum introduced for static (``geometrostatic'') isolated systems~\cite{Cederbaum2012}, written in our variables.
-It is quasi-local, obeys an addition theorem for several separated sources, coincides with the ADM and constant-mean-curvature centers of mass in suitable asymptotic coordinates, and converges to the Newtonian center of mass in the Newtonian limit~\cite{Cederbaum2012,CederbaumNerz2015}.
-\footnote{The asymptotic notions it is compared with go back to Regge--Teitelboim and Beig--\'O~Murchadha~\cite{ReggeTeitelboim1974,BeigOMurchadha1987} and to the foliation-based definitions of Huisken--Yau, Metzger, Huang, Corvino--Wu and Eichmair--Metzger~\cite{HuiskenYau1996,Metzger2007,Huang2009,Huang2010,CorvinoWu2008,EichmairMetzger2012} (see Ref.~\cite{CorvinoPollack2011}); Cederbaum's analysis builds on the asymptotics of static fields of Beig, Beig--Simon and Kennefick--\'O~Murchadha~\cite{Beig1980,BeigSimon1980,KennefickOMurchadha1995}.} We impose $F_T \equiv D/4\pi = 0$ (so $F_T = M k_T$) on a set of spheres.
-This is a gauge choice, available for any data; Sec.~\ref{sec:quadrupole} shows that without it the translation mode is the largest error of the computed solution.
-
-\paragraph{Rotations.} The translations are not the only harmonic diffeomorphisms left free: harmonic coordinates of an asymptotically flat manifold are unique only up to rigid motions at infinity~\cite{Bartnik1986}, and the rotations are free as well.
-For a constant vector $k_R$ the field $\xi^i = \epsilon_{ijk}k_R^j x^k\,(1-\rho_{\rm in}^3/\rho^3)$ (flat-space form; $\epsilon_{ijk}$ is the permutation symbol, so $\epsilon_{ijk}k_R^jx^k = (k_R\times x)^i$) is harmonic, vanishes on the inner sphere and tends to the rigid rotation $k_R\times x$ at infinity.
-It leaves $\lambda$ and the induced metric of the inner sphere unchanged, since $\xi$ and its tangential derivatives vanish there, and changes $h$ only by $\delta h_{ij}\simeq-3\,(n_i\epsilon_{jkl}+n_j\epsilon_{ikl})\,k_R^kn^l/\rho^3$, in the components $h_{rA}$, which are not data; asymptotically it decays like $\rho^{-3}$, so the outer conditions do not see it either.
-For data symmetric about an axis, an axisymmetric network excludes the mode; a general three-dimensional network does not.
-To fix it we use the antisymmetric counterpart of Eq.~\eqref{eq:comflux}.
-The coordinates are $h$-harmonic functions, $\Delta_h x^i = -\Gamma^i = 0$, so Green's identity applied to a pair of them, as it was applied to $x^i$ and $U$ in Eq.~\eqref{eq:comflux}, makes
-\begin{equation}
-  F_R^k(S) = \frac1{16\pi}\,\epsilon_{kij}\oint_S\bigl(x^i\,\partial_\nu x^j - x^j\,\partial_\nu x^i\bigr)\,\dd A_h
-  \label{eq:rotflux}
-\end{equation}
-the same on every closed surface enclosing the inner sphere.
-Here $\epsilon_{kij}$ is the constant permutation symbol: it does not refer to any metric, only labels the three antisymmetric pairs $(ij)$ of coordinate functions, and each component of $F_R$ is an identity between two scalars, like $D$; the geometry enters through $\partial_\nu$ and $\dd A_h$ alone.
-In terms of the coordinate normal $n$ and area element $\dd A$ of the sphere, $\partial_\nu x^j\,\dd A_h = \sqrt h\,h^{jl}n_l\,\dd A$, which is how we evaluate both fluxes; the $\sqrt h$ comes from that change of area element, not from a volume form.
-$F_R$ vanishes for the spherical solutions.
-To first order $F_T$ and $F_R$ are linear in the mode amplitudes $k_T$ and $k_R$, with coefficients that depend on the background geometry and have to be computed for it; Appendix~\ref{app:modes} gives both modes and the two relations on a flat background, where $F_T = M k_T$ and $F_R = \rho_{\rm in}^3 k_R$.
-We impose $F_R=0$ on the same spheres as $F_T$, with the same weight.
-Like $F_T$, it is a gauge choice available for any data; we have not found it used for this purpose in the literature.
-With a gauge source, $\Gamma^i=S^i$ (Sec.~\ref{sec:weylsol}), the coordinates are no longer harmonic and the fluxes change between two spheres by the integral over the shell between them, $-\frac1{8\pi}\int\epsilon_{kij}x^iS^j\sqrt h\,\dd^3x$ for $F_R$ and $\frac1{4\pi}\int U\,S^i\sqrt h\,\dd^3x$ for $F_T$; in the Weyl tests we impose on each sphere the fluxes of the exact solution (those of $F_R$ vanish, by axial symmetry of the source).
 
 % =====================================================================================
 \section{The solver}\label{sec:code}
@@ -231,9 +218,10 @@ with $a,b,c,d,u$ functions of $(t,\mu=n\cdot z)$, and optionally of $\rho_{\rm i
 At width 20 and depth 6 the five layers between hidden layers have $5\times21\times20 = 2100$ parameters in every network, and the counts differ only in the first and last layers: the axisymmetric network, with the three inputs $(t,\mu,\rho_{\rm in}/\rho)$ and the five outputs $(a,b,c,d,u)$, has $4\times20+2100+21\times5 = 2285$ (2265 without the decay feature), and the general one, with the four inputs $(n,t)$ and seven outputs, $5\times20+2100+21\times7 = 2347$.
 We also use networks of width 40 and depth 6 (the rotated Weyl test, the off-axis problem and the largest amplitudes of Sec.~\ref{sec:quadrupole}): the hidden layers then have $5\times41\times40 = 8200$ parameters, and the totals are $4\times40+8200+41\times5 = 8565$ for the axisymmetric network and $5\times40+8200+41\times7 = 8687$ for the general one.
 Spherically symmetric tests use $h = \alpha(\rho)\delta+\beta(\rho)nn$.
+For the stationary equations every network has one more output, $\psi$; the axisymmetric stationary network of width 20 has $4\times20+2100+21\times6 = 2306$ parameters.
 
 \paragraph{Loss.} The parameters are found by minimizing a loss: a non-negative function of $\theta$ that vanishes exactly when the network fields satisfy the equations, the gauge and the boundary conditions at the sampled points.
-Its terms are the residuals, the left-hand side minus the right-hand side of each condition evaluated on the network fields: $R_g$ for the three groups $g$ of interior equations, the Ricci equation~\eqref{eq:ricci}, the gauge condition~\eqref{eq:gauge} and the scalar equation~\eqref{eq:lam}; $r_{\rm in}$ for the inner conditions~\eqref{eq:innerbc}; $r_{\rm out}$ for the outer conditions~\eqref{eq:robin}; and the fluxes $F_T$ (center of mass) and $F_R$ (rotation) of Sec.~\ref{sec:gaugefreedom} on a set of spheres $S$.
+Its terms are the residuals, the left-hand side minus the right-hand side of each condition evaluated on the network fields: $R_g$ for the three groups $g$ of interior equations, the Ricci equation~\eqref{eq:ricci}, the gauge condition~\eqref{eq:gauge} and the scalar equation~\eqref{eq:lam} (in the stationary case Eqs.~\eqref{eq:sricci}--\eqref{eq:spsi}, four groups, the $\psi$ equation with the weight of the $V$ equation); $r_{\rm in}$ for the inner conditions~\eqref{eq:innerbc}; $r_{\rm out}$ for the outer conditions~\eqref{eq:robin}; and the fluxes $F_T$ (center of mass) and $F_R$ (rotation) of Sec.~\ref{sec:gaugefreedom} on a set of spheres $S$.
 The loss is
 \begin{multline}
   L = \sum_g w_g\,\overline{(\rho^{p_g}R_g)^2}
@@ -276,7 +264,7 @@ For data about another axis, the same approximation rotated onto that axis is th
 The size of the basis used for the quadrupolar problem is given in Sec.~\ref{sec:quadrupole}.
 
 % =====================================================================================
-\section{Tests with exact solutions}\label{sec:tests}
+\section{Tests with static exact solutions}\label{sec:tests}
 % =====================================================================================
 
 \subsection{The pipeline on exact solutions}
@@ -389,6 +377,199 @@ Both the size of the network and the number of points matter there (Sec.~\ref{se
 Part of that difference is the rotation mode of Sec.~\ref{sec:gaugefreedom}: fitted on spheres, it accounts for 50--70\% of the error in $h$ for $\rho\le3$.
 The identities behind the two fluxes hold for this network to the order of its residuals: $F_T$ agrees with the flux of the exact solution to $2\times10^{-9}$, and $F_R$, $(0.4$--$1.1)\times10^{-6}$ instead of zero, changes between spheres by the volume integral of the gauge residual.
 Continuing the run with the rotation condition (Fig.~\ref{fig:training}, right), SSBroyden stops after 5250 iterations at the same loss, $1.4\times10^{-11}$, with the rms error in $h$ lowered from $5.3\times10^{-7}$ to $2.0\times10^{-7}$, while its maximum ($3.1\times10^{-6}$) and the error in $\lambda$ ($1.5\times10^{-8}$ rms) do not change.
+% =====================================================================================
+\section{Tests with stationary exact solutions}\label{sec:stattests}
+% =====================================================================================
+
+\subsection{Kerr in harmonic coordinates}\label{sec:kerr}
+
+In Boyer--Lindquist coordinates the Kerr solution~\cite{Kerr1963} of mass $M$ and angular momentum $J=aM$ has, in our variables,
+\begin{gather}
+  V = 1-\frac{2Mr}{\Sigma},\qquad \psi = -\frac{2Ma\cos\theta}{\Sigma},\nonumber\\
+  h = Q\Bigl(\frac{\dd r^2}{\Delta}+\dd\theta^2\Bigr)+\Delta\sin^2\theta\,\dd\phi^2 ,
+  \label{eq:kerr}
+\end{gather}
+with $\Sigma = r^2+a^2\cos^2\theta$, $\Delta = r^2-2Mr+a^2$ and $Q = \Delta-a^2\sin^2\theta$; the Ernst potential is $\mathcal E = 1-2M/(r-ia\cos\theta)$.
+With $u = r-M$ and $\beta=\sqrt{M^2-a^2}$, the functions
+\begin{gather}
+  z = u\cos\theta,\qquad x+iy = A(u)\sin\theta\,e^{i\phi},\nonumber\\
+  A = u\cos\chi+a\sin\chi,\qquad \chi = \frac{a}{2\beta}\ln\frac{u+\beta}{u-\beta},
+  \label{eq:kerrchart}
+\end{gather}
+are $h$-harmonic, and they form a harmonic chart that is asymptotically Cartesian and not twisted about the axis at infinity (it has $F_R=0$, Sec.~\ref{sec:rot}).
+For $a=0$ it is the harmonic chart of Schwarzschild, Eq.~\eqref{eq:schw}.
+We evaluate the fields at a point $x$ by solving Eq.~\eqref{eq:kerrchart} for $(u,\theta)$ by Newton's method, with the derivatives of the inverse map from the implicit-function theorem, so that automatic differentiation gives them to any order.
+The exact solution satisfies the residual system of the code to $2.3\times10^{-15}$ (the check of Sec.~\ref{sec:tests}).
+We take $M = 0.5$ and $a = 0.3$ in units in which $\rho_{\rm in}=1$; the inner sphere then lies outside the ergoregion, with $V\geq0.36$ on it.
+
+\paragraph{Grading without a chart.} The component errors $h_{\rm net}-h_{\rm Kerr}$ are meaningful only for a run that reproduces the chart~\eqref{eq:kerrchart}, which the gauge of Sec.~\ref{sec:comstat} does not.
+We therefore also grade with quantities that do not depend on the chart.
+The Ernst potential is a scalar, and for Kerr it determines the Boyer--Lindquist coordinates algebraically, $r-ia\cos\theta = 2M/(1-\mathcal E)$.
+Applied to the network's own $\mathcal E$, this labels each point with the coordinates the network solution assigns to it, and in them the inverse metric of Kerr has the scalar components $h^{ab}\partial_ar\,\partial_br = \Delta/Q$, $h^{ab}\partial_a c\,\partial_b c = \sin^2\theta/Q$ ($c=\cos\theta$) and $h^{ab}\partial_ar\,\partial_bc = 0$, and $h(\partial_\phi,\partial_\phi) = \Delta\sin^2\theta$ for the axial Killing vector.
+The differences
+\begin{gather}
+  e_{rr} = \tfrac{Q}{\Delta}|\dd r|_h^2-1,\quad e_{cc} = Q|\dd c|_h^2-\sin^2\theta,\nonumber\\
+  e_{rc} = \tfrac{Q}{\sqrt\Delta}\,h^{-1}(\dd r,\dd c),\quad e_{\phi\phi} = \tfrac{h(\partial_\phi,\partial_\phi)}{\Delta}-\sin^2\theta,
+  \label{eq:kerrinv}
+\end{gather}
+evaluated with the network's $h$ and the network's $r$, $c$, vanish for Kerr in every chart; they test $h$ and $(V,\psi)$ together, since an error in $\mathcal E$ moves the labels.
+Far from the hole $1-\mathcal E\simeq 2M/r$, so an error $\delta V$ moves $r$ by $(r^2/2M)\,\delta V$: these quantities amplify the error by about $(r/M)^2$ there, and are informative near the hole.
+The mass is a conserved flux: the current $\nabla V/V+\psi\nabla\psi/V^2$ is divergence free by Eqs.~\eqref{eq:sV} and~\eqref{eq:spsi}, so
+\begin{equation}
+  M = \frac1{8\pi}\oint_S\Bigl(\frac{\partial_\nu V}{V}+\frac{\psi\,\partial_\nu\psi}{V^2}\Bigr)\dd A_h
+  \label{eq:smass}
+\end{equation}
+on every closed surface enclosing the inner sphere, in any chart.
+Finally we rebuild the four-metric~\eqref{eq:lineelement-stat}.
+For an axisymmetric solution $\omega = W\dd\phi$, and contracting $\dd\omega = \dd W\wedge\dd\phi$ with $\partial_\phi$ gives $\dd W$ locally, $\partial_iW = -V^{-2}\sqrt{h}\,\epsilon_{ijk}\,(\partial_\phi)^j\,h^{kl}\partial_l\psi$ (with the orientation of $\dd\psi = -V^2\star_h\dd\omega$); $W$ itself is integrated along the meridian from the axis, where it vanishes, so the integration never leaves the shell, and its value on the opposite branch of the axis, which vanishes unless there is a NUT charge, is one more check.
+$W = -\xi\cdot\partial_\phi/\xi\cdot\xi$ is itself a scalar (frame dragging).
+From the four-metric we compute the Kretschmann scalar $K$, the Pontryagin density $P = C_{abcd}{}^\star C^{abcd}$, which vanishes for static metrics, the speciality index $S = 27J^2/I^3$ of the Weyl tensor (1 for type D, which Kerr is), and the four-dimensional Ricci tensor; for Kerr $K+iP = 48M^2/(r+ia\cos\theta)^6$, again evaluated at the network's own $(r,c)$.
+On exact Kerr this construction returns $W$ to $10^{-11}$, $K$ and $P$ to $5\times10^{-11}$, $S=1$ to $3\times10^{-15}$ and a Ricci tensor of $3\times10^{-11}$, down to the points closest to the axis.
+
+\paragraph{Runs.} Table~\ref{tab:kerr} lists three runs with the formulation and training of the static runs (the axisymmetric network of width 20 with the output $\psi$, 16384 points redrawn every 500 iterations, Adam and SSBroyden with the stopping rules of Sec.~\ref{sec:code}).
+They differ in the outer sphere, the outer condition (with the source of the exact solution, as in the Weyl tests, or homogeneous, as for unknown data), and the gauge; the center-of-mass condition is imposed with the fluxes of the exact solution on each sphere (Sec.~\ref{sec:comstat}).
+With the exact outer source the network reaches a loss of $3.3\times10^{-15}$ in 45 minutes, with rms errors of $3.5\times10^{-9}$ in $h$, $1.6\times10^{-9}$ in $V$ and $1.2\times10^{-10}$ in $\psi$, nearly uniform across the shell, and the mass~\eqref{eq:smass} equals $M$ to $4\times10^{-9}$ on every sphere.
+With the homogeneous condition at $\rho_{\rm out}=100$ the loss is $2.1\times10^{-13}$ and the error concentrates near the hole: $4.4\times10^{-8}$ in $h$ for $1\le\rho\le3.2$ and $5\times10^{-10}$ beyond $\rho=32$.
+The curvature, an independent route, agrees: $|K/K_{\rm Kerr}-1|$ and the Pontryagin error are a few $10^{-8}$, the Ricci tensor of the rebuilt four-metric is $|R^{(4)}_{ab}|/\sqrt K\approx10^{-8}$, and the NUT check is at $10^{-9}$.
+$|S-1|$ is $10^{-14}$: being second order in a perturbation of a type-D metric, it is no measure of the error here, but it becomes one for Manko--Novikov, which is not of type D.
+\pending{the run with the exact outer source at $\rho_{\rm out}=100$, which separates the effect of the source from that of the shell}
+
+\begin{table*}
+\caption{Kerr runs ($M=0.5$, $a=0.3$, $\rho_{\rm in}=1$, axisymmetric network of width 20). Chart error: rms of $\max_{ij}|h_{\rm net}-h_{\rm Kerr}|$ in the chart~\eqref{eq:kerrchart} (harmonic runs only). Invariant error: the largest rms of the four quantities~\eqref{eq:kerrinv} for $1\le\rho\le3.2$. Mass: largest $|M_S/M-1|$ of Eq.~\eqref{eq:smass} over spheres from $\rho_{\rm in}$ to $\rho_{\rm out}$. $K$: median of $|K_{\rm net}/K_{\rm Kerr}-1|$ over the shell.}
+\label{tab:kerr}
+\begin{ruledtabular}
+\begin{tabular}{lcccccccc}
+run & $\rho_{\rm out}$ & outer condition & gauge & loss & chart error & invariant error & mass & $K$ \\
+\hline
+A & 10 & exact source & harmonic & $3.3\times10^{-15}$ & $3.5\times10^{-9}$ & $2.1\times10^{-8}$ & $3.7\times10^{-9}$ & $6.3\times10^{-8}$ \\
+B & 100 & homogeneous & harmonic & $2.1\times10^{-13}$ & $2.2\times10^{-8}$ & $9.3\times10^{-8}$ & $1.7\times10^{-8}$ & $4.4\times10^{-8}$ \\
+C & 100 & homogeneous & weighted & $1.5\times10^{-11}$ & -- & $1.1\times10^{-6}$ & $1.4\times10^{-7}$ & $1.2\times10^{-7}$ \\
+D & 100 & exact source & harmonic & \pending{run} & \pending{run} & \pending{run} & \pending{run} & \pending{run} \\
+\end{tabular}
+\end{ruledtabular}
+\end{table*}
+
+\paragraph{What limits the accuracy.} A small loss does not certify a small error by itself, and Kerr lets us ask how much it certifies.
+We fitted the same network directly to the exact solution, minimizing the $H^2$ norm $\sum_{m\le2}\overline{|\rho^mD^m(F_{\rm net}-F_{\rm Kerr})|^2}$ of the difference of the fields $F=(h,V,\psi)$, with no equations.
+The fit is 70 times closer to Kerr than run A ($5.2\times10^{-11}$ in $h$), but its loss is 2000 times larger ($7.4\times10^{-12}$), mostly from the outer conditions; an $H^3$ fit lowers its loss only to $1.0\times10^{-12}$.
+The minimum of the loss is therefore a different network, with smaller residuals than networks much closer to Kerr: in this setting a loss of $10^{-15}$ certifies an error of a few $10^{-9}$, not less.
+Which directions the loss fails to see is answered by decomposing the error.
+Near the hole it is broadband, flat in the Legendre index up to at least $l=6$, which is the approximation error of the network.
+Beyond $\rho\approx3$, 94\% of the rms error of $(V,\psi)$ in run A is a combination of exact solutions of the linearized equations: the rescaling $\mathcal E\to(1+c)\mathcal E$, which changes the normalization of the Killing vector ($c=3.1\times10^{-9}$, i.e.\ $V\to1+c$ at infinity), the shift $\psi\to\psi+b$ ($b=1.6\times10^{-10}$), changes of the mass and the spin within the Kerr family ($\delta M/M = 2.7\times10^{-9}$, $\delta a/a = -3.9\times10^{-9}$), and the rescaling $h\to(1+\epsilon)h$ ($\epsilon=1.6\times10^{-9}$), combined so that they nearly cancel on the inner sphere, where the data hold them.
+The first, second and last are exact symmetries of Eqs.~\eqref{eq:sricci}--\eqref{eq:spsi}, so they cost nothing in the interior residuals and are held only by the outer conditions; the mass error of the run, $3.3\times10^{-9}$, is $\delta M/M+\epsilon/2$.
+At $\rho_{\rm out}=100$ the same modes are ten times smaller.
+They play the role that the translation mode plays in the static problem (Sec.~\ref{sec:com}), with the difference that they change the solution, not only the chart, and are fixed by the asymptotic conditions rather than by a gauge condition.
+
+\subsection{The Manko--Novikov solution}\label{sec:mn}
+
+Kerr has a single free multipole structure; the static tests of Sec.~\ref{sec:tests} had arbitrary ones.
+The rotating counterpart of the Weyl family is the stationary axisymmetric class in Weyl--Papapetrou form,
+\begin{equation}
+  g = -f\,(\dd t-w\,\dd\phi)^2 + f^{-1}\bigl[e^{2\gamma}(\dd\rho_c^2+\dd z^2)+\rho_c^2\dd\phi^2\bigr],
+  \label{eq:wp}
+\end{equation}
+in which the Ernst equation for $\mathcal E = f+i\psi$ is posed on flat space; it is nonlinear, so solutions do not superpose, but it is integrable, and solution-generating techniques produce families with arbitrary multipoles.
+We use the member of the Manko--Novikov family~\cite{MankoNovikov1992} with an additional mass quadrupole, in the form of Ref.~\cite{Gair2008}: with prolate spheroidal coordinates $\rho_c = k\sqrt{(x^2-1)(1-y^2)}$, $z = kxy$,
+\begin{gather}
+  \mathcal E = e^{2\chi}\,\frac{x(1+\alpha_1\alpha_2)+iy(\alpha_2-\alpha_1)-(1-i\alpha_1)(1-i\alpha_2)}{x(1+\alpha_1\alpha_2)+iy(\alpha_2-\alpha_1)+(1-i\alpha_1)(1-i\alpha_2)},\nonumber\\
+  \chi = \beta\,\frac{P_2(xy/R)}{R^3},\qquad R = \sqrt{x^2+y^2-1},
+  \label{eq:mn}
+\end{gather}
+where $\alpha_{1,2}$ are $\mp\alpha$ times exponentials of finite sums of $P_l(xy/R)/R^{l+1}$, $l\le2$, $k = M(1-\alpha^2)/(1+\alpha^2)$ and $\alpha = (-1+\sqrt{1-a^2/M^2})M/a$.
+For $\beta = 0$ it is Kerr, and for $a=0$ Schwarzschild with a Weyl quadrupole.
+In our variables $V=f$, $\psi = \mathrm{Im}\,\mathcal E$ and $h = e^{2\gamma}(\dd\rho_c^2+\dd z^2)+\rho_c^2\dd\phi^2$, which has the form of the Weyl quotient metric, so the source~\eqref{eq:cylsource} makes the Weyl--Papapetrou chart a solution of our gauge condition and no change of coordinates is needed.
+We do not use a closed form for $\gamma$: we integrate Ernst's first-order equations $\partial_{\rho_c}\gamma = \rho_c(|\mathcal E_{\rho_c}|^2-|\mathcal E_z|^2)/(4f^2)$, $\partial_z\gamma = \rho_c\,\mathrm{Re}(\mathcal E_{\rho_c}\bar{\mathcal E}_z)/(2f^2)$ along the radial ray from infinity, where both carry a factor $\rho_c$, so that $\gamma$ vanishes on the axis exactly.
+For $M=0.5$, $a=0.3$, $\beta=1$ (rod half-length $k=0.4$): Eq.~\eqref{eq:mn} satisfies the Ernst equation to $3\times10^{-14}$, the gradient of the integrated $\gamma$ satisfies the first-order equations to $10^{-16}$, the fields satisfy the residual system of the code to $5\times10^{-15}$ (and violate the harmonic condition by $0.16$), and the mass~\eqref{eq:smass} is $M$ to twelve digits on every sphere.
+The axis moments are $M$, $J = 0.15$ and $M_2 = -0.109$, Kerr's $-Ma^2 = -0.045$ plus $-\beta k^3 = -0.064$.
+Near the hole the solution is far from Kerr: its curvature differs from that of Kerr at the same Ernst potential by up to 70\%, and $|S-1|$ reaches 0.24, so it is algebraically general.
+$V\geq0.34$ on the inner sphere $\rho_{\rm in}=1$.
+\pending{the run (phase Q of the recipe, the settings of run A of Table~\ref{tab:kerr}): errors against the exact fields in the same chart, curvature and $|S-1|$}
+
+\subsection{A rotated Manko--Novikov configuration}\label{sec:rotmn}
+
+\pending{As for the Weyl rods (Sec.~\ref{sec:rotweyl}): the configuration rotated by $45^\circ$, $h\to RhR^T$, $V$ and $\psi$ evaluated at $R^Tx$ (both are scalars), the source~\eqref{eq:cylsource} about the rotated axis, and the general three-dimensional stationary network with the center-of-mass and rotation conditions; graded against the exact fields and by the curvature.}
+
+
+% =====================================================================================
+\section{Gauge freedom and its fixing}\label{sec:gaugefreedom}
+% =====================================================================================
+
+\subsection{Translations and the center of mass}\label{sec:com}
+
+The harmonic condition fixes the chart only up to harmonic diffeomorphisms $x \to x+\xi$, $\Delta_h\xi = 0$.
+One of them is left free by our boundary and asymptotic  data: $\xi = 0$ on the inner sphere and $\xi\to k_T$, ($k_T$ a constant vector) at infinity.
+It keeps the chart harmonic and the inner data unchanged, and translates the asymptotic chart by $k_T$.
+Its effect on the scalar, $\xi\cdot\nabla\lambda$, vanishes at $\rho_{\rm in}$ and decays like $\rho^{-2}$ asymptotically, so the outer conditions barely penalize it: in the run of Sec.~\ref{sec:quadrupole} without the condition, which drifted by $k_{T,z}=-1.8\times10^{-3}$, the dipole of $\mathcal P$ at $\rho=100$ is $-1.1\times10^{-7}$, i.e.\ $M_{\rm ADM}k_{T,z}/\rho^2$, against $4\times10^{-11}$ in the run with it.
+
+To avoid this freedom (which does not change the geometry but does change the pointwise values of our fields and so makes the error determination harder) we fix it by requiring the center of mass to vanish.
+Since $U$ and the coordinates $x^i$ are both $h$-harmonic, Green's identity makes
+\begin{equation}
+  D^i(S) = \oint_S\bigl(x^i\,\partial_\nu U - U\,\partial_\nu x^i\bigr)\,\dd A_h
+  \label{eq:comflux}
+\end{equation}
+the same on every closed surface $S$ enclosing the inner sphere, and $D = 4\pi M k_T$ for a mass $M$ displaced by $k_T$.
+This is the pseudo-Newtonian center of mass that Cederbaum introduced for static (``geometrostatic'') isolated systems~\cite{Cederbaum2012}, written in our variables.
+It is quasi-local, obeys an addition theorem for several separated sources, coincides with the ADM and constant-mean-curvature centers of mass in suitable asymptotic coordinates, and converges to the Newtonian center of mass in the Newtonian limit~\cite{Cederbaum2012,CederbaumNerz2015}.
+\footnote{The asymptotic notions it is compared with go back to Regge--Teitelboim and Beig--\'O~Murchadha~\cite{ReggeTeitelboim1974,BeigOMurchadha1987} and to the foliation-based definitions of Huisken--Yau, Metzger, Huang, Corvino--Wu and Eichmair--Metzger~\cite{HuiskenYau1996,Metzger2007,Huang2009,Huang2010,CorvinoWu2008,EichmairMetzger2012} (see Ref.~\cite{CorvinoPollack2011}); Cederbaum's analysis builds on the asymptotics of static fields of Beig, Beig--Simon and Kennefick--\'O~Murchadha~\cite{Beig1980,BeigSimon1980,KennefickOMurchadha1995}.} We impose $F_T \equiv D/4\pi = 0$ (so $F_T = M k_T$) on a set of spheres.
+This is a gauge choice, available for any data; Sec.~\ref{sec:quadrupole} shows that without it the translation mode is the largest error of the computed solution.
+
+\subsection{Rotations}\label{sec:rot}
+
+The translations are not the only harmonic diffeomorphisms left free: harmonic coordinates of an asymptotically flat manifold are unique only up to rigid motions at infinity~\cite{Bartnik1986}, and the rotations are free as well.
+For a constant vector $k_R$ the field $\xi^i = \epsilon_{ijk}k_R^j x^k\,(1-\rho_{\rm in}^3/\rho^3)$ (flat-space form; $\epsilon_{ijk}$ is the permutation symbol, so $\epsilon_{ijk}k_R^jx^k = (k_R\times x)^i$) is harmonic, vanishes on the inner sphere and tends to the rigid rotation $k_R\times x$ at infinity.
+It leaves $\lambda$ and the induced metric of the inner sphere unchanged, since $\xi$ and its tangential derivatives vanish there, and changes $h$ only by $\delta h_{ij}\simeq-3\,(n_i\epsilon_{jkl}+n_j\epsilon_{ikl})\,k_R^kn^l/\rho^3$, in the components $h_{rA}$, which are not data; asymptotically it decays like $\rho^{-3}$, so the outer conditions do not see it either.
+For data symmetric about an axis, an axisymmetric network excludes the mode; a general three-dimensional network does not.
+To fix it we use the antisymmetric counterpart of Eq.~\eqref{eq:comflux}.
+The coordinates are $h$-harmonic functions, $\Delta_h x^i = -\Gamma^i = 0$, so Green's identity applied to a pair of them, as it was applied to $x^i$ and $U$ in Eq.~\eqref{eq:comflux}, makes
+\begin{equation}
+  F_R^k(S) = \frac1{16\pi}\,\epsilon_{kij}\oint_S\bigl(x^i\,\partial_\nu x^j - x^j\,\partial_\nu x^i\bigr)\,\dd A_h
+  \label{eq:rotflux}
+\end{equation}
+the same on every closed surface enclosing the inner sphere.
+Here $\epsilon_{kij}$ is the constant permutation symbol: it does not refer to any metric, only labels the three antisymmetric pairs $(ij)$ of coordinate functions, and each component of $F_R$ is an identity between two scalars, like $D$; the geometry enters through $\partial_\nu$ and $\dd A_h$ alone.
+In terms of the coordinate normal $n$ and area element $\dd A$ of the sphere, $\partial_\nu x^j\,\dd A_h = \sqrt h\,h^{jl}n_l\,\dd A$, which is how we evaluate both fluxes; the $\sqrt h$ comes from that change of area element, not from a volume form.
+$F_R$ vanishes for the spherical solutions.
+To first order $F_T$ and $F_R$ are linear in the mode amplitudes $k_T$ and $k_R$, with coefficients that depend on the background geometry and have to be computed for it; Appendix~\ref{app:modes} gives both modes and the two relations on a flat background, where $F_T = M k_T$ and $F_R = \rho_{\rm in}^3 k_R$.
+We impose $F_R=0$ on the same spheres as $F_T$, with the same weight.
+Like $F_T$, it is a gauge choice available for any data; we have not found it used for this purpose in the literature.
+With a gauge source, $\Gamma^i=S^i$ (Sec.~\ref{sec:weylsol}), the coordinates are no longer harmonic and the fluxes change between two spheres by the integral over the shell between them, $-\frac1{8\pi}\int\epsilon_{kij}x^iS^j\sqrt h\,\dd^3x$ for $F_R$ and $\frac1{4\pi}\int U\,S^i\sqrt h\,\dd^3x$ for $F_T$; in the Weyl tests we impose on each sphere the fluxes of the exact solution (those of $F_R$ vanish, by axial symmetry of the source).
+
+\subsection{The stationary case}\label{sec:comstat}
+
+The flux~\eqref{eq:comflux} rests on $U$ being $h$-harmonic, which fails once there is twist: with $U = \tfrac12\ln V$, Eq.~\eqref{eq:sV} gives $\Delta_hU = -|\nabla\psi|^2/(2V^2)$, and $D^i(S)$ changes between two spheres by the volume integral of $x^i|\nabla\psi|^2/(2V^2)$ over the shell between them, a term of order $J^2/\rho^6$.
+In the Kerr runs of Table~\ref{tab:kerr} we impose, as in the Weyl tests, the fluxes of the exact solution on each sphere; for unknown data a conserved flux is needed.
+
+It exists in a different gauge.
+The divergence-free current of Eq.~\eqref{eq:smass} is not a gradient, but it is one up to a factor,
+\begin{equation}
+  \frac{\nabla V}{V}+\frac{\psi\,\nabla\psi}{V^2} = a\,\nabla G,\qquad a = \frac{|\mathcal E|^2}{V^2} = 1+\frac{\psi^2}{V^2},\qquad G = \ln|\mathcal E| ,
+\end{equation}
+so $\nabla_b(a\nabla^bG) = 0$.
+If the coordinates are taken in the kernel of the same operator, $\nabla_b(a\nabla^bx^i) = 0$, i.e.\ if they satisfy the gauge condition~\eqref{eq:gauge} with the source
+\begin{equation}
+  S^i = h^{ij}\partial_j\ln a ,
+  \label{eq:weighted}
+\end{equation}
+Green's identity makes the weighted dipole
+\begin{equation}
+  \tilde D^i(S) = \frac12\oint_S a\,\bigl(x^i\,\partial_\nu G - G\,\partial_\nu x^i\bigr)\,\dd A_h = 4\pi M\,x_c^i
+  \label{eq:comstat}
+\end{equation}
+the same on every closed surface enclosing the inner sphere, with no volume term; asymptotically $G = -2M/\rho-2M\,x_c\cdot n/\rho^2+\dots$, so $x_c$ is the center of mass, and a translation by $k_T$ changes $\tilde D$ by $4\pi Mk_T$.
+For $\psi=0$, $a = 1$ and $G = 2U$, and Eq.~\eqref{eq:comstat} is Cederbaum's flux~\eqref{eq:comflux}; the gauge~\eqref{eq:weighted} is then the harmonic one.
+In three dimensions $\Delta_{\hat h}f = a^{-3}\nabla_b(a\nabla^bf)$ for $\hat h = a^2h$, so the weighted gauge is the harmonic gauge of the conformally rescaled metric $\hat h$, and Eq.~\eqref{eq:comstat} is the static flux written with $\hat h$ and $U\to\tfrac12G$.
+Since $a-1\simeq 4J^2\cos^2\theta/\rho^4$ far away, $\hat h$ and $h$ differ only at the order at which $h$ first feels the rotation, and the asymptotic conditions of Sec.~\ref{sec:bcs} are unchanged.
+The rotation flux~\eqref{eq:rotflux} carries the same weight $a$.
+\todo{literature check for this weighted gauge and flux}
+
+The weighted gauge changes the chart of Kerr away from Eq.~\eqref{eq:kerrchart}; the new chart has no closed form (its leading correction is a displacement $-J^2\nabla(\sin^2\theta/\rho^2)$, up to $0.06M$ at $r=3M$ for $a=0.6M$), which is why the chart-independent grading of Sec.~\ref{sec:kerr} is needed.
+Run C of Table~\ref{tab:kerr} is run B in this gauge.
+It is about ten times less accurate in every chart-independent measure, and its loss levels off 70 times higher; whether this is a property of the gauge or of the training we have not determined.
+
+The harmonic gauge of $h$ is kept in the rest of the paper; for the static problems the two gauges coincide.
+In the stationary case the rotation flux keeps its role: $F_R = 0$ selects the chart~\eqref{eq:kerrchart}, the one not twisted about the axis, and an axisymmetric network excludes the rotation modes, as in the static case.
+
+
 % =====================================================================================
 \section{Quadrupolar data}\label{sec:quadrupole}
 % =====================================================================================
@@ -621,13 +802,14 @@ In the mass-centered harmonic chart $c_l\rho^{l+1}$ tends to $0.58387$, $0.1747$
 \section{Conclusions}\label{sec:conclusions}
 % =====================================================================================
 
-A PINN solves the exterior boundary-value problem of the static vacuum Einstein equations with prescribed inner data and asymptotic flatness, and reproduces exact solutions with and without symmetry.
+A PINN solves the exterior boundary-value problem of the stationary vacuum Einstein equations with prescribed inner data and asymptotic flatness, and reproduces exact solutions with and without symmetry, static and rotating.
 Two ingredients are essential: a network whose connection is derived from its metric, and a complete gauge fixing.
 Harmonic coordinates and the inner data leave the asymptotic chart free to translate and to rotate; these modes are invisible to every residual except at a very low level, and they are the largest error until the pseudo-Newtonian center of mass and its antisymmetric counterpart, the rotation flux, are fixed.
 With that, the boundary conditions are minimal: $\lambda$ and the induced metric on the inner sphere, pointwise Robin conditions on the outer one, nothing on $h_{rr}$ or $h_{rA}$; conditions added beyond these only make the solution worse.
 We expect the same issue, and the same remedy, in any elliptic formulation of the stationary problem whose inner data do not fix the asymptotic frame.
 The Geroch--Hansen moments of the computed solutions can be read off the symmetry axis without constructing Weyl coordinates, and they are insensitive to that translation.
-The extension to the stationary equations is the natural next step.
+In the stationary case the same formulation, with the twist potential as one more field, reproduces Kerr to a few $10^{-9}$; what limits it there is again a set of modes the loss barely sees, now the exact symmetries of the stationary equations, held in place only by the outer conditions.
+Since the exact rotating solutions are known in charts a run need not reproduce, we grade them by quantities that do not depend on the chart: the metric in the coordinates defined by the solution's own Ernst potential, the conserved mass, and the four-dimensional curvature rebuilt from $(h,V,\psi)$.
 
 \appendix
 \section{The gauge modes on a flat background}\label{app:modes}
@@ -674,6 +856,7 @@ The hard end: the networks \texttt{ms\_s2\_025\_*} and \texttt{ms\_s2\_030\_*} c
 The Weyl figure (Fig.~\ref{fig:weyl}): \texttt{python -m stationary.plane runs/wr\_prod\_w2 --surface}.
 \item The geometry figures (Figs.~\ref{fig:geometry} and~\ref{fig:hawking}): \texttt{scripts/geometry\_quadrupole.py} on the run \texttt{ms\_s2\_025\_w5} with the spectral reference \texttt{specref\_nonlinear\_damp.npz} (about 5 minutes for the slice and one hour for the Hawking profile on a laptop CPU).
 \item The spectral reference of Sec.~\ref{sec:quadrupole}: \texttt{stationary/specref.py} with the settings of \texttt{SPEC} in \texttt{Paper/hub\_mass.sh} (loss $1.6\times10^{-13}$, 6 minutes on one A30); the larger one, phase C of \texttt{Paper/hub\_recipe.sh}.
+\item Stationary tests (Sec.~\ref{sec:stattests}): phases N (Kerr runs \texttt{kerr\_a06}, \texttt{kerr\_a06\_r100}, \texttt{kerr\_a06\_wgt}), O (the Sobolev fits, \texttt{scripts/fit\_kerr.py}), P (\texttt{kerr\_a06\_r100\_src}) and Q (Manko--Novikov, \texttt{mn\_b1}) of \texttt{Paper/hub\_recipe.sh}; the exact solutions \texttt{stationary/kerr.py} and \texttt{stationary/manko\_novikov.py}, checked by \texttt{tests/test\_kerr.py}, \texttt{tests/test\_manko\_novikov.py} and \texttt{scripts/check\_manko\_novikov.py}; grading \texttt{scripts/grade\_kerr.py}, \texttt{scripts/kerr\_error\_multipoles.py} and \texttt{scripts/geometry\_stationary\_runs.py}.
 \item Grading and moments: \texttt{scripts/grade\_rotated.py}, \texttt{scripts/fresh\_sample\_loss.py}, \texttt{scripts/gh\_moments\_runs.py}, \texttt{scripts/tail\_decay.py}.
 \end{itemize}
 
