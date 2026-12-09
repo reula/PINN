@@ -400,13 +400,20 @@ def residual_weighted_batch(key, cfg: Config, density=None):
     pool = sample_shell(kp, max(int(getattr(cfg, "rar_pool", 4)), 1) * n_res, cfg)
     # in pieces of at most n_coll points, the size the training step is known to hold: the whole
     # pool at once (2 n_coll at rar_frac 0.5) ran out of device memory on the 3-D second stage
-    d = jnp.concatenate([density(pool[i:i + n]) for i in range(0, pool.shape[0], n)])
+    # (with --shard-coll: of n_coll / devices points, what ONE device holds in training -- the pool
+    # is evaluated on the first device)
+    sharded = bool(getattr(cfg, "shard_coll", False)) and jax.device_count() > 1
+    step = max(n // jax.device_count(), 1) if sharded else n
+    d = jnp.concatenate([density(pool[i:i + step]) for i in range(0, pool.shape[0], step)])
     d = jnp.where(jnp.isfinite(d), d, 0.0)
     mean_d = jnp.mean(d)
     p = jnp.where(mean_d > 0.0, d / jnp.where(mean_d > 0.0, mean_d, 1.0), 0.0) + 1.0
     idx = jax.random.choice(ks, pool.shape[0], (n_res,), replace=False, p=p / jnp.sum(p))
     chosen = pool[idx]
-    coll = jnp.concatenate([jnp.asarray(batch["coll"])[: n - n_res], chosen])
+    base = batch["coll"]
+    if sharded:                    # gathered to the host: the base draw sits split over the devices
+        base = jnp.asarray(np.asarray(base))
+    coll = jnp.concatenate([jnp.asarray(base)[: n - n_res], chosen])
     batch["coll"] = shard_points(coll) if getattr(cfg, "shard_coll", False) else coll
     info = {"n_selected": n_res,
             "gain": float(jnp.mean(d[idx]) / mean_d) if float(mean_d) > 0.0 else float("nan"),

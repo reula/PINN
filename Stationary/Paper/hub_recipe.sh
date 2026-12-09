@@ -552,15 +552,20 @@ fi
 # Everything as in kerr_a06_r100_st2_rar, the second stage that reached 2.5e-11 on Kerr (phase V):
 # no Adam, zero last layer, first-layer scale 3, twice the first stage's points, residual-selected
 # sampling redrawn every 100 (ST_RS), the same-sample block rule (--qn-like-for-like).  What differs
-# is what the 3-D network needs: the correction's width ST3_WIDTH = 40, the first stage's own (8728
-# parameters).  The Kerr stage had twice its first stage's width; here 80 is out of reach (an
-# inverse Hessian of 9 GB) and 60 at 65536 points did not fit a 24 GB card next to the first stage
-# (probe 1194693, 2026-12-09), while 40 fits and its first blocks fall as the Kerr stage's did
-# (probe 1194694).  eps = 3e-7: 0.022 sqrt(first-stage loss) is 3.9e-7 and 3.5e-7 (phase h's rule).
+# is what the 3-D network needs: the correction's width ST3_WIDTH = 60 (19088 parameters, inverse
+# Hessian 2.7 GB, --qn-max-H-gb 4) with the points split over TWO cards (--shard-coll; submit with
+# --gres=gpu:2; author, 2026-12-09).  The Kerr stage had twice its first stage's width; here 80 is
+# out of reach (an inverse Hessian of 9 GB, with its temporaries more than a card), and 60 at 65536
+# points did not fit ONE 24 GB card next to the first stage (probe 1194693).  ST3_WIDTH=40 without
+# --shard-coll fits one card (probe 1194694).  eps = 3e-7: 0.022 sqrt(first-stage loss) is 3.9e-7
+# and 3.5e-7 (phase h's rule).
 #   PROBE=<n> bash ... --run f   the first n iterations only, into <tag>_w<width>_probe (timing and
 #                                the first blocks, on the short partition, before the full run).
-ST3_WIDTH=${ST3_WIDTH:-40}
+ST3_WIDTH=${ST3_WIDTH:-60}
 ST3_NET=(--width $ST3_WIDTH --qn-max-H-gb 4 --n-coll 65536 --n-bnd 4096 --n-bnd-outer 4096)
+[ "$ST3_WIDTH" -gt 40 ] && ST3_NET+=(--shard-coll)
+# width 60: the plain CUDA allocator, as phases I, J, L (fragmentation of the default pool)
+[[ $PHASES == *[fgi]* ]] && export XLA_PYTHON_CLIENT_MEM_FRACTION=0.95 XLA_PYTHON_CLIENT_ALLOCATOR=platform
 [ "${SMOKE:-0}" = "1" ] && ST3_NET=(--width 8 --n-coll 512 --n-bnd 128 --n-bnd-outer 128)
 stage2_tilted() {  # stage2_tilted <first stage> <tag> <extra flags...>
     local base=$1 tag=$2; shift 2
@@ -593,20 +598,23 @@ fi
 #   0.4 to 0.5 of the rms error of h in the runs where that is known.
 #   ST2_BASE="<first stages>" bash ... --run h   chooses them (default: all thirteen); the stage of
 #   <name>_one or <name>_w2 is <name>_st2_rar.
-# Not here: the hard end (hs_025_n65k_w3, hs_030_n65k_w3: width 40 at 65536, so a stage of width 80)
-# and the static 3-D runs.
+# Not here: the hard end (phase i) and the static 3-D runs.
 ST2_ALL="wr_prod_w2 wr_unequal_w2 wr_close4_w2 wr_close35_w2 ab_none_w2 ms_s2h_w2 ms_s2d_w2
          kerr_a06_one kerr_a06_r100_src_one kerr_a06_wgt_one mn_b1_one mn_b1_r100_one mn_b1_r100_src_one"
-stage2_of() {  # stage2_of <first stage>: its second stage, then the gradings of its family
-    local base=$1 tag eps
-    tag=${base%_one}; tag=${tag%_w2}_st2_rar
+stage2_of() {  # stage2_of <first stage> [<flags>...]: its second stage, then the gradings of its family
+    local base=$1 tag eps; shift
+    tag=${base%_one}; tag=${tag%_w2}; tag=${tag%_w3}_st2_rar
+    local probe=()
+    if [ -n "${PROBE:-}" ]; then tag=${tag}_probe; probe=(--lbfgs-steps "$PROBE"); fi
     [ -f "$R/$base/report.json" ] || { echo "!!! $tag: no first stage $R/$base"; return; }
     eps=$("$PY" -c "import json, sys; print('%.0e' % (0.022 * json.load(open(sys.argv[1]))['final_loss'] ** 0.5))" "$R/$base/report.json")
     echo "--- $tag: second stage on $base, eps $eps"
     train $tag --config-from $R/$base --stage-base $R/$base --stage-eps $eps --stage-first-scale 3 \
-        "${ST_NET[@]}" "${STG[@]}" "${ST_RS[@]}" --qn-like-for-like
+        "${ST_NET[@]}" "${STG[@]}" "${ST_RS[@]}" --qn-like-for-like "$@" ${probe[@]+"${probe[@]}"}
     [ -f "$R/$tag/fresh_samples.json" ] || "$PY" -u scripts/fresh_sample_loss.py "$R/$tag" --n $NFRESH
     case $base in
+        hs_025*) grade $R/$tag $REF_025 damp; moments $R/$tag $REF_025 damp ;;
+        hs_030*) grade $R/$tag $REF_030 big_l20; moments $R/$tag $REF_030 big_l20 ;;
         mn_*)   "$PY" -u scripts/grade_exact.py $R/$tag || echo "!!! grade_exact $tag failed" ;;
         kerr_*) "$PY" -u scripts/grade_kerr.py $R/$tag || echo "!!! grade_kerr $tag failed"
                 "$PY" -u scripts/kerr_error_multipoles.py $R/$tag || echo "!!! multipoles $tag failed" ;;
@@ -619,6 +627,19 @@ stage2_of() {  # stage2_of <first stage>: its second stage, then the gradings of
 if [[ $PHASES == *h* ]]; then
     for b in ${ST2_BASE:-$ST2_ALL}; do stage2_of $b; done
     note h "second stages done: ${ST2_BASE:-all thirteen axisymmetric runs}"
+fi
+# ----------------------------------------------------------------- i: second stages on the hard end, two cards
+# hs_025_n65k_w3 and hs_030_n65k_w3 (S2 = -1/4, -0.30) are width 40 at 65536 + 4096 + 4096 points.
+# Phase h's rule (twice the width, twice the points) gives width 80 at 131072: the points fit split
+# over two cards (--shard-coll, --gres=gpu:2; author, 2026-12-09), the width does not -- 33125
+# parameters are an inverse Hessian of 8.8 GB, which with the update's temporaries is more than a
+# card.  So width 60 (18845 parameters, 2.8 GB), the widest that has run here (phases I, J, L).
+# Everything else as phase h.  ST2_BASE chooses one of the two; PROBE=<n> as in phases f, g.
+HS_NET=(--width 60 --qn-max-H-gb 4 --n-coll 131072 --n-bnd 8192 --n-bnd-outer 8192 --shard-coll)
+[ "${SMOKE:-0}" = "1" ] && HS_NET=(--width 8 --n-coll 512 --n-bnd 128 --n-bnd-outer 128 --shard-coll)
+if [[ $PHASES == *i* ]]; then
+    for b in ${ST2_BASE:-hs_025_n65k_w3 hs_030_n65k_w3}; do stage2_of $b "${HS_NET[@]}"; done
+    note i "second stages on the hard end done: ${ST2_BASE:-hs_025_n65k_w3 hs_030_n65k_w3}"
 fi
 echo "=== hub_recipe $PHASES finished $(date -u '+%F %T UTC')"
 note done "phases $PHASES finished"

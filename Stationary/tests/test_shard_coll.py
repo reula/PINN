@@ -37,6 +37,19 @@ SCRIPT = textwrap.dedent('''
                              "--lbfgs-steps", "20", "--qn-block", "10", "--resample-every", "10",
                              "--plateau-min-iters", "-1"])
     T.train(cfg, verbose=False)
+    # residual-selected sampling with sharded points: the same selection as on one device, and the
+    # batch comes back split over both; then a phase that redraws that way
+    from stationary.train import residual_weighted_batch
+    dens = lambda pts: jnp.sum(pts ** 2, axis=1)
+    r0, r1 = [parse_args(base + ["--rar-frac", "0.5"] + x) for x in ([], ["--shard-coll"])]
+    (q0, i0), (q1, i1) = residual_weighted_batch(key, r0, dens), residual_weighted_batch(key, r1, dens)
+    assert len(q1["coll"].sharding.device_set) == 2 and i0["n_selected"] == i1["n_selected"] == 32
+    assert float(jnp.max(jnp.abs(jnp.asarray(q0["coll"]) - jnp.asarray(q1["coll"])))) == 0.0
+    cfg = parse_args(base + ["--shard-coll", "--steps", "0", "--qn-method", "ssbroyden",
+                             "--lbfgs-steps", "20", "--qn-block", "5", "--resample-every", "5",
+                             "--rar-frac", "0.5", "--qn-like-for-like", "--plateau-min-iters", "-1",
+                             "--outdir", "OUT_rar"])
+    T.train(cfg, verbose=False)
     print("OK", float(v0), d)
 ''')
 
