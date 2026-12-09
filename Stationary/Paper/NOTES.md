@@ -1028,9 +1028,17 @@ psi, and omega is never needed.
    sample and stopped as stalled.  Graded where it stood, it is the first stage (rms dh 2.2e-8).
    The cause of the non-finite value is not known; the retry now draws another sample and dumps the
    failing point.  Rerun: job 1194384, corrected rule.
-8. **`kerr_a06_r100_st2_rnd`** (random last layer; job 1194370, old rule, running): 1.6e-13, 4.1e-14,
-   7.1e-15 at 1000, 2000, 3000 iterations against 1.7e-13, 5.8e-14, 1.1e-14 for the zero start: the
-   random start is not worse so far.  Result: pending.
+8. **`kerr_a06_r100_st2_rnd`** (random last layer, standard deviation 1e-2; job 1194370, old rule):
+   starts at 1.19e-11, 50 times above the first stage, and is level with the zero start by
+   iteration 1000 (1.6e-13, 4.1e-14, 7.1e-15, 7.3e-16 at 1000, 2000, 3000, 6000 against 1.7e-13,
+   5.8e-14, 1.1e-14, 5.0e-16).  It too lost its inverse Hessian first at block 24 and stayed there;
+   plateau stop at 10000 (3844 s), loss 7.8e-16 (best fixed-sample 6.9e-16), fresh/training 1.30.
+   rms dh 5.6e-9 (max 2.0e-7), dV 5.5e-11, dpsi 1.05e-10; dh by region 1.1e-8 / 1.1e-10 / 5.7e-12 /
+   3.6e-12; surface mass +7.0e-10 at rho = 1, +6 to 7e-11 outside; mode fit mass +5.1e-11, spin
+   +6.6e-10, z-shift -3.1e-10, NUT +3.9e-10.
+   **Zero or random start:** the same within what one run of each can show (loss 6.1e-16 against
+   7.8e-16, rms dh 4.4e-9 against 5.6e-9, both ended by the same event at the same block).  The zero
+   start has no measured advantage here; it costs nothing either.
 
 ## The inverse Hessian was dropped at the redraws (2026-12-09; `scripts/count_h_resets.py`)
 
