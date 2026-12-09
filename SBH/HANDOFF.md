@@ -375,3 +375,10 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    Mendieta `short`. Grade against window 0 of `1d_T8_tplzz60_con_rinB_cluster_hw` (held per 250 iterations,
    errors at t = 0.25, seconds, peak memory, the qn counters). If it gains: the full 32-window run, then the flag
    in `sing_pinn.py`.
+   RESULT (README "Result of the probe", plots/2026-12-09/): held loss 19x lower at iteration 4000 (5.9e-11
+   against 1.14e-9), Khat / B / g / mass inside r = 3 better by 15 - 160x at t = 0.25, alpha and chi there
+   unchanged (yardstick level), far mass unchanged; reproduced by two cut repeats. NEXT, the user's decision: the
+   full 32-window run `--keep_H` on top of try 68's flags; then the flag in `sing_pinn.py`. HUB LESSONS (README, same
+   place): the hub culls a server ~22 min after the last terminal command: run the keepalive with INTERVAL=300; the
+   bfc_allocator "ran out of memory" line is a warning; never move a run directory while its process may be alive;
+   `XLA_PYTHON_CLIENT_ALLOCATOR=platform` avoids the warning at +12% time.

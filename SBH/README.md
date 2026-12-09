@@ -3194,14 +3194,58 @@ window 0 of `1d_T8_tplzz60_con_rinB_cluster_hw` (try 68: cluster settings 20000 
 6 x 60, seed 7, 4000 iterations) + `--keep_H`; the control's window 0 ends at held 1.14e-9 after 1418 s, peak
 memory 9.4 GB.
 
-First attempt (hub, 2026-12-09 15:51 UTC, one A30 with an 18.4 GB limit, pool 14.7 GB; history in
-eval_data/1d_T025_rinB_cluster_hw_keepH_try1): the first 250 iterations did NOT reproduce the control (held 2.45e-5
-against 3.59e-5): the flag cannot act there, so that factor 1.5 is the machine (hub against a Mendieta node). From
-the first carried matrix on the held loss falls faster: 2.87e-8 at iteration 1000 (control 2.06e-7), 9.2e-10 at 1750
-(9.2e-9), 1.04e-10 at 2500 (2.7e-9), 6.9e-11 at 3000 (1.8e-9), flattening from 2750 (1.1x per 250 iterations); 250
-updates, none skipped, no matrix dropped in any segment. It then DIED OF GPU MEMORY at the start of the segment
-after iteration 3000 (three 2.9 GB blocks alive in a fragmented pool) and the hub server went down: the first
-version of the helper kept the segment's starting matrix alive for the whole segment and one more copy at the
-hand-over. Fixed (`_OptsOnce`: the matrix is handed to the optimiser once and no other reference is kept; same
-numbers on the mini check); relaunched under the same name, the first attempt's directory kept as `..._try1`. No
-errors at t = 0.25 from the first attempt (the window never finished).
+**Result of the probe (try 71, 2026-12-09; hub, one A30; plots/2026-12-09/loss_keepH_probe.png and
+err_r_keepH_probe.png, the second by the new `tools/plot_1d_err_r.py`).** `1d_T025_rinB_cluster_hw_keepH` against
+window 0 of `1d_T8_tplzz60_con_rinB_cluster_hw` (try 68); both: `--hard_ic --zero_z --w_constraint 0 --res_rin 0.1
+--keep_best --r_c 1 --w_power 2 --hidden 60 --con_r0 1 --con_q 2 --template_file
+reference_1d/sing_bl_m0.5_dense_r3_t8.npz --r_in 0.225 --r_in_shift --inner_hw 0.15`, cluster settings (20000 / 5000 /
+8000 points), 10 chunks, seed 7, 4000 iterations, draws every 250; the probe adds `--keep_H` only.
+
+| iteration | 250 | 500 | 1000 | 1500 | 2000 | 2500 | 3000 | 3500 | 4000 |
+|---|---|---|---|---|---|---|---|---|---|
+| held loss, control | 3.6e-5 | 9.6e-7 | 2.1e-7 | 3.0e-8 | 5.0e-9 | 2.7e-9 | 1.8e-9 | 1.4e-9 | 1.14e-9 |
+| held loss, `--keep_H` | 3.6e-5 | 6.3e-7 | 2.0e-8 | 2.0e-9 | 3.5e-10 | 1.2e-10 | 7.4e-11 | 6.4e-11 | 5.9e-11 |
+
+- Held loss at the end 19x lower (5.9e-11 against 1.14e-9); the control's final value is passed at iteration 1750.
+  From 2750 the fall is 1.03 - 1.1x per 250 iterations: a plateau near 6e-11, half of it the end-slice term (3.1e-11),
+  Einstein 2.2e-11, boundary 5.6e-12. In every segment 250 updates, none skipped, no carried matrix dropped.
+- Reproduced: two more runs with identical flags, cut at iteration 3000 (below), give 6.9e-11 and 7.8e-11 there
+  (this one 7.4e-11). The first 250 iterations (no carried matrix yet) scatter between runs, 2.4e-5 to 3.7e-5 in
+  five starts: runs at the cluster sizes with 10 chunks are not reproducible digit for digit, on the same machine.
+- Errors at t = 0.25 against the 1D reference, rms per band of r, control -> `--keep_H`:
+
+| r | alpha | chi | Khat | B | g | max abs(m/M - 1) |
+|---|---|---|---|---|---|---|
+| 0.225 - 0.5 | 6.5e-6 -> 6.1e-6 | 1.3e-6 -> 1.3e-6 | 5.6e-6 -> 1.6e-7 | 4.3e-6 -> 3.1e-7 | 2.3e-5 -> 6.4e-6 | 4.1e-6 -> 2.5e-8 |
+| 0.5 - 1 | 1.5e-6 -> 1.4e-6 | 8.2e-7 -> 9.4e-7 | 3.9e-6 -> 1.8e-7 | 4.9e-6 -> 1.2e-7 | 4.5e-5 -> 1.8e-6 | 1.4e-6 -> 8.4e-8 |
+| 1 - 3 | 7.2e-7 -> 2.6e-7 | 1.2e-6 -> 3.4e-7 | 3.1e-6 -> 1.1e-7 | 4.1e-6 -> 1.1e-7 | 2.2e-5 -> 3.4e-7 | 7.2e-6 -> 1.5e-6 |
+| 3 - 10 | 5.0e-7 -> 3.5e-7 | 2.2e-6 -> 2.7e-7 | 2.0e-6 -> 1.3e-6 | 2.1e-6 -> 1.8e-7 | 1.0e-6 -> 1.4e-7 | 5.2e-5 -> 5.4e-5 |
+| 10 - 20 | 5.8e-7 -> 7.3e-7 | 2.0e-6 -> 1.3e-6 | 4.3e-6 -> 2.4e-6 | 7.9e-7 -> 2.6e-7 | 1.8e-7 -> 1.4e-7 | 5.9e-4 -> 6.1e-4 |
+
+  Khat, B, g and the mass inside r = 3 improve by 15 - 160x, alpha and chi in r = 1 - 10 by 1.4 - 8x. NOT improved:
+  alpha and chi in r = 0.225 - 1 (in the plot they continue the curve of the exact core, r < 0.225, where there is
+  no network: the difference between the template table and the reference, so the yardstick's own accuracy there;
+  not established beyond that) and the mass at r > 3 (5e-5, 6e-4 at the outer edge: the early boundary-condition
+  error of README "Results (2026-11-14)", untouched by the optimiser).
+- Cost: nothing in iterations or memory. 99 s per 250 iterations on the hub with the settings below (88 s without).
+
+So the runs so far were limited by the optimiser losing its curvature at every draw, at least in window 0. Next:
+the full 32-window run with `--keep_H` (the windows' hand-off and the late held-loss rise are untested), and the
+flag in `sing_pinn.py`.
+
+**How the probe was run, and what went wrong on the way (hub lessons, 2026-12-09).** Six launches for one result:
+1. The hub now stops a server about 22 minutes after the last terminal command (it was about one hour in
+   November; Stationary/HUB.md 19), and a detached GPU job is not activity. Attempts 1 and 5 were cut that way just
+   after iteration 3000 (eval_data/..._keepH_try1, _try5). A hub run launched from the mini needs
+   `INTERVAL=300 bash ../Stationary/hub_keepalive.sh Julia/PINN/SBH/logs/BATCH.log 'sing1d batch done'` running on
+   the mini (give every batch its own log name: an old "done" line stops the keepalive at once).
+2. `bfc_allocator.cc:598 ... ran out of memory trying to allocate 2.71GiB` with an allocation map, printed at every
+   hand-over of the matrix under the pooled allocator (the hub's A30 is limited to 18.4 GB, pool 14.7 GB), is a
+   WARNING: the run goes on (it then holds 16.4 GB). Attempts 2 and 3 were healthy; they were lost by moving the
+   run directory under a live process and by killing it. Never move or rename runs/NAME while its process may be
+   alive: check `ps` on the hub first (the process is invisible from serafin).
+3. The final run used `XLA_PYTHON_CLIENT_ALLOCATOR=platform` (no pool, no warning; jobs/hub/cmd_keepH_probe.txt).
+   Per 250 iterations: 86 - 88 s pooled with the matrix kept on the GPU, 90 s pooled with the matrix parked in host
+   memory between segments (the current code), 99 s with the platform allocator.
+4. The matrix is parked in host memory between segments (`qn_segment`), which was meant to cure item 2 and does
+   not; it costs about 4 s per segment and is harmless. Whether to keep it on the device instead is open.
