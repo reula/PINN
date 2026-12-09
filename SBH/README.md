@@ -3385,3 +3385,34 @@ weights; its mean over these points reproduces the held values (matrix kept: ein
 5. Consequences to test (none done): the table's residual at t ~ 0 (`--eval_tr_ref` evaluates the 1D solution
    itself); the outer zone's chi equation against the outer boundary condition; a held loss that leaves out the
    shell and the outer zone would show how far the network itself is from its limit.
+
+**The residual next to the core comes from the template table's interpolation in time (2026-12-09, the user;
+plots/2026-12-09/table_residual_w0.png, new `tools/plot_table_residual.py`).** The template table
+`reference_1d/sing_bl_m0.5_dense_r3_t8.npz` holds the 1D solution every dt = 0.02 and dr = 0.005, and
+`sing_template.make_radial` interpolates it with a bicubic spline (cubic in t, cubic in r). Three evaluations of
+the loss summand q in window 0 (t = 0 - 0.25), on the mini:
+1. the table as the runs use it, with and without `--zero_z` (g and Theta from the table instead of from a, b):
+   the same to two digits inside the core (q = 2e-7 at t = 0, r = 0.12 - 0.16). `--zero_z` is not the cause.
+2. the same NODES interpolated by Lagrange polynomials of degree 5 in t and in r
+   (`--eval_tr_ref reference_1d/sing_bl_m0.5_dense_r3_t8.npz --eval_tr_window 0`): 50 - 300x lower in
+   r = 0.1 - 0.2 at t = 0 (1e-9 - 3e-9 against 1e-7 - 2e-7).
+3. the same with degree 3 in t and 5 in r (`--eval_tr_tdeg 3`): back at the spline's level (2e-7 - 3e-7). So the
+   order in TIME is what matters, not the order in r, and not the nodes: the 1D solution is good.
+
+Mean of q over the window and over r, per band (the last column is the trained network with the matrix kept,
+`1d_T8_tplzz60_con_rinB_cluster_hw_keepH`, whose table is the cubic one):
+
+| r | table nodes, degree 3 in t | table nodes, degree 5 in t | trained network, cubic table |
+|---|---|---|---|
+| 0.225 - 0.3 | 2.2e-9 | 1.1e-11 | 4.4e-10 |
+| 0.3 - 0.5 | 2.6e-10 | 1.5e-13 | 2.5e-11 |
+| 0.5 - 1 | 3.1e-12 | 5.2e-16 | 1.4e-12 |
+| 0.225 - 0.3, t < 0.025 only | 9.0e-9 | 1.0e-12 | 3.0e-9 |
+
+The trained network sits 5 - 10x below the cubic table's own residual next to the core (it corrects what its factor
+rho allows: rho = 0.006 at r = 0.3, 0.07 at r = 0.5) and 40 - 170x above what the nodes allow with degree 5 in
+time. The shell r = 0.225 - 0.5 gave 1.8e-11 of the 2.6e-11 interior loss and 1.8e-11 of the 2.3e-11 end term: with
+the table's time interpolation at degree 5 that part would be of order 1e-12, and the outer zone r = 10 - 24
+(8e-12 interior) would be the next limit. Two ways to do it, NOT done: (a) degree-5 interpolation in time in
+`make_radial` (same table); (b) a table with a finer time step from `reference_1d/sph_reference.py` (the error of
+the cubic's time derivative goes as dt^3: dt = 0.005 would lower q about 4000x, with a table 4x larger).

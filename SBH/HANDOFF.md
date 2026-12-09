@@ -422,3 +422,10 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    it; (b) the outer zone r = 20 - 24, chi equation, the same with and without `--keep_H`. Residual-weighted points
    went to those edges, hence no gain. OPEN: why the table has that residual at t ~ 0; the outer zone against the
    boundary condition. Nothing launched for these.
+40. 2026-12-09 (the user: "run it"): THE SHELL RESIDUAL OF ITEM 39 IS THE TEMPLATE TABLE'S CUBIC INTERPOLATION IN
+   TIME (dt = 0.02). The same nodes with degree 5 in t give 40 - 170x less in r = 0.225 - 0.5 (window mean) and
+   3000x less at t < 0.025; degree 3 in t reproduces the spline's level; `--zero_z` changes nothing; the 1D
+   solution's nodes are good (README "The residual next to the core...", plots/2026-12-09/table_residual_w0.png,
+   `tools/plot_table_residual.py`, eval_data/table_residual/). FIX NOT DONE, the user's choice: (a) degree 5 in
+   time in `sing_template.make_radial`, or (b) a table at a finer dt from `reference_1d/sph_reference.py`. After
+   it the outer zone r = 10 - 24 (chi equation) is the next limit of window 0.
