@@ -2096,6 +2096,12 @@ def parse_args(argv=None):
                         "frozen solution (model.StagedCorrection; the static 3-D network: the older "
                         "model.StagedNet), with the same loss; --width/--depth/"
                         "--fourier set the correction network.  Give the base run's problem flags.")
+    p.add_argument("--config-from", default=None, dest="config_from",
+                   help="start from the config.json of this finished run instead of the defaults, "
+                        "then apply the flags given here.  For a second stage: the problem (data, "
+                        "shell, conditions, weights) is then the first stage's own, and only the "
+                        "flags of the stage are written out.  Needs --outdir; the run's own "
+                        "second-stage fields are not inherited.")
     p.add_argument("--stage-first-scale", type=float, default=None, dest="stage_first_scale",
                    help="second stage (StagedCorrection): the correction network's first-layer "
                         "weights are multiplied by this (default 1; 3 starts it at shorter "
@@ -2410,8 +2416,22 @@ def parse_args(argv=None):
                    help="rotate the configuration by this angle in the z-x plane (about +y). "
                         "The inner data and the gauge source rotate with it, and the solution "
                         "loses every symmetry, so this needs the 3-D ansatz (--weyl picks it)")
+    # --no-pin-h-robin and --pin-h-robin share a destination, whose default was True: the "on"
+    # branch below then ran on every call.  None = neither given, the config's value stands.
+    p.set_defaults(pin_h_robin=None)
     a = p.parse_args(argv)
     cfg = Config()
+    if getattr(a, "config_from", None):
+        if a.outdir is None:
+            raise SystemExit("--config-from needs --outdir (it would write into the run it copies)")
+        with open(os.path.join(_stage_base_dir(a.config_from), "config.json")) as fh:
+            cfg = Config(**json.load(fh))
+        _d = Config()
+        cfg.stage_base, cfg.stage_eps = None, _d.stage_eps
+        cfg.init_from, cfg.resume = None, None      # the copied run's own start is not this run's
+        cfg.stage_first_scale, cfg.stage_out_std = _d.stage_first_scale, _d.stage_out_std
+        print(f"[config] from {a.config_from}/config.json; the flags given here override it",
+              flush=True)
     if a.steps is not None:
         cfg.steps = a.steps
     if a.lbfgs_steps is not None:

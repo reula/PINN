@@ -547,8 +547,8 @@ fi
 # ----------------------------------------------------------------- f, g: second stages on the tilted Manko-Novikov runs
 # The second stage of the 3-D stationary network (model.StagedCorrection with a HybridNet correction,
 # tests/test_staged_3d.py), on the two tilted runs of seed 0, each with its own outer condition:
-#   f  mn_b1_rot45_r100_st2      on mn_b1_rot45_r100_one      (source-free);
-#   g  mn_b1_rot45_r100_src_st2  on mn_b1_rot45_r100_src_one  (exact outer source).
+#   f  mn_b1_rot45_r100_st2_rar      on mn_b1_rot45_r100_one      (source-free);
+#   g  mn_b1_rot45_r100_src_st2_rar  on mn_b1_rot45_r100_src_one  (exact outer source).
 # Everything as in kerr_a06_r100_st2_rar, the second stage that reached 2.5e-11 on Kerr (phase V):
 # no Adam, zero last layer, first-layer scale 3, twice the first stage's points, residual-selected
 # sampling redrawn every 100 (ST_RS), the same-sample block rule (--qn-like-for-like).  What differs
@@ -573,12 +573,51 @@ stage2_tilted() {  # stage2_tilted <first stage> <tag> <extra flags...>
     "$PY" -u scripts/grade_exact.py $R/$tag || echo "!!! grade_exact $tag failed"
 }
 if [[ $PHASES == *f* ]]; then
-    stage2_tilted mn_b1_rot45_r100_one mn_b1_rot45_r100_st2 --no-robin-source
-    note f "mn_b1_rot45_r100_st2 (second stage on the tilted Manko-Novikov run, source-free) done"
+    stage2_tilted mn_b1_rot45_r100_one mn_b1_rot45_r100_st2_rar --no-robin-source
+    note f "mn_b1_rot45_r100_st2_rar (second stage on the tilted Manko-Novikov run, source-free) done"
 fi
 if [[ $PHASES == *g* ]]; then
-    stage2_tilted mn_b1_rot45_r100_src_one mn_b1_rot45_r100_src_st2
-    note g "mn_b1_rot45_r100_src_st2 (second stage on the tilted run with the exact outer source) done"
+    stage2_tilted mn_b1_rot45_r100_src_one mn_b1_rot45_r100_src_st2_rar
+    note g "mn_b1_rot45_r100_src_st2_rar (second stage on the tilted run with the exact outer source) done"
+fi
+# ----------------------------------------------------------------- h: a second stage on every axisymmetric first stage
+# Author, 2026-12-09: every paper run gets a second stage, the axisymmetric ones first, with the
+# settings that are known to work -- those of kerr_a06_r100_st2_rar (phase V: no Adam, zero last
+# layer, first-layer scale 3, width 40 at 32768 + 2048 + 2048 points = twice the first stage's,
+# residual-selected sampling redrawn every 100, the same-sample block rule).  The first stages all
+# have width 20 at 16384 points.  Each stage takes its problem from its first stage's config.json
+# (--config-from), so nothing of the problem is retyped here; with these flags on kerr_a06_r100_one
+# that gives the config of kerr_a06_r100_st2_rar (checked, 2026-12-09).
+#   eps = 0.022 sqrt(final loss of the first stage), to one digit: 1e-8 for kerr_a06_r100_one, and
+#   0.4 to 0.5 of the rms error of h in the runs where that is known.
+#   ST2_BASE="<first stages>" bash ... --run h   chooses them (default: all thirteen); the stage of
+#   <name>_one or <name>_w2 is <name>_st2_rar.
+# Not here: the hard end (hs_025_n65k_w3, hs_030_n65k_w3: width 40 at 65536, so a stage of width 80)
+# and the static 3-D runs.
+ST2_ALL="wr_prod_w2 wr_unequal_w2 wr_close4_w2 wr_close35_w2 ab_none_w2 ms_s2h_w2 ms_s2d_w2
+         kerr_a06_one kerr_a06_r100_src_one kerr_a06_wgt_one mn_b1_one mn_b1_r100_one mn_b1_r100_src_one"
+stage2_of() {  # stage2_of <first stage>: its second stage, then the gradings of its family
+    local base=$1 tag eps
+    tag=${base%_one}; tag=${tag%_w2}_st2_rar
+    [ -f "$R/$base/report.json" ] || { echo "!!! $tag: no first stage $R/$base"; return; }
+    eps=$("$PY" -c "import json, sys; print('%.0e' % (0.022 * json.load(open(sys.argv[1]))['final_loss'] ** 0.5))" "$R/$base/report.json")
+    echo "--- $tag: second stage on $base, eps $eps"
+    train $tag --config-from $R/$base --stage-base $R/$base --stage-eps $eps --stage-first-scale 3 \
+        "${ST_NET[@]}" "${STG[@]}" "${ST_RS[@]}" --qn-like-for-like
+    [ -f "$R/$tag/fresh_samples.json" ] || "$PY" -u scripts/fresh_sample_loss.py "$R/$tag" --n $NFRESH
+    case $base in
+        mn_*)   "$PY" -u scripts/grade_exact.py $R/$tag || echo "!!! grade_exact $tag failed" ;;
+        kerr_*) "$PY" -u scripts/grade_kerr.py $R/$tag || echo "!!! grade_kerr $tag failed"
+                "$PY" -u scripts/kerr_error_multipoles.py $R/$tag || echo "!!! multipoles $tag failed" ;;
+        wr_*)   moments $R/$tag ;;
+        *)      # quadrupole data: against the spectral reference of its own amplitude
+                grade $R/$tag $R/$base/specref_nonlinear_fine.npz final
+                moments $R/$tag $R/$base/specref_nonlinear_fine.npz final ;;
+    esac
+}
+if [[ $PHASES == *h* ]]; then
+    for b in ${ST2_BASE:-$ST2_ALL}; do stage2_of $b; done
+    note h "second stages done: ${ST2_BASE:-all thirteen axisymmetric runs}"
 fi
 echo "=== hub_recipe $PHASES finished $(date -u '+%F %T UTC')"
 note done "phases $PHASES finished"

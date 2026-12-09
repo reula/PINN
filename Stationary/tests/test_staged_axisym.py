@@ -125,3 +125,81 @@ def test_rebuilt_from_its_config_also_from_the_remote_copy(tmp_path):
     os.rename(os.path.join(root, "base"), os.path.join(root, "_remote", "base"))
     c3, m3, s3 = load_run(cfg.outdir)
     np.testing.assert_array_equal(np.asarray(m3.apply(s3["net"], xs).psi), np.asarray(want.psi))
+
+
+# ---- --config-from: the second stage takes the first stage's problem from its config.json ----
+
+STATIC = ["--arch", "axisym_hybrid", "--depth", "2", "--width", "6", "--n-coll", "48", "--n-bnd", "16",
+          "--n-bnd-outer", "16", "--decay-feature", "--no-figures", "--outer-bc", "robin",
+          "--robin-orders", "h=3,lam=3", "--no-robin-G",
+          "--eq-weights", "compat=0,ricci=1,gauge=1,lam_eq=1", "--scale-exps", "3,4,3,4",
+          "--outer-shell-fracs", "1.0", "--no-pin-h-robin", "--no-pin-lam",
+          "--R0", "0.5773502691896258", "--rho-in", "1.0", "--rho-out", "100.0", "--inner-radius", "1.0",
+          "--lam0", "0.33333333333333337", "--lam-inf", "1.0", "--ref-solution", "--ref-asymptotic", "1.0",
+          "--com-pin", "1,1.5,3,10,30,100", "--lam-bc-S2", "-0.08333333333333333", "--seed", "3"]
+STAGE = ["--stage-eps", str(EPS), "--stage-first-scale", "3", "--width", "8", "--n-coll", "96",
+         "--steps", "0", "--resample-every", "100", "--rar-frac", "0.5", "--qn-like-for-like"]
+
+
+def _save_base(root, flags):
+    cfg = parse_args(flags + ["--outdir", os.path.join(root, "base")])
+    model, state, _ = build(cfg)
+    state["net"] = jax.tree_util.tree_map(lambda p: p + 0.05, state["net"])
+    os.makedirs(cfg.outdir, exist_ok=True)
+    with open(os.path.join(cfg.outdir, "config.json"), "w") as fh:
+        json.dump(dataclasses.asdict(cfg), fh)
+    with open(os.path.join(cfg.outdir, "params.pkl"), "wb") as fh:
+        pickle.dump(state, fh)
+    return cfg, model, state
+
+
+def _from(root, extra=()):
+    base = os.path.join(root, "base")
+    return parse_args(["--config-from", base, "--stage-base", base,
+                       "--outdir", os.path.join(root, "stage")] + STAGE + list(extra))
+
+
+def test_config_from_gives_the_first_stages_problem_and_the_stages_flags(tmp_path):
+    for flags in (STATIC, BASE):                       # the static quadrupole problem, and Kerr
+        root = str(tmp_path / ("static" if flags is STATIC else "kerr"))
+        bcfg, _, _ = _save_base(root, flags)
+        cfg = _from(root)
+        same = parse_args(flags + ["--outdir", os.path.join(root, "stage"), "--stage-base",
+                                   os.path.join(root, "base")] + STAGE)
+        a, b = dataclasses.asdict(cfg), dataclasses.asdict(same)
+        assert {k for k in a if json.dumps(a[k]) != json.dumps(b[k])} == set()    # = the flags written out
+        d = dataclasses.asdict(bcfg)
+        differ = {k for k in a if json.dumps(a[k]) != json.dumps(d[k])}
+        assert differ == {"outdir", "stage_base", "stage_eps", "stage_first_scale", "width", "n_coll",
+                          "steps", "resample_every", "rar_frac", "qn_like_for_like"}
+
+
+def test_a_static_second_stage_starts_exactly_at_its_first_stage(tmp_path):
+    _, bmodel, bstate = _save_base(str(tmp_path), STATIC)
+    cfg = _from(str(tmp_path))
+    model, state, exact = build(cfg)
+    assert isinstance(model, StagedCorrection) and not model.stationary
+    xs = sample_shell(jax.random.PRNGKey(3), 6, cfg)
+    f0, f = bmodel.apply(bstate["net"], xs), model.apply(state["net"], xs)
+    np.testing.assert_array_equal(np.asarray(f.h), np.asarray(f0.h))
+    np.testing.assert_array_equal(np.asarray(f.lam), np.asarray(f0.lam))
+    batch = make_batch(jax.random.PRNGKey(1), cfg)
+    g = jax.grad(lambda st: total_loss(st, batch, cfg, model, exact_fields=exact)[0])(state)
+    gn = float(jnp.sqrt(sum(jnp.sum(v ** 2) for v in jax.tree_util.tree_leaves(g["net"]))))
+    assert np.isfinite(gn) and gn > 0.0
+
+
+def test_a_stage_is_not_inherited_and_the_outdir_is_required(tmp_path):
+    import pytest
+    root = str(tmp_path)
+    _save_base(root, BASE)
+    cfg = _from(root)
+    os.makedirs(cfg.outdir, exist_ok=True)
+    with open(os.path.join(cfg.outdir, "config.json"), "w") as fh:
+        json.dump({**dataclasses.asdict(cfg), "init_from": "runs/earlier_w1/params.pkl",
+                   "resume": "auto"}, fh)                    # as the runs made in stages have
+    again = parse_args(["--config-from", cfg.outdir, "--outdir", os.path.join(root, "third")])
+    assert again.stage_base is None and again.stage_first_scale == 1.0 and again.width == 8
+    assert again.init_from is None and again.resume is None
+    with pytest.raises(SystemExit, match="needs --outdir"):
+        parse_args(["--config-from", os.path.join(root, "base")])
