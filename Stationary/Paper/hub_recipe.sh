@@ -332,5 +332,15 @@ if [[ $PHASES == *P* ]]; then
     "$PY" -u scripts/kerr_error_multipoles.py $R/kerr_a06_r100_src_one || echo "!!! multipoles failed"
     note P "Kerr r100 with source done"
 fi
+# ----------------------------------------------------------------- Q: Manko-Novikov (Kerr + quadrupole)
+# The stationary system on an exact solution that is NOT type D: Kerr (M 0.5, a 0.3) plus the
+# Manko-Novikov quadrupole beta = 1 (extra M2 = -beta k^3 = -0.064, Kerr's own -0.045), in the
+# Weyl-Papapetrou chart with the cylindrical gauge source (stationary/manko_novikov.py; checked by
+# scripts/check_manko_novikov.py).  Same shell and settings as kerr_a06; graded against the exact
+# fields in the same chart, and by scripts/geometry_stationary_runs.py (2026-12-09).
+if [[ $PHASES == *Q* ]]; then
+    one mn_b1 "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --mn-beta 1.0 --rho-out 10.0 --com-pin 1,1.5,3,6,10
+    note Q "Manko-Novikov run done"
+fi
 echo "=== hub_recipe $PHASES finished $(date -u '+%F %T UTC')"
 note done "phases $PHASES finished"

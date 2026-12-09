@@ -78,6 +78,11 @@ class Config:
     kerr: bool = False
     kerr_M: float = 0.5
     kerr_a: float = 0.3
+    # Manko-Novikov instead of Kerr (stationary/manko_novikov.py): Kerr (kerr_M, kerr_a) plus the
+    # extra quadrupole parameter beta, in the Weyl-Papapetrou chart with the cylindrical gauge
+    # source.  None = Kerr.  Set by --mn-beta, which implies --kerr.
+    mn_beta: float | None = None
+    mn_n_quad: int = 64
     inner_h_rr: float | None = None
     rho_in: float | None = None     # None -> sqrt(4 + R0^2): the areal-radius-2 sphere
 

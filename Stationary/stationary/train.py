@@ -94,6 +94,9 @@ def exact_asset(cfg: Config, n_quad: int | None = None):
     64 nodes is accurate to ~1e-12 away from the rods.  None (the default) means
     `cfg.weyl_n_quad`, so training and every boundary condition are untouched.
     """
+    if getattr(cfg, "kerr", False) and getattr(cfg, "mn_beta", None) is not None:
+        from .manko_novikov import mn_fields
+        return mn_fields(cfg.kerr_M, cfg.kerr_a, cfg.mn_beta, cfg.mn_n_quad)
     if getattr(cfg, "kerr", False):
         from .kerr import kerr_fields
         return kerr_fields(cfg.kerr_M, cfg.kerr_a)
@@ -404,7 +407,11 @@ def print_config_summary(cfg: Config):
     print("effective configuration (every value below is a flag; check them)")
     print(f"  model       {cfg.arch}   {cfg.width} x {cfg.depth}, fourier {cfg.fourier}"
           f"   (Gamma derived from h)")
-    if getattr(cfg, "kerr", False):
+    if getattr(cfg, "kerr", False) and getattr(cfg, "mn_beta", None) is not None:
+        print(f"  exact data  MANKO-NOVIKOV (stationary system, psi output)   M = {cfg.kerr_M:g}   "
+              f"a = {cfg.kerr_a:g}   beta = {cfg.mn_beta:g}   (Weyl-Papapetrou chart)   "
+              f"gauge {cfg.gauge_source}")
+    elif getattr(cfg, "kerr", False):
         print(f"  exact data  KERR (stationary system, psi output)   M = {cfg.kerr_M:g}   "
               f"a = {cfg.kerr_a:g}   (chart units; J = {cfg.kerr_M * cfg.kerr_a:g})   "
               f"gauge {cfg.gauge_source}")
@@ -468,7 +475,7 @@ def print_reference_summary(cfg: Config, exact_fields):
     lam_out = float(exact_fields(cfg.rho_out * jnp.array([1.0, 0.0, 0.0])).lam)
     if getattr(cfg, "kerr", False):
         pole = float(exact_fields(cfg.rho_in * jnp.array([0.0, 0.0, 1.0])).psi)
-        print(f"[ref] Kerr: V({cfg.rho_in:g}, equator) = {lam_in:.6f}   psi({cfg.rho_in:g}, pole) = "
+        print(f"[ref] {'Manko-Novikov' if getattr(cfg, 'mn_beta', None) is not None else 'Kerr'}: V({cfg.rho_in:g}, equator) = {lam_in:.6f}   psi({cfg.rho_in:g}, pole) = "
               f"{pole:.6f}   V({cfg.rho_out:g}) = {lam_out:.6f}   V -> 1")
         return
     k = exact.k_from_lambda0(cfg.R0, cfg.lam0, r_areal=cfg.inner_radius)
@@ -2176,6 +2183,10 @@ def parse_args(argv=None):
                    help="the STATIONARY system with Kerr as the exact solution (stationary/kerr.py): "
                         "implies --ref-solution --robin-source --inner-bc reference --outer-bc robin "
                         "--lam-inf 1 and an axisymmetric network with the twist potential psi")
+    p.add_argument("--mn-beta", type=float, default=None, dest="mn_beta",
+                   help="Manko-Novikov instead of Kerr (implies --kerr): Kerr (--kerr-M, --kerr-a) plus "
+                        "the quadrupole parameter beta, in the Weyl-Papapetrou chart with "
+                        "--gauge-source cylindrical (stationary/manko_novikov.py)")
     p.add_argument("--kerr-M", type=float, default=None, dest="kerr_M",
                    help="Kerr mass in CHART units (M_phys / rho_in_phys for rho_in = 1)")
     p.add_argument("--kerr-a", type=float, default=None, dest="kerr_a",
@@ -2529,6 +2540,9 @@ def parse_args(argv=None):
         cfg.kerr_M = float(a.kerr_M)
     if a.kerr_a is not None:
         cfg.kerr_a = float(a.kerr_a)
+    if a.mn_beta is not None:
+        cfg.mn_beta = float(a.mn_beta)
+        a.kerr = True
     if a.kerr:
         # as --weyl: the exact solution gives the inner data, the Robin source and the reference
         cfg.kerr = True
@@ -2536,7 +2550,9 @@ def parse_args(argv=None):
         cfg.robin_source = True
         cfg.inner_bc = "reference"
         if a.gauge_source is None:
-            cfg.gauge_source = "none"           # harmonic: Kerr's chart w0 is closed form
+            # harmonic: Kerr's chart w0 is closed form; Manko-Novikov lives in the Weyl-Papapetrou
+            # chart, whose h has the Weyl form, so the cylindrical source makes it exact
+            cfg.gauge_source = "none" if cfg.mn_beta is None else "cylindrical"
         if a.arch is None:
             cfg.arch = "axisym_hybrid"
         if a.outer_bc is None:
@@ -2548,7 +2564,11 @@ def parse_args(argv=None):
         cfg.rho_in = rho_in
         if a.rho_out is None:
             cfg.rho_out = 10.0 * rho_in
-        vmin = Kerr(cfg.kerr_M, cfg.kerr_a).ergo_margin(rho_in)
+        if cfg.mn_beta is None:
+            vmin = Kerr(cfg.kerr_M, cfg.kerr_a).ergo_margin(rho_in)
+        else:
+            from .manko_novikov import MankoNovikov
+            vmin = MankoNovikov(cfg.kerr_M, cfg.kerr_a, cfg.mn_beta).min_V(rho_in)
         if not vmin > 0.0:
             raise SystemExit(f"--kerr: V = {vmin:.3g} on the inner sphere rho = {rho_in:g}: it cuts "
                              f"the ergosphere, where h is not Riemannian.  Move it out.")

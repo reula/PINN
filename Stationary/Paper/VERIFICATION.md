@@ -502,3 +502,14 @@ iterations on.  Flux identities (scripts/green_identities.py, wr_rot45_w4): exac
 F_T = exact to 2e-9, F_R (0.4-1.1)e-6 with its change between spheres = the gauge-residual volume integral.
 J and L each ran out of device memory once (13.6 GiB request) and were resumed from ckpt.pkl (J on Mendieta at
 22000; L moved from the hub to Mendieta at 7000, job 1186619).
+
+## Manko-Novikov and the stationary 4-D geometry (2026-12-09)
+
+1. `scripts/check_manko_novikov.py`: the Ernst equation (3e-14), the Kerr limit (1e-16), gamma's
+   integrability (1e-16) and zero on the axis, the code's residual system on exact Manko-Novikov in
+   the Weyl-Papapetrou chart with the cylindrical source (5e-15; harmonic gauge 0.16), the surface
+   mass (12 digits), the axis quadrupole M2 - M2_Kerr = -beta k^3.
+2. `scripts/geometry_stationary_runs.py --check`: exact Kerr through omega-from-psi and the 4-D
+   curvature: W 1e-11, K 5e-11, P 4e-12, S 3e-15, Ric 3e-11, NUT 4e-17 on a 6x7 grid down to the
+   axis floor.
+3. `tests/test_manko_novikov.py` (5 tests) covers both.

@@ -757,3 +757,56 @@ psi, and omega is never needed.
       r, c = Re, -Im 2M/(1-E) / a, not an error growing outward.
    e. `kerr_a06_wgt_one`: only e_* (no chart): broadband as well, 10x the harmonic run's; the mode
       fit needs the weighted Kerr chart and was not done.
+
+## Manko-Novikov as an exact test, and the 4-D geometry of the stationary runs (2026-12-09)
+
+1. **Manko-Novikov** (`stationary/manko_novikov.py`): Kerr plus an extra mass quadrupole (the l = 2
+   member), the rotating analogue of the Weyl distorted solutions.  Ernst potential
+   E = e^{2 chi}(X - Y)/(X + Y) in prolate coordinates, chi = beta P2/R^3 (formulas from the
+   literature, quoted from memory and therefore checked, not trusted).  In Weyl-Papapetrou form
+   h = e^{2 gamma}(drho^2 + dz^2) + rho^2 dphi^2 -- the Weyl form -- so the Weyl chart and the
+   cylindrical gauge source carry over unchanged; V = Re E, psi = Im E.  gamma by quadrature of
+   Ernst's first-order equations along the RADIAL ray from infinity (a z = const path, as in
+   weyl.k_of, lost 1e-2 next to the axis: its integrand has structure on the scale of rho_c).
+2. **Checks** (`scripts/check_manko_novikov.py`, M 0.5, a 0.3, beta 1, shell 1-10): Ernst equation
+   3e-14 relative; beta = 0 is Kerr to 1e-16; grad gamma against the first-order equations 1e-16,
+   gamma = 0 on the axis; **the code's residual system on the exact fields (WP chart + cylindrical
+   source) 5e-15** (harmonic gauge instead: 0.16, as it must); min V on rho_in 0.34 (outside the
+   ergoregion); surface mass 0.5 to 12 digits on every sphere; axis moments M = 0.5, J = 0.15,
+   M2 = -0.109 = Kerr's -0.045 plus exactly -beta k^3 = -0.064 (k = 0.4 the rod half-length).
+   Not computed: the region where g_phiphi < 0 (CTCs) -- it lies near the horizon for MN.
+3. **Training**: `--mn-beta B` (implies `--kerr`; --kerr-M, --kerr-a give the Kerr part; gauge
+   defaults to cylindrical; gamma quadrature 64 nodes, `mn_n_quad`).  Local smoke (30 Adam steps)
+   runs end to end.  Recipe phase Q (`mn_b1`, the kerr_a06 settings) -- not yet run.
+4. **4-D geometry of a stationary solution** (`stationary/geometry_stationary.py`,
+   `scripts/geometry_stationary_runs.py`): geometry_invariants builds only the static completion;
+   the stationary one needs omega = W dphi in g = -V(dt + omega)^2 + h/V.  grad W is local,
+   -(s/V^2) sqrt(det h) (k x h^-1 grad psi) with k = d_phi, s = -1 for this code's orientation; W
+   itself is integrated along the meridian from the north axis (W = 0 there), so it never leaves
+   the shell; W at the south axis is the NUT charge (a solution check on every sphere).  W has a
+   custom JVP (value by quadrature, derivatives local).  The curvature uses the Levi-Civita TENSOR
+   (sqrt(-g), raised pair) -- geometry_invariants contracts the bare symbol, valid only in an
+   orthonormal frame.  Validated on exact Kerr: W to 1e-12, K and the Pontryagin density P against
+   48 M^2 (r + i a cos)^-6 to 1e-10, |Ric^(4)| 1e-15, S = 1 to 1e-15, no NUT (`--check`, tests).
+5. **The Kerr runs through it** (888-point log-radius half-plane; errors at the network's own BL
+   point, so chart free; median / inner-quarter median):
+
+   | | `kerr_a06_one` | `kerr_a06_r100_one` | `kerr_a06_wgt_one` |
+   |---|---|---|---|
+   | abs(K/K_Kerr - 1) | 6.3e-8 / 6.3e-8 | 4.4e-8 / 2.1e-7 | 1.2e-7 / 2.3e-6 |
+   | abs(P - P_Kerr)/abs(K + iP) | 1.3e-8 / 3.6e-8 | 4.8e-9 / 8.1e-8 | 6.0e-8 / 9.9e-7 |
+   | frame dragging W/sin^2 | 3.6e-8 / 9.3e-9 | 7.9e-8 / 6.2e-8 | 1.3e-6 / 7.0e-7 |
+   | abs(Ric^(4))/sqrt K | 8.3e-9 / 5.5e-8 | 1.1e-8 / 2.1e-7 | 8.9e-8 / 2.1e-6 |
+   | abs(S - 1) | 3e-15 / 1e-14 | 3e-15 / 9e-14 | 3e-14 / 9e-12 |
+   | NUT W(r, pi) | ~1e-9 | ~1e-9 | ~2e-8 |
+
+   a. The curvature errors agree with the invariant metric errors of grade_kerr (few 1e-8, the
+      weighted run 10x worse near the hole), from an independent route (4-D curvature of the rebuilt
+      metric vs Kerr at the network's BL point).
+   b. abs(S - 1) is NOT an error measure here: S - 1 is second order in a perturbation of a type-D
+      metric, so 1e-8 errors give 1e-15.  For Manko-Novikov (type I) it is O(0.1) near the hole.
+   c. The W comparison is ill-conditioned next to the axis far out (sin^2 from the network's c,
+      whose error is amplified ~(r/M)^2): its max (up to 5) sits there; medians are meaningful.
+   d. Exact Manko-Novikov through the same tool (`--exact-mn`, `runs/_mn_exact`): abs(K/K_Kerr - 1)
+      up to 0.7 near the hole, abs(S - 1) up to 0.24, abs(Ric^(4))/sqrt K 2e-15 median (rebuilt metric
+      vacuum): the test differs from Kerr at O(1) near the hole.
