@@ -1355,7 +1355,12 @@ g. The paper (Sec. on training) says "a dense inverse Hessian carried between bl
    `mn_b1_r100_s<n>`, `mn_b1_r100_src_s<n>`, `mn_b1_rot45_r100_s<n>`, `mn_b1_rot45_r100_src_s<n>`.
    Seeds 1 and 2 of all four: jobs 1194687-92, the recipe's block rule.  Question: is the lower
    error of V and of the mass beyond rho = 10 with the outer source (item 9b) reproducible?
-   Results: pending.
+   Results so far (the rest pending; `recipe_X_s1` was lost to a node without a GPU and
+   resubmitted, job 1194739):
+   | run | iterations | loss | rms dh | rms dV | rms dpsi | mass, rho = 10, 32, 100 |
+   |---|---|---|---|---|---|---|
+   | `mn_b1_rot45_r100_s1_one` (tilted, source-free, seed 1) | 21250 | 2.7e-10 (fresh 1.00) | 4.2e-7 | 3.9e-8 | 3.6e-8 | 7.2e-8, 7.0e-8, 7.3e-8 |
+   | `mn_b1_rot45_r100_one` (the same, seed 0) | 23250 | 3.1e-10 | 8.0e-7 | 5.7e-8 | 3.8e-8 | largest 6.0e-8 |
 14. **A second stage for the tilted runs** (author, 2026-12-09: "we need to make second stages to
    the rotated cases").  Until now the 3-D network had only the static `StagedNet` of the October
    trial (no psi).  `model.StagedCorrection` now takes a `HybridNet` correction when the run is 3-D
