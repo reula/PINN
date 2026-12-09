@@ -2087,11 +2087,11 @@ the horizon r_h ~ 0.25 - 0.45 and above the r < 0.05 wall); `1d_T8_zz_chi` = con
 --keep_best --res_chi 1`. zz runs are graded against the control `1d_T8` (w_constraint 10, no ADM penalty), as `1d_T8_zz`.
 
 **Back to the template: a spherically symmetric approximation near the origin, the network only outside
-(2026-11-08, the user's direction after the four results).** The 1 Nov sweep (tries 1-7 of TRIES_1D.md, two windows to
+(2026-11-08, the user's direction after the four results).** The 1 Nov sweep (rows 1-7 of TRIES_1D.md, two windows to
 t = 0.5) had the template ansatz u = W(r) T(t, r) + rho(r) N (W = exp(-(r/r_c)^p), rho = r^2/(r^2 + r_c^2), T the 1D
 solution interpolated from a table) monotonically better with r_c, 1.0 being 10-40x better than 0.2 in the seam band
 and the mass, and w_power 2 helping Khat and the mass 3-7x; the T8 runs since have all been `--no_template` (the
-user's design decision then, try 7). In 1D the template is the solution itself, so a template run measures the
+user's design decision then: `--no_template`, row 7 of TRIES_1D.md). In 1D the template is the solution itself, so a template run measures the
 scheme in its ideal case: the outer region alone, with the inner solution given. The table that reaches r = 3 r_c
 = 3 (`sing_bl_m0.5_dense_r3.npz`) stops at t = 2.5; a new one `reference_1d/sing_bl_m0.5_dense_r3_t8.npz`
 (sph_reference.py, dr 0.005, t <= 8, snapshots every 0.02, r <= 3; ~10 min on the loaded mini; git-ignored, copied to
@@ -2997,7 +2997,7 @@ the seed spread, and the hand-off growth it was meant to test is unchanged.
 - The job used 28.2 GB of the 28 GB it asks for (seff: 100.87%); it completed, but 32-window jobs are at the
   memory limit of `jobs/mendieta/sing1d.sbatch`.
 
-Conclusion on causal weights inside a window (tries 61-64): eps = 1e8 breaks the run, eps <= 1e7 gives the
+Conclusion on causal weights inside a window (the `--causal_eps` runs, rows 61-64 of TRIES_1D.md): eps = 1e8 breaks the run, eps <= 1e7 gives the
 unweighted run at a cost in the first windows, and no value changes B's hand-off growth. Not pursued further
 unless a new reason appears.
 
@@ -3007,7 +3007,8 @@ using at least one order of magnitude more.").** Every 1D run so far used `sing_
 points per window), and 4000 iterations per window. These are the sizes of the first laptop test of the twin
 (2026-11-01); they became "the settings common to every run" (TRIES_1D.md) and were never varied: no entry of
 TRIES_1D.md tests the number of points. The 3D baseline uses 128000 interior points and 24000 iterations per
-window. One earlier sign that 2000 is thin: try 27 (a 19k-parameter second stage overfitted the draw).
+window. One earlier sign that 2000 is thin: `1d_T8_adm30_ic_s2w` (a 19k-parameter second stage overfitted the draw; row 27
+of TRIES_1D.md).
 Launched: `1d_T8_tplzz60_con_rinB_n10` = B seed 7 (`1d_T8_tplzz60_con_rinB`) + `--n_int 20000 --n_end 2500
 --n_ic 4000`, nothing else changed (2000 held-out points, 4000 iterations, resampling every 250). To grade against
 B seed 7 and seed 8: time and memory per window, held loss per window, band errors and masses at t = 2, 4, 6, 8, the
@@ -3181,7 +3182,7 @@ One seed each; the point count and the placement are not separated (the run that
 **The inverse Hessian was rebuilt at every draw of the points (found 2026-12-09; `--keep_H`).** `sing_1d.py`,
 `sing_pinn.py` and `stage2.py` call the optimiser once per draw (every `--n_change` = 250 iterations) and kept only
 the parameters it returned, so SSBroyden restarted from the scaled identity at every draw: no `sing_*` run so far
-(the 70 tries of TRIES_1D.md, the 3D `sing` runs) ever held more than 250 curvature pairs, for 8730 to 19090
+(the 70 rows of TRIES_1D.md, the 3D `sing` runs) ever held more than 250 curvature pairs, for 8730 to 19090
 parameters. The baseline driver `EEccz4_BH_puncture.py` does carry the matrix from draw to draw (`initial_H`).
 `sing_1d.py --keep_H` carries it inside a window and inside a second stage (symmetrised, dropped if not finite;
 rebuilt at the start of every window, where the loss changes); the optimiser itself drops a carried matrix whose
@@ -3189,30 +3190,32 @@ first step on the new points has no positive curvature. The log line of every dr
 `qn updates/skipped/dropped first N` and, with the flag, history.csv has the columns `qn_update, qn_skip, qn_reset`.
 Without the flag nothing changes. Check on the mini (one window, 6 x 20, 400 points, draws every 40 iterations, 200
 iterations): the first 40 iterations are the same digit for digit with and without the flag; at iteration 200 the
-held loss is 2.5e-5 with it against 2.2e-4 without. Probe on a GPU (try 71): `1d_T025_rinB_cluster_hw_keepH` =
-window 0 of `1d_T8_tplzz60_con_rinB_cluster_hw` (try 68: cluster settings 20000 / 5000 / 8000 points, 10 chunks,
-6 x 60, seed 7, 4000 iterations) + `--keep_H`; the control's window 0 ends at held 1.14e-9 after 1418 s, peak
-memory 9.4 GB.
+held loss is 2.5e-5 with it against 2.2e-4 without. One-window test on a GPU: `1d_T025_rinB_cluster_hw_keepH` =
+window 0 of the full run that rebuilds the matrix at every draw, `1d_T8_tplzz60_con_rinB_cluster_hw` (finished
+20 Nov: exact core inside r = 0.225, half-Gaussian inner points, cluster settings 20000 / 5000 / 8000 points,
+10 chunks, 6 x 60, seed 7, 4000 iterations per window), + `--keep_H`; without the flag window 0 ends at held
+1.14e-9 after 1418 s, peak memory 9.4 GB. (Rows 71 and 68 of TRIES_1D.md.)
 
-**Result of the probe (try 71, 2026-12-09; hub, one A30; plots/2026-12-09/loss_keepH_probe.png and
-err_r_keepH_probe.png, the second by the new `tools/plot_1d_err_r.py`).** `1d_T025_rinB_cluster_hw_keepH` against
-window 0 of `1d_T8_tplzz60_con_rinB_cluster_hw` (try 68); both: `--hard_ic --zero_z --w_constraint 0 --res_rin 0.1
+**Result of the one-window test with `--keep_H` (2026-12-09; hub, one A30; plots/2026-12-09/loss_keepH_probe.png and
+err_r_keepH_probe.png, the second by the new `tools/plot_1d_err_r.py`).** `1d_T025_rinB_cluster_hw_keepH` (the matrix
+kept) against window 0 of `1d_T8_tplzz60_con_rinB_cluster_hw` (the matrix rebuilt at every draw); both: `--hard_ic --zero_z --w_constraint 0 --res_rin 0.1
 --keep_best --r_c 1 --w_power 2 --hidden 60 --con_r0 1 --con_q 2 --template_file
 reference_1d/sing_bl_m0.5_dense_r3_t8.npz --r_in 0.225 --r_in_shift --inner_hw 0.15`, cluster settings (20000 / 5000 /
-8000 points), 10 chunks, seed 7, 4000 iterations, draws every 250; the probe adds `--keep_H` only.
+8000 points), 10 chunks, seed 7, 4000 iterations, draws every 250; the one-window test adds `--keep_H` only.
 
 | iteration | 250 | 500 | 1000 | 1500 | 2000 | 2500 | 3000 | 3500 | 4000 |
 |---|---|---|---|---|---|---|---|---|---|
-| held loss, control | 3.6e-5 | 9.6e-7 | 2.1e-7 | 3.0e-8 | 5.0e-9 | 2.7e-9 | 1.8e-9 | 1.4e-9 | 1.14e-9 |
-| held loss, `--keep_H` | 3.6e-5 | 6.3e-7 | 2.0e-8 | 2.0e-9 | 3.5e-10 | 1.2e-10 | 7.4e-11 | 6.4e-11 | 5.9e-11 |
+| held loss, matrix rebuilt at every draw | 3.6e-5 | 9.6e-7 | 2.1e-7 | 3.0e-8 | 5.0e-9 | 2.7e-9 | 1.8e-9 | 1.4e-9 | 1.14e-9 |
+| held loss, matrix kept (`--keep_H`) | 3.6e-5 | 6.3e-7 | 2.0e-8 | 2.0e-9 | 3.5e-10 | 1.2e-10 | 7.4e-11 | 6.4e-11 | 5.9e-11 |
 
-- Held loss at the end 19x lower (5.9e-11 against 1.14e-9); the control's final value is passed at iteration 1750.
+- Held loss at the end 19x lower (5.9e-11 against 1.14e-9); the final value of the run without the flag is passed at
+  iteration 1750.
   From 2750 the fall is 1.03 - 1.1x per 250 iterations: a plateau near 6e-11, half of it the end-slice term (3.1e-11),
   Einstein 2.2e-11, boundary 5.6e-12. In every segment 250 updates, none skipped, no carried matrix dropped.
 - Reproduced: two more runs with identical flags, cut at iteration 3000 (below), give 6.9e-11 and 7.8e-11 there
   (this one 7.4e-11). The first 250 iterations (no carried matrix yet) scatter between runs, 2.4e-5 to 3.7e-5 in
   five starts: runs at the cluster sizes with 10 chunks are not reproducible digit for digit, on the same machine.
-- Errors at t = 0.25 against the 1D reference, rms per band of r, control -> `--keep_H`:
+- Errors at t = 0.25 against the 1D reference, rms per band of r, matrix rebuilt -> matrix kept:
 
 | r | alpha | chi | Khat | B | g | max abs(m/M - 1) |
 |---|---|---|---|---|---|---|
@@ -3233,7 +3236,7 @@ So the runs so far were limited by the optimiser losing its curvature at every d
 the full 32-window run with `--keep_H` (the windows' hand-off and the late held-loss rise are untested), and the
 flag in `sing_pinn.py`.
 
-**How the probe was run, and what went wrong on the way (hub lessons, 2026-12-09).** Six launches for one result:
+**How the one-window test was run, and what went wrong on the way (hub lessons, 2026-12-09).** Six launches for one result:
 1. The hub now stops a server about 22 minutes after the last terminal command (it was about one hour in
    November; Stationary/HUB.md 19), and a detached GPU job is not activity. Attempts 1 and 5 were cut that way just
    after iteration 3000 (eval_data/..._keepH_try1, _try5). A hub run launched from the mini needs
@@ -3250,20 +3253,21 @@ flag in `sing_pinn.py`.
 4. The matrix is parked in host memory between segments (`qn_segment`), which was meant to cure item 2 and does
    not; it costs about 4 s per segment and is harmless. Whether to keep it on the device instead is open.
 
-**The full run with `--keep_H` (try 72, submitted 2026-12-09).** `1d_T8_tplzz60_con_rinB_cluster_hw_keepH` =
-`1d_T8_tplzz60_con_rinB_cluster_hw` (try 68) + `--keep_H`, 32 windows to t = 8, cluster settings on one A30:
+**The full run with `--keep_H` (submitted 2026-12-09; row 72 of TRIES_1D.md).**
+`1d_T8_tplzz60_con_rinB_cluster_hw_keepH` = the full run that rebuilds the matrix at every draw,
+`1d_T8_tplzz60_con_rinB_cluster_hw`, + `--keep_H`, 32 windows to t = 8, cluster settings on one A30:
 
     sbatch --gres=gpu:1 --mem=40G -J 1d_T8_tplzz60_con_rinB_cluster_hw_keepH \
       --export=ALL,OUTDIR=1d_T8_tplzz60_con_rinB_cluster_hw_keepH,BASE="--hard_ic --N_window 32 --tfinal 8",SING_ARGS="--zero_z --w_constraint 0 --res_rin 0.1 --keep_best --r_c 1 --w_power 2 --hidden 60 --con_r0 1 --con_q 2 --template_file reference_1d/sing_bl_m0.5_dense_r3_t8.npz --r_in 0.225 --r_in_shift --inner_hw 0.15 --keep_H" \
       jobs/mendieta/sing1d.sbatch
 
-Mendieta job 1194684. The only differences from try 68's submission are the flag and the host memory asked (40G
-for 31G: try 68 peaked at 27.4 GB, and the matrix, 2.7 GB, exists in up to three host copies for a moment at
-each hand-over). It tests what the probe could not: the hand-offs between windows, where the matrix is rebuilt,
+Mendieta job 1194684. The only differences from the submission of the run without the flag are the flag and
+the host memory asked (40G for 31G: that run peaked at 27.4 GB, and the matrix, 2.7 GB, exists in up to three host copies for a moment at
+each hand-over). It tests what the one-window test could not: the hand-offs between windows, where the matrix is rebuilt,
 and the late rise of the held loss. Result: pending.
 Started 2026-12-09 20:43 UTC on ivb13. It runs with 4 chunks per batch, the default of the cluster settings on one
-device since 2026-11-19; try 68 and the probe ran with 10. The chunk count changes the value of the loss only by
+device since 2026-11-19; the run without the flag and the one-window test ran with 10. The chunk count changes the value of the loss only by
 rounding (see "One A30 does not hold the cluster point counts"), the time (66 s per 250 iterations here against
-75 s in try 68) and the GPU memory (12.3 GB against 9.4 GB). Window 0 repeats the probe so far: held 6.3e-7 at
-iteration 500 and 2.2e-8 at 1000 (probe: 6.3e-7, 2.0e-8; try 68: 9.6e-7, 2.1e-7). Host memory: 16.8 GB peak in
-the first 13 minutes (try 68's first minutes: 7.2 GB), to be watched against the 40G asked.
+75 s in the run without the flag) and the GPU memory (12.3 GB against 9.4 GB). Window 0 repeats the one-window test so far: held 6.3e-7 at
+iteration 500 and 2.2e-8 at 1000 (one-window test: 6.3e-7, 2.0e-8; without the flag: 9.6e-7, 2.1e-7). Host memory: 16.8 GB peak in
+the first 13 minutes (the run without the flag, first minutes: 7.2 GB), to be watched against the 40G asked.

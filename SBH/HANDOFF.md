@@ -272,7 +272,7 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    against 2.1e-4, 1.2e-4); fields and masses within the seed spread (worst mass 6.6e-3 against 5.6e-3, 3.0e-3);
    far Khat drift -5.1e-5 per unit time (unchanged). Weighted runs are not reproducible digit for digit (10% at
    the end of window 0 between two identical eps = 1e7 runs; candidate: GPU scatter-add of the bin losses).
-   Causal weights are closed (tries 61-64) unless a new reason appears. 32-window jobs use 28.2 of 28 GB.
+   Causal weights are closed (the `--causal_eps` runs, TRIES_1D rows 61-64) unless a new reason appears. 32-window jobs use 28.2 of 28 GB.
 34. 2026-11-18 (the user: 2000 points is far too few, at least 10x): the 1D point counts were the laptop defaults
    of 1 Nov, never tested. Launched `1d_T8_tplzz60_con_rinB_n10` = B seed 7 + `--n_int 20000 --n_end 2500
    --n_ic 4000` (job with `--mem=31G`: the 2000-point runs already used 28.2 of 28 GB). Grade against B seed 7 /
@@ -370,26 +370,28 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
 36. 2026-12-09: FOUND IN OUR CODE: `sing_1d.py`, `sing_pinn.py` and `stage2.py` rebuilt the SSBroyden inverse
    Hessian from the scaled identity at every draw of the points (every `--n_change` = 250 iterations): they kept
    only `.x` of each optimiser call. Every `sing_*` run so far was made that way; the baseline driver carries the
-   matrix. `sing_1d.py --keep_H` built (README, last paragraph; not yet in `sing_pinn.py`). Probe = try 71,
-   `1d_T025_rinB_cluster_hw_keepH`: window 0 of try 68 + `--keep_H`, on the hub if a server starts, otherwise
+   matrix. `sing_1d.py --keep_H` built (README, last paragraph; not yet in `sing_pinn.py`). One-window test,
+   `1d_T025_rinB_cluster_hw_keepH`: window 0 of the full cluster-settings run `1d_T8_tplzz60_con_rinB_cluster_hw`
+   (exact core, half-Gaussian inner points; the matrix rebuilt at every draw) + `--keep_H`, on the hub if a server starts, otherwise
    Mendieta `short`. Grade against window 0 of `1d_T8_tplzz60_con_rinB_cluster_hw` (held per 250 iterations,
    errors at t = 0.25, seconds, peak memory, the qn counters). If it gains: the full 32-window run, then the flag
    in `sing_pinn.py`.
-   RESULT (README "Result of the probe", plots/2026-12-09/): held loss 19x lower at iteration 4000 (5.9e-11
+   RESULT (README "Result of the one-window test with `--keep_H`", plots/2026-12-09/): held loss 19x lower at iteration 4000 (5.9e-11
    against 1.14e-9), Khat / B / g / mass inside r = 3 better by 15 - 160x at t = 0.25, alpha and chi there
    unchanged (yardstick level), far mass unchanged; reproduced by two cut repeats. NEXT, the user's decision: the
-   full 32-window run `--keep_H` on top of try 68's flags; then the flag in `sing_pinn.py`. HUB LESSONS (README, same
+   full 32-window run `--keep_H` on top of the flags of `1d_T8_tplzz60_con_rinB_cluster_hw`; then the flag in `sing_pinn.py`. HUB LESSONS (README, same
    place): the hub culls a server ~22 min after the last terminal command: run the keepalive with INTERVAL=300; the
    bfc_allocator "ran out of memory" line is a warning; never move a run directory while its process may be alive;
    `XLA_PYTHON_CLIENT_ALLOCATOR=platform` avoids the warning at +12% time.
-37. 2026-12-09 (the user: "run the full 32-window run on Mendieta"): try 72, `1d_T8_tplzz60_con_rinB_cluster_hw_keepH`
-   = try 68's command + `--keep_H`, Mendieta job 1194684 (multi, one A30, `--mem=40G`: 68 peaked at 27.4 GB of host
-   memory with 31G asked, and the carried matrix adds a few GB while it changes hands). Environment as 68 (pooled
+37. 2026-12-09 (the user: "run the full 32-window run on Mendieta"): THE FULL RUN KEEPING THE MATRIX,
+   `1d_T8_tplzz60_con_rinB_cluster_hw_keepH` = the command of `1d_T8_tplzz60_con_rinB_cluster_hw` (the full run that
+   rebuilds the matrix at every draw) + `--keep_H`, Mendieta job 1194684 (multi, one A30, `--mem=40G`: the run without
+   the flag peaked at 27.4 GB of host memory with 31G asked, and the carried matrix adds a few GB while it changes hands). Environment as that run (pooled
    allocator, 0.8 of the A30's 24 GB). The job resumes: if it dies, the same sbatch line continues from the last
    finished window (the matrix is rebuilt at each window anyway). Running since 20:43 UTC on ivb13 with 4 chunks (the
-   default since 19 Nov; 68 had 10: rounding, time and memory only); host memory peak 16.8 GB in window 0, watch it
+   default since 19 Nov; the run without the flag had 10: rounding, time and memory only); host memory peak 16.8 GB in window 0, watch it
    against the 40G. Log on Mendieta:
    `runs/slurm_1d_T8_tplzz60_con_rinB_cluster_hw_keepH_1194684.out`. WHEN IT ENDS: rsync runs/NAME/{report.npz,
-   history.csv,settings.json} to eval_data/, grade against 68 (TRIES_1D row 72 lists what), loss plot of both with
+   history.csv,settings.json} to eval_data/, grade against the run without the flag (TRIES_1D row 72 lists what), loss plot of both with
    `tools/plot_1d_loss.py`, error-by-radius plots with `tools/plot_1d_err_r.py`, write the result in README,
    TRIES_1D and here. Then the flag in `sing_pinn.py`.
