@@ -1261,6 +1261,7 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
         # length for H = I on this block, exactly as it does for the first one.  The points are
         # consumed against the block's PLANNED span, which is the most a block can cover.
         reweighted = False
+        resampled = False
         while next_rw is not None and cfg.steps + total + block >= next_rw:
             weights = _reweighted(cfg, weights, gradnorms(unflatten(x), batch), next_rw,
                                   verbose, pde_keys)
@@ -1276,6 +1277,7 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
             # kerr_a06_r100_st2_rar (2026-12-09) repeated it three times and the stall rule ended
             # the phase at iteration 900.  Draw another sample for the retry, with its own key.
             n_retry += 1
+            resampled = True
             _key_rs = jax.random.PRNGKey(cfg.seed + 777 + int(cfg.steps + total) + 7919 * n_retry)
             if rebatch is not None:
                 batch, _rar = rebatch(_key_rs, unflatten(x), weights)
@@ -1291,6 +1293,7 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
             # block's endpoint, were both wasted and misleading.
             used_rs = _newest_resample_point(e_rs, next_rs, cfg.steps + total + block)
             n_covered = (used_rs - next_rs) // e_rs + 1
+            resampled = True
             # `rebatch` (train's closure over the model) selects --rar-frac of the points by the
             # residual at the CURRENT parameters; without it this is make_batch, as before.
             _key_rs = jax.random.PRNGKey(cfg.seed + 777 + used_rs)
@@ -1314,6 +1317,16 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
                   f"maps={maps_pre}  rss={rss_pre}MB" + _dev_str(), flush=True)
         # the data-before-shape rule: same shapes, new values, no recompilation
         f_before = f
+        if merged and (resampled or reweighted) and cfg.qn_like_for_like:
+            # LIKE WITH LIKE.  `f` is the previous block's loss on the PREVIOUS sample; this
+            # block ends on the new one.  Both rules below -- carry H only if the block lowered
+            # the loss, count a block that did not as failed -- compared the two, so sampling
+            # noise (a few per cent) discarded the inverse Hessian whenever the descent per block
+            # had fallen below it: 7 to 16% of the blocks of every Kerr run of 2026-12-08/09, all
+            # in the slow part, and with a redraw every block (kerr_a06_r100_rs100_one) 16 of the
+            # last 30, then three in a row and the stall rule ended the phase at 12100
+            # iterations.  The block's starting loss on ITS OWN sample is the reference.
+            f_before = float(fun_vg(x, batch, weights)[0])
         # The objective HANDED TO CRUNCH is jitted, not only the one inside it: Crunch calls
         # `jax.value_and_grad(fun)(x0)` itself, and a plain lambda there leaves that
         # unjitted from its point of view -- which is the 56x and the fragmented allocator
@@ -2183,6 +2196,11 @@ def parse_args(argv=None):
                         "carries the Robin conditions and every pin, the inner only the "
                         "imposed data, so the two do not want the same resolution")
     p.add_argument("--resample-every", type=int, default=None)
+    p.add_argument("--qn-old-block-rule", action="store_true",
+                   help="the block rules of the runs before 2026-12-09: a block's final loss is "
+                        "compared with the PREVIOUS block's, also across a redraw of the sample "
+                        "(which discards the inverse Hessian on sampling noise).  Only to "
+                        "reproduce those runs")
     p.add_argument("--rar-frac", type=float, default=None, dest="rar_frac",
                    help="residual-weighted resampling: this fraction of the collocation points of "
                         "every redraw after the first is selected from a pool of base-distributed "
@@ -2593,6 +2611,8 @@ def parse_args(argv=None):
         cfg.lam_eq_form = a.lam_eq_form
     if a.relative_terms:
         cfg.relative_terms = True
+    if a.qn_old_block_rule:
+        cfg.qn_like_for_like = False
     if a.rar_frac is not None:
         cfg.rar_frac = a.rar_frac
     if a.rar_pool is not None:

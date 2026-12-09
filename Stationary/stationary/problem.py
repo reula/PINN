@@ -143,6 +143,10 @@ class Config:
     # <d> its mean over the pool.  No importance weights: the training loss then emphasises where the
     # residual is large on purpose.  The plateau rule's fixed sample and the fresh-sample check stay
     # on the base distribution, so those numbers remain comparable between runs.
+    # the quasi-Newton block rules (carry H / count a failed block) compare a block's final loss
+    # with its STARTING loss on the same sample; False = the rule of the runs before 2026-12-09,
+    # which compared it with the previous block's loss on the previous sample
+    qn_like_for_like: bool = True
     rar_frac: float = 0.0
     rar_pool: int = 4
     radial: str = "log"              # "uniform" | "log" | "volume" | "hybrid"

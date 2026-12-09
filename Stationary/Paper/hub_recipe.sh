@@ -18,7 +18,11 @@
 #            (16 blocks), best field restored; points redrawn every 500 throughout; every run checked
 #            on 5 fresh samples.  The optimiser's absolute gradient test is OFF (--qn-gtol 0, since
 #            2026-12-09: at its old value 1e-9 it ended kerr_a06_one before the plateau rule; runs
-#            made before that date had it on, and only kerr_a06_one stopped on it, phase R).  Phases A-H were run the OLD way (`chain`: Adam 5000, then separate
+#            made before that date had it on, and only kerr_a06_one stopped on it, phase R).
+#            The inverse Hessian is carried across the redraws: a block is judged by its loss
+#            against its own starting loss on the same sample (2026-12-09; before, against the
+#            previous block's on the previous sample, which dropped it on sampling noise in 7-16%
+#            of the blocks of the Kerr runs -- phases a, b, c, and --qn-old-block-rule).  Phases A-H were run the OLD way (`chain`: Adam 5000, then separate
 #            SSBroyden stages of 10000, 2 axisymmetric / 4 in 3-D, no plateau stop), and the paper's
 #            numbers so far come from them.  The old way threw the inverse Hessian away at every stage
 #            and, since each stage counted its iterations from 0, REPLAYED stage 1's point draws in
@@ -371,21 +375,56 @@ fi
 #   kerr_a06_r100_rar_rs100  both.
 # Is the shorter interval more efficient?  Compare the fixed-sample loss against iterations and the
 # wall time of the [qn] line, besides the errors (scripts/grade_kerr.py, kerr_error_multipoles.py).
+# THESE THREE RAN UNDER THE OLD BLOCK RULE (--qn-old-block-rule keeps them reproducible): the
+# quasi-Newton phase compared a block's final loss with the previous block's loss on the previous
+# sample, and dropped the inverse Hessian when it was not lower.  With a redraw every block that is
+# sampling noise: kerr_a06_r100_rs100 lost H in 16 of its last 30 blocks and was stopped as
+# "stalled" at 12100 iterations.  Phases a and b repeat them under the corrected rule.
+B=("${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 100.0 --no-robin-source --com-pin 1,1.5,3,10,30,100)
+RS100=(--resample-every 100 --qn-block 100 --plateau-window 40); RSMOKE=()
+if [ "${SMOKE:-0}" = "1" ]; then RS100=(--resample-every 5 --qn-block 5); RSMOKE=(--resample-every 10); fi
+one_s() {   # one_s <tag> <flags after ONE...>: as `one` on kerr_a06_r100's flags, the extra flags AFTER the scheme's
+    local tag=$1; shift
+    train ${tag}_one "${B[@]}" "${ONE[@]}" "$@"
+    [ -f "$R/${tag}_one/fresh_samples.json" ] || "$PY" -u scripts/fresh_sample_loss.py "$R/${tag}_one" --n $NFRESH
+    "$PY" -u scripts/grade_kerr.py $R/${tag}_one || echo "!!! grade_kerr ${tag}_one failed"
+    "$PY" -u scripts/kerr_error_multipoles.py $R/${tag}_one || echo "!!! multipoles ${tag}_one failed"
+}
 if [[ $PHASES == *S* ]]; then
-    B=("${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 100.0 --no-robin-source --com-pin 1,1.5,3,10,30,100)
-    RS100=(--resample-every 100 --qn-block 100 --plateau-window 40); RSMOKE=()
-    if [ "${SMOKE:-0}" = "1" ]; then RS100=(--resample-every 5 --qn-block 5); RSMOKE=(--resample-every 10); fi
-    one_s() {   # one_s <tag> <flags after ONE...>: as `one` on kerr_a06_r100's flags, the extra flags AFTER the scheme's
-        local tag=$1; shift
-        train ${tag}_one "${B[@]}" "${ONE[@]}" "$@"
-        [ -f "$R/${tag}_one/fresh_samples.json" ] || "$PY" -u scripts/fresh_sample_loss.py "$R/${tag}_one" --n $NFRESH
+    one_s kerr_a06_r100_rar --rar-frac 0.5 --qn-old-block-rule "${RSMOKE[@]}"
+    one_s kerr_a06_r100_rs100 --qn-old-block-rule "${RS100[@]}"
+    one_s kerr_a06_r100_rar_rs100 --rar-frac 0.5 --qn-old-block-rule "${RS100[@]}"
+    note S "kerr_a06_r100 with residual-weighted / shorter resampling done"
+fi
+# ----------------------------------------------------------------- a, b, c: the corrected block rule
+# From 2026-12-09 a block's final loss is compared with its STARTING loss on the same sample
+# (Config.qn_like_for_like), so a redraw no longer costs the inverse Hessian.  Every Kerr run before
+# that lost it in 7 to 16% of its blocks, all in the slow part of the descent (Paper/NOTES.md).  The
+# same runs again, nothing else changed; the old ones are the controls:
+#   a  kerr_a06_r100_hfix            = kerr_a06_r100 (redrawn every 500, blocks of 250)
+#      kerr_a06_r100_hfix_rs100      = kerr_a06_r100_rs100 (redrawn every 100, blocks of 100)
+#   b  kerr_a06_r100_hfix_rar        = kerr_a06_r100_rar (--rar-frac 0.5)
+#      kerr_a06_r100_hfix_rar_rs100  = kerr_a06_r100_rar_rs100
+#   c  kerr_a06_hfix, kerr_a06_s1_hfix = kerr_a06_gtol0 (seed 0) and kerr_a06_s1 (seed 1), rho_out 10:
+#      does the 13x spread in loss between the two seeds survive?
+if [[ $PHASES == *a* ]]; then
+    one_s kerr_a06_r100_hfix "${RSMOKE[@]}"
+    one_s kerr_a06_r100_hfix_rs100 "${RS100[@]}"
+    note a "kerr_a06_r100 under the corrected block rule done (hfix, hfix_rs100)"
+fi
+if [[ $PHASES == *b* ]]; then
+    one_s kerr_a06_r100_hfix_rar --rar-frac 0.5 "${RSMOKE[@]}"
+    one_s kerr_a06_r100_hfix_rar_rs100 --rar-frac 0.5 "${RS100[@]}"
+    note b "kerr_a06_r100 with residual-weighted resampling under the corrected block rule done"
+fi
+if [[ $PHASES == *c* ]]; then
+    for sd in 0 1; do
+        tag=kerr_a06_hfix; [ $sd = 1 ] && tag=kerr_a06_s1_hfix
+        one $tag "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 10.0 --com-pin 1,1.5,3,6,10 --seed $sd
         "$PY" -u scripts/grade_kerr.py $R/${tag}_one || echo "!!! grade_kerr ${tag}_one failed"
         "$PY" -u scripts/kerr_error_multipoles.py $R/${tag}_one || echo "!!! multipoles ${tag}_one failed"
-    }
-    one_s kerr_a06_r100_rar --rar-frac 0.5 "${RSMOKE[@]}"
-    one_s kerr_a06_r100_rs100 "${RS100[@]}"
-    one_s kerr_a06_r100_rar_rs100 --rar-frac 0.5 "${RS100[@]}"
-    note S "kerr_a06_r100 with residual-weighted / shorter resampling done"
+    done
+    note c "kerr_a06 seeds 0 and 1 under the corrected block rule done"
 fi
 # ----------------------------------------------------------------- T: a second seed of kerr_a06
 # kerr_a06_s1 = kerr_a06 with --seed 1 (network initialisation and every point draw).  To compare with

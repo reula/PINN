@@ -164,3 +164,42 @@ def test_the_block_after_a_non_finite_one_runs_on_another_sample(tmp_path, monke
     assert calls[2]["v"] != calls[1]["v"], "the retry ran on the sample that had just failed"
     dump = np.load(tmp_path / "run" / "nonfinite_block0002.npz")
     assert np.allclose(dump["x"], calls[1]["x"])
+
+
+def _noisy_run(tmp_path, monkeypatch, extra):
+    """A phase that redraws its sample every block and lowers the loss by 0.1% per block: far
+    less than the sample-to-sample scatter of a 32-point sample."""
+    calls = []
+
+    def fake_minimize(fun_val, fun_val_grad, x0, options):
+        v = float(fun_val(x0))
+        calls.append({"H": np.asarray(options["initial_H"]), "v": v})
+        n = int(np.asarray(x0).size)
+        return types.SimpleNamespace(x=x0, fun=0.999 * v, nit=jnp.array(options["maxiter"]),
+                                     hess_inv=MARK * jnp.eye(n),
+                                     stats={"n_update": 1, "n_skip": 0, "n_first": 0})
+
+    monkeypatch.setattr(T, "_crunch_minimize", lambda *a, **k: (fake_minimize, "test-fake"))
+    cfg = parse_args(TINY + ["--outdir", str(tmp_path / "run"), "--steps", "0",
+                            "--lbfgs-steps", "120", "--qn-block", "10", "--plateau-min-iters", "-1",
+                            "--resample-every", "10"] + extra)
+    T.train(cfg, verbose=False)
+    return calls
+
+
+def test_a_redraw_does_not_cost_the_hessian(tmp_path, monkeypatch):
+    """Every Kerr run of 2026-12-08/09 dropped its inverse Hessian in 7-16% of its blocks, and
+    kerr_a06_r100_rs100_one stopped as "stalled": the block rules compared a block's final loss
+    with the previous block's loss ON THE PREVIOUS SAMPLE.  Each block here lowers the loss on its
+    own sample, so every one must hand its H on and the phase must run to its cap."""
+    calls = _noisy_run(tmp_path, monkeypatch, [])
+    assert len(calls) == 12, "the stall rule stopped a phase whose every block lowered the loss"
+    vs = [c["v"] for c in calls]
+    assert any(b > a for a, b in zip(vs, vs[1:])), "the test needs sample scatter above the descent"
+    for c in calls[1:]:
+        assert np.allclose(c["H"], MARK * np.eye(len(c["H"]))), "a redraw discarded the Hessian"
+
+
+def test_the_old_block_rule_is_still_there(tmp_path, monkeypatch):
+    calls = _noisy_run(tmp_path, monkeypatch, ["--qn-old-block-rule"])
+    assert any(np.allclose(c["H"], np.eye(len(c["H"]))) for c in calls[1:])
