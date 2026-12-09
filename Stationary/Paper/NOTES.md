@@ -1093,3 +1093,12 @@ psi, and omega is never needed.
       rotation condition on the same spheres, source-free;
    c. Z, `mn_b1_rot45_r100_src`: as b with the exact source.  Only the source differs.
    Results: pending.
+7. **Probe of `mn_b1_rot45_r100`** (job 1194383, short partition, the full settings; 8728 parameters,
+   0.57 GB inverse Hessian, 1.14 GiB of GPU memory, host memory flat after the first block):
+   Adam 3800 steps at 0.1 s (stopped on its plateau rule), loss 8.2e7 -> 3.2; SSBroyden 0.5 s per
+   iteration, 3.15 -> 1.21 -> 9.9e-2 in two blocks of 250, every update accepted.  The first loss
+   is 1e6 times the aligned run's (78): the cylindrical gauge source is
+   (h_rhorho - 1) h^{ij} d_j ln rho_n, singular on the tilted axis unless h_rhorho = 1 there, which
+   the axisymmetric network has by construction and the 3-D one has to learn (the gauge group led
+   the loss until Adam step 1400).  The rotated Weyl runs (`wr_rot45*`) had the same term.
+   Full runs, started clean under the corrected block rule: jobs 1194389 (Y), 1194390 (Z), 10 h.
