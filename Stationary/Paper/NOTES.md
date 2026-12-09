@@ -1057,9 +1057,20 @@ psi, and omega is never needed.
       (factor 5): the residual-selected half of the points sits at median rho 5.7 against 10.
    c. What is left in (dV, dpsi) outside rho = 3.16 is the symmetry modes (fit leaves 0.10):
       Ernst scale -4.6e-12 and mass -2.7e-12, i.e. a constant dV ~ 3 to 4e-12 at every radius.
-   d. The curvature invariants fell least (to 1e-10 inside rho = 10, but 3e-8 in rho > 31.6); whether
-      that outer value is the network or the grading's own second derivatives of a field known to
-      1e-12 is not checked yet.
+   d. The chart-independent errors fell least (to 1e-10 inside rho = 10, but 3e-8 in rho > 31.6).
+      Checked (`grade_kerr.py <run> --floor`, author's question): it is neither the grading nor a
+      derivative.  (i) Exact Kerr through the grading gives 1e-15 to 1e-14 in every region, so the
+      grading's own floor is seven decades lower (these four quantities use FIRST derivatives only,
+      of the Boyer-Lindquist r and cos(theta) rebuilt from the Ernst potential).  (ii) Exact Kerr
+      with V and psi shifted by CONSTANTS equal to the run's rms dV and dpsi of each region -- no
+      derivative error at all -- gives, in rho > 31.6, e_rr 1.1e-9, e_cc 9.5e-9, e_rc 1.6e-8, e_pp
+      9.4e-9 against the run's 1.15e-9, 3.6e-8, 3.1e-8, 1.6e-8 (and 3.3e-10, 5.6e-10, 5.9e-10,
+      3.8e-10 against 3.6e-10, 1.6e-9, 1.1e-9, 6.2e-10 in 10 < rho < 31.6).  So the outer value is
+      the field error divided by the size of the field: r and cos(theta) come from 1 - V ~ 2M/rho
+      = 1e-2 and psi ~ 2 M a cos(theta)/rho^2 = 3e-5 at rho = 100, and 4e-12 in V, 5e-13 in psi are
+      4e-10 and 2e-8 of those.  e_rr is explained entirely; the others within 2 to 4, the rest
+      being the radial variation of dpsi.  The far-zone "invariant error" of every Kerr table is
+      therefore a RELATIVE error of the twist potential, not a curvature error.
    e. From iteration ~20000 the loss stays at 1.6 to 2.1e-19 with 3 to 4 curvature pairs refused per
       block and no unit step: the stuck signature of the block-rule section, or the floor of double
       precision for this loss -- not distinguished.
@@ -1182,6 +1193,9 @@ psi, and omega is never needed.
    `mn_b1_hfix_one`, `mn_b1_r100_hfix_one`, `mn_b1_r100_src_hfix_one`; and `kerr_a06_r100_st2_rar`
    (second attempt), which keeps its name.
 
+**Executive report of this section, with the figure:** `Paper/notes/block_rule_report.md`
+(`Paper/fig_block_rule.py`, data `Paper/aux/block_rule_runs.json`).
+
 ## Manko-Novikov: gamma in closed form, the tilted solution, the runs at rho_out 100 (2026-12-09)
 
 1. **Same Kerr part as the Kerr runs.**  `mn_b1` and every run below use M = 0.5, a = 0.3 (a/M = 0.6),
@@ -1303,3 +1317,14 @@ psi, and omega is never needed.
    "Kerr" for the exact yardstick).
 11. **In the paper**: `sec:mn` (closed-form gamma, the run `mn_b1_one`, its curvature) and `sec:rotmn`
    (the rotated configuration, Table `tab:rotmn` with the four runs of item 9).
+12. **The closed form of gamma, its source checked** (2026-12-09, arXiv:0708.0628v2): Gair, Li and
+   Mandel, Phys. Rev. D 77, 024035 (2008), Eqs. (3c) (e^{2 gamma} = e^{2 gamma'} A/((x^2-1)(1-alpha^2)^2))
+   and (3h) (gamma'), which they take from Manko and Novikov 1992 with a typo of its Eq. (14)
+   corrected.  Same as item 2 here; the -2 enters ONCE (gamma' -> 0 at infinity needs it: the l = 0
+   term of the sum tends to 2), which the quadrature check confirms to 3e-16.  The paper cites
+   both.
+13. **Other seeds** (author, 2026-12-09: "a couple of new seeds"): `SEED=<n> ... --run X|Y|Z` gives
+   `mn_b1_r100_s<n>`, `mn_b1_r100_src_s<n>`, `mn_b1_rot45_r100_s<n>`, `mn_b1_rot45_r100_src_s<n>`.
+   Seeds 1 and 2 of all four: jobs 1194687-92, the recipe's block rule.  Question: is the lower
+   error of V and of the mass beyond rho = 10 with the outer source (item 9b) reproducible?
+   Results: pending.
