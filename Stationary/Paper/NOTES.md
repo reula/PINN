@@ -733,3 +733,27 @@ psi, and omega is never needed.
    e_pp 2.1e-8 in the inner bin.  Surface mass M(1 - 1.4e-7) at rho_in, M(1 + 1e-8) from rho = 3.2 out
    (harmonic: -1.7e-8, 1e-9).  So the weighted gauge is about 10x worse on every measure, with a 70x
    higher loss.  It plateaued earlier; whether a longer or retuned run closes the gap is not tested.
+10. **The multipole structure of the error** (`scripts/kerr_error_multipoles.py`, 2026-12-09):
+   Legendre coefficients c_l(rho) of the chart errors (dV, dpsi, dh_nn, dh_T; harmonic runs only)
+   and of e_rr, e_cc, e_rc, e_pp on 25 chart spheres; then a least-squares fit of (dV, dpsi) on
+   rho >= 3.16 to exact linearised modes of the stationary system: E -> (1+c)E (the Killing-vector
+   normalisation), psi -> psi + b, d/dM and d/da of Kerr, a z shift, a NUT 1/rho in psi; and of dh to
+   eps h_K + beta diag(1,1,-2) (h scaling, a symmetry; constant linear map of the chart, gauge).
+   a. Two components everywhere.  Near the hole (rho < ~3) a broadband error, flat in l up to l = 6
+      at least, both parities equally (the net has no reflection symmetry), no low-l ordering: the
+      network's approximation error, no multipole character.  Further out, smooth low-l curves.
+   b. `kerr_a06_one` (rho_out 10, exact Robin source): beyond rho 3.16 the modes explain 94% of the
+      scalar error (rms 1.4-1.7e-9 -> 0.7-1.2e-10) and 80% of dh.  c = 3.1e-9 (V_inf = 1 + 3e-9),
+      dM/M = 2.7e-9, da/a = -3.9e-9, b = 1.6e-10, NUT -2.7e-10, eps = 1.6e-9, beta = -6e-10; the
+      combination nearly vanishes on rho_in (inner Dirichlet).  The surface-mass error +3.3e-9 =
+      dM/M + eps/2.  So this run's error beyond the hole is almost entirely exact symmetry / family
+      modes, which cost nothing in the equations and are held only by the outer Robin terms (order
+      2, at rho_out = 10): the near-kernel directions asked for in item 8.
+   c. `kerr_a06_r100_one` (rho_out 100): the same modes are 10x smaller (c = 1.8e-10, dM/M 2e-10),
+      explain 80-90% of the scalar error on rho > 10 (1.2e-10 -> 1-3e-11), but the error is
+      dominated by the broadband near-hole part (scalars 2.5e-9, dh 3.4e-8 on rho < 3.16), which no
+      mode explains.  The near-hole dh is geometric, not gauge: e_* there are of the same size.
+   d. The invariant errors rise toward rho_out in every run, all l: the (r/M)^2 conditioning of
+      r, c = Re, -Im 2M/(1-E) / a, not an error growing outward.
+   e. `kerr_a06_wgt_one`: only e_* (no chart): broadband as well, 10x the harmonic run's; the mode
+      fit needs the weighted Kerr chart and was not done.
