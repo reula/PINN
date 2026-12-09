@@ -828,3 +828,22 @@ psi, and omega is never needed.
 4. Manko-Novikov probe (job 1194280, short): runs clean, loss falling as for Kerr, but ~0.6 s per Adam
    step (10x Kerr: the gamma quadrature in the exact boundary data, evaluated at every step).  Full
    run queued as job 1194291 (recipe_Q, multi, 36 h limit, started clean after the probe).
+
+## How the runs stopped: run A ended on the absolute gradient test (2026-12-09)
+
+1. The quasi-Newton phase has three stops: the plateau rule (best fixed-sample loss fell by less than
+   10% over 16 blocks = 4000 iterations), the cap (40000), and the optimiser's own test
+   `|grad|_2 <= qn_gtol` (`Config.qn_gtol = 1e-9`, `Jax/Crunch/Optimizers/minimize_backtracking.py`),
+   which is ABSOLUTE.  The curvature guards are relative already (`scale_invariant=1` in the `[qn]`
+   banner: `y.s <= 1e-14 |s||y|`), so the gradient test is the only absolute threshold left.
+2. Tally of the `[qn] SSBroyden: ... stop=` lines of the Mendieta logs (`logs/slurm_recipe_*.out`):
+   6 plateau, 4 cap (the old 10000-iteration stages), 1 converged.  The one is `kerr_a06_one` (run A):
+   `status 0, converged=True, stop=converged` after 28564 iterations at loss 3.34e-15.  Runs B, C, D
+   (losses 2e-13, 1.5e-11, 7e-13) stopped on the plateau rule.
+3. Run A's fixed-sample history before the stop: 4.10e-15, 3.76e-15, 3.41e-15 (falling ~9% per block
+   of 250), then 3.35e-15 flat for four blocks.  So the loss had flattened for 1000 iterations, which is
+   not the 4000 the plateau rule asks for: the run may or may not have been cut short.
+4. Test, recipe phase R (job 1194300): `kerr_a06_gtol0` = `kerr_a06` with `--qn-gtol 0`; only the
+   gradient tolerance differs.  Graded by grade_kerr.py and kerr_error_multipoles.py like run A.
+   If it goes lower, `--qn-gtol 0` belongs in the recipe (it changes nothing for the runs that
+   stopped on the plateau rule).  Result: pending.
