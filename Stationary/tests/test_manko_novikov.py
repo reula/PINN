@@ -67,3 +67,15 @@ def test_kerr_geometry_layer():
     I, J, S = gs.invariants(cv)
     assert abs(complex(S) - 1) < 1e-10
     assert float(cv["ric"]) < 1e-10 * np.sqrt(Kx)
+
+
+def test_gamma_closed_form_is_the_quadrature():
+    """The fields use the closed form of gamma; the radial quadrature of Ernst's first-order
+    equations is independent of it.  They must agree to round-off, for every parameter regime."""
+    pts = [(1.0, 0.2), (0.3, 1.2), (2.0, -1.5), (0.05, 3.0), (5.0, 4.0), (0.9, -0.6), (30.0, 10.0)]
+    for M, a, beta in ((0.5, 0.3, 1.0), (0.5, 0.3, 0.0), (0.5, 0.0, 1.0), (0.5, 0.3, -0.7)):
+        m = MankoNovikov(M, a, beta, n_quad=200)
+        for rho, z in pts:
+            gq = float(m.gamma_quad(jnp.asarray(rho), jnp.asarray(z)))
+            gc = float(m.gamma(jnp.asarray(rho), jnp.asarray(z)))
+            assert abs(gc - gq) < 5e-15, (M, a, beta, rho, z, gc, gq)

@@ -25,13 +25,23 @@ beta = 0 is Kerr (mass M, spin a_K); alpha = 0 is the static Schwarzschild + Wey
 CHECKED, not trusted -- `ernst_residual` evaluates the Ernst equation, and tests/
 scripts/check_manko_novikov.py verifies it to round-off, the Kerr limit and the full residual system.
 
-gamma is not taken from a closed form either: it is integrated from Ernst's first-order equations
+gamma satisfies Ernst's first-order equations
 
     gamma_rho = rho/(4 f^2) (|E_rho|^2 - |E_z|^2),     gamma_z = rho/(2 f^2) Re(E_rho conj E_z),
 
-along the radial ray from infinity (gamma -> 0), as weyl.k_of does for the static k (to which this
-reduces for E = e^{2U}).  The path stays at radius >= the target's, so a target outside the inner
-sphere never sees the horizon rod.  2026-12-09.
+and is available two ways.  `gamma_quad` integrates them along the radial ray from infinity
+(gamma -> 0), as weyl.k_of does for the static k (to which this reduces for E = e^{2U}); the path
+stays at radius >= the target's, so a target outside the inner sphere never sees the horizon rod.
+`gamma` is the closed form of the literature (same sources, also quoted from memory and CHECKED):
+
+    2 gamma = ln[ A / ((x^2 - y^2)(1 - alpha^2)^2) ] + 3 beta^2 (P3^2 - P2^2)/R^6
+              + 2 beta ( -2 + sum_{l=0}^{2} (x - y + (-1)^{2-l} (x + y)) P_l / R^{l+1} ),
+    A = (x^2 - 1)(1 + ab)^2 - (1 - y^2)(b - a)^2.
+
+The two agree to round-off (3e-16 at beta = 1, 0, -0.7 and at alpha = 0; tests/test_manko_novikov.py),
+and the closed form's own derivatives satisfy the first-order equations (check_manko_novikov.py, 3).
+The fields use the closed form since 2026-12-09: the quadrature inside the metric made every
+derivative of the exact boundary data cost n_quad evaluations (2 s per training step on mn_b1).
 """
 from __future__ import annotations
 
@@ -112,6 +122,26 @@ class MankoNovikov:
         return rho / (2 * f * f) * jnp.real(Er * jnp.conj(Ez))
 
     def gamma(self, rho, z):
+        """gamma in closed form (module docstring); `gamma_quad` is the independent quadrature."""
+        k, al, be = self.k, self.alpha, self.beta
+        Rp = jnp.sqrt(rho ** 2 + (z + k) ** 2)
+        Rm = jnp.sqrt(rho ** 2 + (z - k) ** 2)
+        x = (Rp + Rm) / (2 * k)
+        y = (Rp - Rm) / (2 * k)
+        R = jnp.sqrt(x * x + y * y - 1)
+        t = x * y / R
+        P = [_P(l, t) for l in range(3)]
+        P3 = 0.5 * (5 * t ** 3 - 3 * t)
+        sa = sum((x - y) * P[l] / R ** (l + 1) for l in range(3))
+        sb = sum((-1) ** (3 - l) * (x + y) * P[l] / R ** (l + 1) for l in range(3))
+        A_ = -al * jnp.exp(-2 * be * (-1 + sa))
+        B_ = al * jnp.exp(2 * be * (1 + sb))
+        A = (x * x - 1) * (1 + A_ * B_) ** 2 - (1 - y * y) * (B_ - A_) ** 2
+        s = sum((x - y + (-1) ** (2 - l) * (x + y)) * P[l] / R ** (l + 1) for l in range(3))
+        return (0.5 * jnp.log(A / ((x * x - y * y) * (1 - al * al) ** 2))
+                + 1.5 * be ** 2 * (P3 ** 2 - P[2] ** 2) / R ** 6 + be * (-2 + s))
+
+    def gamma_quad(self, rho, z):
         """gamma by quadrature along the RADIAL ray through (rho, z), from infinity.
 
         d gamma/dr = sin(th) gamma_rho + cos(th) gamma_z; both carry a factor rho, so the integrand

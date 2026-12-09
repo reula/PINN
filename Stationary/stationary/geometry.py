@@ -80,6 +80,25 @@ class SFields(NamedTuple):
     psi: jnp.ndarray
 
 
+def rotated_sfields(base, rot):
+    """A stationary solution in rotated coordinates: x -> R x.
+
+    h -> R h R^T and Gamma^i_{jk} -> R R R Gamma (one index up, two down), both at R^T x; V and the
+    twist potential psi are scalars (R is a proper rotation).  The same solution of the same
+    equations, which are covariant; what is NOT covariant is a gauge condition tied to an axis
+    (the cylindrical source of the Weyl-Papapetrou chart), which has to be rotated with it
+    (losses.gauge_source_of does, from the same angle).  As weyl.rotated_fields for the static case.
+    """
+    rot = jnp.asarray(rot)
+    Rt = rot.T
+
+    def fields(x):
+        f = base(Rt @ x)
+        return SFields(rot @ f.h @ Rt, jnp.einsum("ia,jb,kc,abc->ijk", rot, rot, rot, f.G),
+                       f.lam, f.psi)
+    return fields
+
+
 # ------------------------------------------------------------------ christoffel
 def christoffel(h: Callable, x):
     """G[i,j,k] = Gamma^i_{jk} of the metric h (analytic reference path)."""

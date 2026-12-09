@@ -123,12 +123,20 @@ def exact_asset(cfg: Config, n_quad: int | None = None):
     64 nodes is accurate to ~1e-12 away from the rods.  None (the default) means
     `cfg.weyl_n_quad`, so training and every boundary condition are untouched.
     """
-    if getattr(cfg, "kerr", False) and getattr(cfg, "mn_beta", None) is not None:
-        from .manko_novikov import mn_fields
-        return mn_fields(cfg.kerr_M, cfg.kerr_a, cfg.mn_beta, cfg.mn_n_quad)
     if getattr(cfg, "kerr", False):
-        from .kerr import kerr_fields
-        return kerr_fields(cfg.kerr_M, cfg.kerr_a)
+        if getattr(cfg, "mn_beta", None) is not None:
+            from .manko_novikov import mn_fields
+            base = mn_fields(cfg.kerr_M, cfg.kerr_a, cfg.mn_beta, cfg.mn_n_quad)
+        else:
+            from .kerr import kerr_fields
+            base = kerr_fields(cfg.kerr_M, cfg.kerr_a)
+        if getattr(cfg, "weyl_rotate_deg", 0.0):
+            # the spin axis tilted in the z-x plane (--rotate-deg): no symmetry left for the
+            # network, the exact fields rotated with it (geometry.rotated_sfields)
+            from .geometry import rotated_sfields
+            from .weyl import rotation_matrix
+            return rotated_sfields(base, rotation_matrix(cfg.weyl_rotate_deg))
+        return base
     if getattr(cfg, "weyl", False):
         from .weyl import Rods, rotated_fields, rotation_matrix
         rot = (rotation_matrix(cfg.weyl_rotate_deg)
@@ -2320,7 +2328,7 @@ def parse_args(argv=None):
                         "not change")
     p.add_argument("--weyl-half-gap", type=float, default=None, dest="weyl_half_gap")
     p.add_argument("--weyl-n-quad", type=int, default=None, dest="weyl_n_quad")
-    p.add_argument("--weyl-rotate-deg", type=float, default=None, dest="weyl_rotate_deg",
+    p.add_argument("--weyl-rotate-deg", "--rotate-deg", type=float, default=None, dest="weyl_rotate_deg",
                    help="rotate the configuration by this angle in the z-x plane (about +y). "
                         "The inner data and the gauge source rotate with it, and the solution "
                         "loses every symmetry, so this needs the 3-D ansatz (--weyl picks it)")
@@ -2678,7 +2686,11 @@ def parse_args(argv=None):
             # chart, whose h has the Weyl form, so the cylindrical source makes it exact
             cfg.gauge_source = "none" if cfg.mn_beta is None else "cylindrical"
         if a.arch is None:
-            cfg.arch = "axisym_hybrid"
+            # a tilted spin axis leaves no symmetry: the 3-D metric-only network
+            cfg.arch = "hybrid" if cfg.weyl_rotate_deg else "axisym_hybrid"
+        elif cfg.weyl_rotate_deg and cfg.arch != "hybrid":
+            raise SystemExit("--kerr/--mn-beta with --rotate-deg needs --arch hybrid: the "
+                             "axisymmetric network is about the z axis")
         if a.outer_bc is None:
             cfg.outer_bc = "robin"
         if a.lam_inf is None:

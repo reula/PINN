@@ -968,3 +968,46 @@ psi, and omega is never needed.
 5. To read first when they finish: the fixed-sample loss after 2000 iterations against its start, the
    fresh/training ratio, then grade_kerr.py and the mode fit.  A second stage lowers the loss, so it
    should act on the broadband near-hole error and not on the symmetry-mode part.  Result: pending.
+
+## Manko-Novikov: gamma in closed form, the tilted solution, the runs at rho_out 100 (2026-12-09)
+
+1. **Same Kerr part as the Kerr runs.**  `mn_b1` and every run below use M = 0.5, a = 0.3 (a/M = 0.6),
+   the `KERR` settings of the recipe; `kerr_a06` names a/M.  beta = 1.
+2. **gamma in closed form** (`MankoNovikov.gamma`; the radial quadrature is kept as `gamma_quad`):
+   2 gamma = ln[A/((x^2 - y^2)(1 - alpha^2)^2)] + 3 beta^2 (P3^2 - P2^2)/R^6
+   + 2 beta(-2 + sum_l (x - y + (-1)^(2-l)(x + y)) P_l/R^(l+1)), A = (x^2 - 1)(1 + ab)^2 - (1 - y^2)(b - a)^2.
+   Quoted from memory of the literature and checked: it agrees with the quadrature to 3e-16 at
+   (a/M, beta) = (0.6, 1), (0.6, 0), (0, 1), (0.6, -0.7) (tests/test_manko_novikov.py), its own
+   derivatives satisfy Ernst's first-order equations to 5.9e-16, and check_manko_novikov.py passes
+   with it (residual system <= 4.2e-15, surface mass 0.5 to 12 digits, axis moments J = 0.15 = M a,
+   M2 = -0.109).  Why: the quadrature sat inside every derivative of the exact boundary data and
+   `mn_b1` ran at about 2 s per step (1800 Adam steps in 65 min).  `mn_b1` restarted with it.
+3. **The tilted solution** (`--rotate-deg`, the same field as `--weyl-rotate-deg`):
+   `geometry.rotated_sfields` (h -> R h R^T, Gamma likewise, V and psi scalars, at R^T x) in
+   `train.exact_asset` for --kerr and --mn-beta; the network becomes the 3-D `hybrid` one with the psi
+   output; the cylindrical gauge source is rotated with the axis (`losses.gauge_source_of`, as for the
+   tilted Weyl rods).  `tests/test_rotated_stationary.py` (5): tilted Kerr (harmonic gauge) and tilted
+   Manko-Novikov (rotated cylindrical source) satisfy the residual system to 2e-11, and the UNROTATED
+   cylindrical condition does not hold; both are zeros of the inner and outer boundary terms; the whole
+   loss vanishes on the exact tilted fields (< 1e-18) and has a gradient on the network; psi is odd
+   about the plane normal to the tilted axis; the centre-of-mass flux of the exact charts vanishes
+   (the rotation flux too, 1e-16: both targets are zero).
+4. **Which shell for the pair with / without the outer source.**  Residual of the SOURCE-FREE Robin
+   condition on the exact solution (rms on rho_out; h / V / psi):
+   | | rho_out 10 | rho_out 100 |
+   | Kerr | 7.8e-8 / 3.2e-6 / 3.8e-6 | 6.1e-13 / 3.1e-11 / 4.6e-11 |
+   | Manko-Novikov beta = 1 | 2.0e-8 / 1.3e-6 / 2.5e-6 | 1.6e-12 / 1.3e-11 / 2.9e-11 |
+   At rho_out = 10 a source-free run would differ from the exact solution by the condition's defect,
+   not by the solver's error; at 100 the defect is below anything the network reaches.  So the pair
+   is made at rho_out 100.
+5. **`scripts/grade_exact.py`**: errors against the run's own exact solution in its chart (shell and
+   four bins in log rho), surface mass, centre-of-mass and rotation fluxes, and the defect of item 4.
+   On `kerr_a06_gtol0_one` it reproduces grade_kerr.py's chart errors digit for digit.
+6. **Runs** (recipe phases; all Manko-Novikov beta = 1, a/M = 0.6, rho_out 100, CoM spheres
+   1, 1.5, 3, 10, 30, 100, cylindrical gauge source):
+   a. X, aligned, axisymmetric network (width 20, 16384 points): `mn_b1_r100` (source-free),
+      `mn_b1_r100_src` (exact source) -- the twins of `kerr_a06_r100` and `kerr_a06_r100_src`;
+   b. Y, `mn_b1_rot45_r100`: tilted 45 deg, 3-D network (width 40, 32768 + 2048 + 2048 points),
+      rotation condition on the same spheres, source-free;
+   c. Z, `mn_b1_rot45_r100_src`: as b with the exact source.  Only the source differs.
+   Results: pending.

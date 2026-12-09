@@ -342,6 +342,7 @@ fi
 # fields in the same chart, and by scripts/geometry_stationary_runs.py (2026-12-09).
 if [[ $PHASES == *Q* ]]; then
     one mn_b1 "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --mn-beta 1.0 --rho-out 10.0 --com-pin 1,1.5,3,6,10
+    "$PY" -u scripts/grade_exact.py $R/mn_b1_one || echo "!!! grade_exact mn_b1_one failed"
     note Q "Manko-Novikov run done"
 fi
 # ----------------------------------------------------------------- R: kerr_a06 without the gradient stop
@@ -444,6 +445,42 @@ fi
 if [[ $PHASES == *W* ]]; then
     stage2 kerr_a06_r100_st2_rnd --stage-out-std 1e-2
     note W "kerr_a06_r100_st2_rnd (second stage, random last layer) done"
+fi
+# ----------------------------------------------------------------- X, Y, Z: Manko-Novikov at rho_out 100, aligned and tilted
+# The known-solution test of the FULL stationary system.  Manko-Novikov with the same Kerr part as the
+# Kerr runs (M 0.5, a 0.3: a/M = 0.6) and beta = 1, on the shell of the quadrupole runs (rho_out 100,
+# CoM spheres 1, 1.5, 3, 10, 30, 100), with the outer Robin condition source-free and with its exact
+# source.  The source-free condition is violated by the exact solution at 1e-6 on rho_out = 10 and at
+# 1e-11 on rho_out = 100 (scripts/grade_exact.py prints it), so the pair is made at 100, where the
+# difference to the exact solution is the solver's error in both.  gamma is in closed form since
+# 2026-12-09 (stationary/manko_novikov.py), so these cost what a Kerr run costs.
+#   X  aligned, axisymmetric network (width 20, 16384 points), the twins of kerr_a06_r100 and
+#      kerr_a06_r100_src:  mn_b1_r100 (source-free),  mn_b1_r100_src (exact source);
+#   Y  mn_b1_rot45_r100      spin axis tilted 45 deg in the z-x plane (--rotate-deg 45), 3-D network
+#                            (width 40, 32768 + 2048 + 2048 points), source-free; the cylindrical gauge
+#                            source is rotated with the axis; rotation condition on the CoM spheres;
+#   Z  mn_b1_rot45_r100_src  the same with the exact outer source.  Only the source differs from Y.
+# Graded by scripts/grade_exact.py (errors against the exact fields in the same chart, by region;
+# surface mass; centre-of-mass and rotation fluxes).
+MN=("${KERR[@]}" --mn-beta 1.0 --rho-out 100.0 --com-pin 1,1.5,3,10,30,100)
+mn_one() {  # mn_one <tag> <flags...>: `one`, then the grading against the exact solution
+    one "$@"
+    "$PY" -u scripts/grade_exact.py $R/${1}_one || echo "!!! grade_exact ${1}_one failed"
+}
+if [[ $PHASES == *X* ]]; then
+    mn_one mn_b1_r100 "${NUM[@]}" "${AX[@]}" "${MN[@]}" --no-robin-source
+    mn_one mn_b1_r100_src "${NUM[@]}" "${AX[@]}" "${MN[@]}"
+    note X "aligned Manko-Novikov at rho_out 100 done (mn_b1_r100, mn_b1_r100_src)"
+fi
+if [[ $PHASES == *Y* ]]; then
+    mn_one mn_b1_rot45_r100 "${NUM[@]}" "${TD[@]}" "${MN[@]}" --rotate-deg 45 \
+        --rot-pin 1,1.5,3,10,30,100 --no-robin-source
+    note Y "tilted Manko-Novikov, source-free, done (mn_b1_rot45_r100)"
+fi
+if [[ $PHASES == *Z* ]]; then
+    mn_one mn_b1_rot45_r100_src "${NUM[@]}" "${TD[@]}" "${MN[@]}" --rotate-deg 45 \
+        --rot-pin 1,1.5,3,10,30,100
+    note Z "tilted Manko-Novikov with the exact outer source done (mn_b1_rot45_r100_src)"
 fi
 echo "=== hub_recipe $PHASES finished $(date -u '+%F %T UTC')"
 note done "phases $PHASES finished"
