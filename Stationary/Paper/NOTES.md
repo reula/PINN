@@ -696,3 +696,19 @@ psi, and omega is never needed.
    c. surface mass M (1 + 3e-9) on all five spheres from rho = 1 to 10.
    e_pp was first defined relative (/ sin^2 theta); that read 6e-6 rms, max 4e-4, all of it on the axis.
    It is now absolute on the sin^2 scale like e_cc.
+6. **The H^2 fits** (phase O, job 1193958, 500 Adam + SSBroyden/Wolfe, 16384 points per draw):
+   a. `fit_kerr_a06` (rho_out 10, 751 s, 41 blocks): rms |dh| 5.2e-11 (max 3.4e-10), |dV| 3.3e-11,
+      |dpsi| 6.1e-11, mass to 4e-10 -- 70x more accurate than kerr_a06_one.  But its PINN loss is
+      7.4e-12 against the run's 3.3e-15:
+      | term | run | fit |  ricci 1.1e-15 | 1.7e-15;  gauge 8.2e-16 | 8.3e-17;  lam_eq 8.1e-16 | 2.4e-14;
+      psi_eq 4.4e-16 | 6.6e-14;  outer h/lam/psi 2-5e-19 | 7e-15/2e-14/4e-14 (weight 100: the fit's loss).
+      The run's error sits in directions the loss hardly sees: a 2000x lower loss with a 70x larger
+      error.  The fit's loss is the outer Robin terms, third radial derivatives, which H^2 does not
+      control: the H^3 fit (job 1194003, runs/fit_kerr_a06_H3) separates "the optimiser found a
+      different minimum" from "the objective cannot pin the error below ~1e-9".
+   b. `fit_kerr_a06_r100` (rho_out 100): rms |dh| 8.0e-11, |dV| 5.6e-11, |dpsi| 6.7e-11, mass to
+      1e-10 - 7e-9; PINN loss 3.4e-10, now from the rho^4-weighted far-field lam_eq (1.0e-10) and psi_eq
+      (2.6e-10) terms.
+   c. The chart-independent errors of the fits (e_cc, e_rc ~1e-7 at rho_out 10, ~5e-6 at 100) are
+      LARGER than the run's although their fields are better: they carry derivatives of psi amplified
+      by ~(r/M)^2.  Read them in the near bins (fit: 1.4-3.5e-9 at rho < 1.8).
