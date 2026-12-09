@@ -487,7 +487,10 @@ class Config:
     vtk_n_half: int = 20           # points per half axis (geometric -> clusters at rho_in)
     vtk_physical_inner: float = 1.0  # the inner radius in the coordinates to write out
     qn_block: int = 250
-    qn_gtol: float = 1e-9
+    # 0 = the optimiser's gradient test is OFF (default since 2026-12-09).  The test is ABSOLUTE,
+    # |grad|_2 <= qn_gtol, and at 1e-9 it ended kerr_a06_one at loss 3.3e-15 before the plateau rule
+    # could judge it (Paper/NOTES.md, "How the runs stopped").  The plateau rule and the cap decide.
+    qn_gtol: float = 0.0
     # SSBroyden's line search: "armijo" -- Crunch's backtracking (bfgs_backtracking.py: sufficient
     # decrease only, alpha <= 1, no curvature condition, so y.s > 0 is not guaranteed and the
     # inverse-Hessian update can lose positive definiteness) -- or "wolfe": Crunch's bfgs.py, JAX's

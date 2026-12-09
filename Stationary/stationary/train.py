@@ -2006,7 +2006,8 @@ def parse_args(argv=None):
                         "way to run to --lbfgs-steps -- passing a value above the cap also "
                         "works, but passing exactly the cap stops one iteration short")
     p.add_argument("--qn-gtol", type=float, default=None,
-                   help="quasi-Newton stop on ||grad||_inf")
+                   help="quasi-Newton stop on |grad|_2 <= this, an ABSOLUTE test (default 0 = off: the "
+                        "plateau rule and the iteration cap decide)")
     p.add_argument("--plateau-window", type=int, default=None, dest="plateau_window",
                    help="quasi-Newton window rule: stop when the best fixed-sample loss fell by less "
                         "than --plateau-frac over the last N blocks (0 = off)")

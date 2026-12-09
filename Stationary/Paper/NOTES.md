@@ -845,5 +845,11 @@ psi, and omega is never needed.
    not the 4000 the plateau rule asks for: the run may or may not have been cut short.
 4. Test, recipe phase R (job 1194300): `kerr_a06_gtol0` = `kerr_a06` with `--qn-gtol 0`; only the
    gradient tolerance differs.  Graded by grade_kerr.py and kerr_error_multipoles.py like run A.
-   If it goes lower, `--qn-gtol 0` belongs in the recipe (it changes nothing for the runs that
-   stopped on the plateau rule).  Result: pending.
+   Result: pending.
+5. **Decision (user, 2026-12-09): the gradient test is off in the recipe and by default.**
+   `Config.qn_gtol = 0.0` (`stationary/problem.py`), and `--qn-gtol 0` is written out in the recipe's
+   `ONE` and `SSB` settings (`Paper/hub_recipe.sh`).  Only the plateau rule and the iteration cap stop a
+   quasi-Newton phase.  Runs made before this date had the test at 1e-9; of the logged ones only
+   `kerr_a06_one` stopped on it, so the others are unaffected.  Tests test_qn_phase, test_qn_merged,
+   test_qn_stall, test_pipeline pass (48).  The Manko-Novikov run was restarted in the new recipe
+   (it was 25 minutes into its Adam phase).

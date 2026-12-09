@@ -16,7 +16,9 @@
 #            fell by less than 30% over 1000 steps; then SSBroyden (strong Wolfe) up to 40000
 #            iterations, stopped when its best fixed-sample loss fell by less than 10% over 4000
 #            (16 blocks), best field restored; points redrawn every 500 throughout; every run checked
-#            on 5 fresh samples.  Phases A-H were run the OLD way (`chain`: Adam 5000, then separate
+#            on 5 fresh samples.  The optimiser's absolute gradient test is OFF (--qn-gtol 0, since
+#            2026-12-09: at its old value 1e-9 it ended kerr_a06_one before the plateau rule; runs
+#            made before that date had it on, and only kerr_a06_one stopped on it, phase R).  Phases A-H were run the OLD way (`chain`: Adam 5000, then separate
 #            SSBroyden stages of 10000, 2 axisymmetric / 4 in 3-D, no plateau stop), and the paper's
 #            numbers so far come from them.  The old way threw the inverse Hessian away at every stage
 #            and, since each stage counted its iterations from 0, REPLAYED stage 1's point draws in
@@ -69,11 +71,11 @@ QP=(--R0 0.5773502691896258 --rho-in 1.0 --rho-out 100.0 --inner-radius 1.0 --vt
     --com-pin 1,1.5,3,10,30,100)
 S2_Q=-0.08333333333333333
 ADAM=(--steps 5000 --plateau-min-iters -1 --lbfgs-steps 0)
-SSB=(--steps 0 --qn-method ssbroyden --qn-linesearch wolfe --lbfgs-steps 10000 --plateau-min-iters -1)
+SSB=(--steps 0 --qn-method ssbroyden --qn-linesearch wolfe --lbfgs-steps 10000 --plateau-min-iters -1 --qn-gtol 0)
 # the single-run scheme (`one`); the windows are calibrated on the histories of phases A-H (NOTES.md)
 ONE=(--steps 5000 --adam-plateau-window 5 --adam-plateau-frac 0.3
      --qn-method ssbroyden --qn-linesearch wolfe --lbfgs-steps 40000
-     --plateau-window 16 --plateau-frac 0.1 --plateau-min-iters -1 --snapshot-every 1000)
+     --plateau-window 16 --plateau-frac 0.1 --plateau-min-iters -1 --snapshot-every 1000 --qn-gtol 0)
 NFRESH=5
 SPEC_L14=(--nonlinear --ls 0,2,4,6,8,10,12,14 --n-radial 48 --n-coll 4000 --n-bnd 600 --iters 14 --tag l14)
 R=runs
@@ -347,7 +349,9 @@ fi
 # test |grad|_2 <= qn_gtol = 1e-9, at loss 3.3e-15, and not the plateau rule (the only one of the logged
 # runs that did; the curvature guards are already relative, scale_invariant).  kerr_a06_gtol0 is
 # kerr_a06 with --qn-gtol 0, so only the plateau rule or the 40000 cap can stop it: was run A cut
-# short?  Only the gradient tolerance differs (2026-12-09).
+# short?  Only the gradient tolerance differs (2026-12-09).  Since the same day --qn-gtol 0 is the
+# recipe (ONE, SSB) and the code's default, so this run is simply kerr_a06 in the present recipe; the
+# flag is repeated here so that the phase says what it tests.
 if [[ $PHASES == *R* ]]; then
     one kerr_a06_gtol0 "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 10.0 --com-pin 1,1.5,3,6,10 --qn-gtol 0
     "$PY" -u scripts/grade_kerr.py $R/kerr_a06_gtol0_one || echo "!!! grade_kerr kerr_a06_gtol0_one failed"
