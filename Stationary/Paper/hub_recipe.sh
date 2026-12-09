@@ -552,13 +552,14 @@ fi
 # Everything as in kerr_a06_r100_st2_rar, the second stage that reached 2.5e-11 on Kerr (phase V):
 # no Adam, zero last layer, first-layer scale 3, twice the first stage's points, residual-selected
 # sampling redrawn every 100 (ST_RS), the same-sample block rule (--qn-like-for-like).  What differs
-# is what the 3-D network needs: the correction's width ST3_WIDTH (default 60: 19088 parameters, an
-# inverse Hessian of 2.9 GB, hence --qn-max-H-gb 4; the Kerr stage had twice its first stage's
-# width, which here would be 80 and 9 GB) and eps = 3e-7, which is to the first stages' rms error
-# of h (8.0e-7, 5.4e-7) what 1e-8 was to that of kerr_a06_r100_one (2.2e-8).
+# is what the 3-D network needs: the correction's width ST3_WIDTH = 40, the first stage's own (8728
+# parameters).  The Kerr stage had twice its first stage's width; here 80 is out of reach (an
+# inverse Hessian of 9 GB) and 60 at 65536 points did not fit a 24 GB card next to the first stage
+# (probe 1194693, 2026-12-09), while 40 fits and its first blocks fall as the Kerr stage's did
+# (probe 1194694).  eps = 3e-7: 0.022 sqrt(first-stage loss) is 3.9e-7 and 3.5e-7 (phase h's rule).
 #   PROBE=<n> bash ... --run f   the first n iterations only, into <tag>_w<width>_probe (timing and
 #                                the first blocks, on the short partition, before the full run).
-ST3_WIDTH=${ST3_WIDTH:-60}
+ST3_WIDTH=${ST3_WIDTH:-40}
 ST3_NET=(--width $ST3_WIDTH --qn-max-H-gb 4 --n-coll 65536 --n-bnd 4096 --n-bnd-outer 4096)
 [ "${SMOKE:-0}" = "1" ] && ST3_NET=(--width 8 --n-coll 512 --n-bnd 128 --n-bnd-outer 128)
 stage2_tilted() {  # stage2_tilted <first stage> <tag> <extra flags...>
