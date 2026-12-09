@@ -810,3 +810,21 @@ psi, and omega is never needed.
    d. Exact Manko-Novikov through the same tool (`--exact-mn`, `runs/_mn_exact`): abs(K/K_Kerr - 1)
       up to 0.7 near the hole, abs(S - 1) up to 0.24, abs(Ric^(4))/sqrt K 2e-15 median (rebuilt metric
       vacuum): the test differs from Kerr at O(1) near the hole.
+
+## Kerr run D: rho_out 100 WITH the exact Robin source (2026-12-09, phase P, job 1194266)
+
+1. `kerr_a06_r100_src_one`: only the source differs from `kerr_a06_r100_one`.  Loss 7.0e-13 (fresh
+   7.4e-13) after 18500 SSBroyden iterations (28 min, plateau stop; the run without the source went on
+   to 31750 and 2.1e-13).  rms |dh| 5.9e-8 (max 1.4e-6), |dV| 2.3e-9, |dpsi| 1.8e-9; dh by bin 1.2e-7
+   (rho 1-3.2), 6.0e-9, 4.4e-10, 1.7e-10; invariants in the inner bin 1.9e-7 / 3.2e-7 / 2.1e-7 /
+   5.7e-8; surface mass M(1 - 2.5e-8) at rho_in, M(1 - 5e-9) from rho = 10 out; curvature
+   |K/K_Kerr - 1| median 2.8e-8 (inner quarter 5.0e-7), Ricci^(4)/sqrt K 2.3e-8, NUT ~5e-9.
+2. So the exact source does not help at rho_out = 100: D is 2-3x WORSE than the homogeneous run, not
+   better.  The 6x between `kerr_a06_one` (rho_out 10) and `kerr_a06_r100_one` is therefore the
+   shell: the same 2306-parameter network resolving two decades instead of one, with the error
+   concentrated near the hole.  The symmetry modes are small here (scale ~1e-12, dM/M -4e-9) and
+   explain 57% of the scalar error beyond rho 3.16; the near-hole error is broadband.
+3. Paper: row D of the Kerr table and the sentence after it.
+4. Manko-Novikov probe (job 1194280, short): runs clean, loss falling as for Kerr, but ~0.6 s per Adam
+   step (10x Kerr: the gamma quadrature in the exact boundary data, evaluated at every step).  Full
+   run queued as job 1194291 (recipe_Q, multi, 36 h limit, started clean after the probe).
