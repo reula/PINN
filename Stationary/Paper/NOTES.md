@@ -1394,4 +1394,27 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
    points) was evaluated in one piece, twice the training batch.  `residual_weighted_batch` now
    evaluates it in pieces of n_coll points.  Before that the first step had already asked for
    17 GiB in one request, as phases I and J did at this width and point count (they needed the
-   platform allocator).  Width 40 (job 1194694): passed the first redraw; result pending.
+   platform allocator).  Width 40 (job 1194694): fits one card (1.1 of 17.7 GiB between blocks),
+   1.32 s per iteration (600 in 792 s), and its six blocks, each on a newly selected sample, are
+   flat: 4.93, 4.86, 4.95, 4.91, 4.98, 4.96 e-10 (start 3.34e-10 on the base sampling).  The Kerr
+   stage's first six were 3.64, 3.47, 3.52, 3.47, 3.38, 3.45 e-13, a fall of 5%, before it
+   accelerated.  So: it runs and does not diverge; whether it descends is not shown yet.
+7. **Two cards** (author, 2026-12-09: "we can submit to a couple of A30, the code already allows
+   it").  `--shard-coll` splits the collocation points over the visible devices;
+   `residual_weighted_batch` did not know of it: the pool is now evaluated in pieces of
+   n_coll / devices points and the base draw is gathered before the selected points are joined
+   (`tests/test_shard_coll.py`, two emulated devices: same selection as on one device, the batch
+   comes back split, a phase with it runs).  With it:
+   a. phases f, g at correction width 60, 65536 points split over two cards (the width-40 jobs
+      1194710, 1194711 were cancelled while pending);
+   b. phase i, the hard end: `hs_025_n65k_w3` and `hs_030_n65k_w3` (width 40 at 65536) get a stage
+      of width 60 at 131072 + 8192 + 8192 points, split.  Twice the width (80) is not possible:
+      33125 parameters are an inverse Hessian of 8.8 GB, and the points are not what limits it.
+      eps by item 3's rule (3e-7 for -1/4).  Graded against `specref_nonlinear_damp` (-1/4) and
+      `specref_nonlinear_big_l20` (-0.30).
+   Probes of 300 iterations with `--gres=gpu:2` on the short partition first: jobs 1194717
+   (tilted, width 60) and 1194718 (hard end, -1/4).  Results: pending.
+8. **The same-sample rule is the stuck rule with tolerance zero** (author's question, 2026-12-09):
+   the line search accepts only steps that lower the loss, so a block ends below its own start
+   whenever it accepted a step, and H is never reset.  All the stages of this section therefore
+   run with "never restart"; nothing releases them if they get stuck.
