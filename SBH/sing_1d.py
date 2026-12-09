@@ -312,14 +312,10 @@ jax, jnp, np = ns["jax"], ns["jnp"], ns["np"]
 ON_GPU = jax.devices()[0].platform == "gpu"
 
 
-_sym_H = jax.jit(lambda H: 0.5 * (H + H.T))
-
-
 class _OptsOnce(dict):
     """Optimiser options whose 'initial_H' is handed over once: the optimiser's options.get('initial_H', ...) removes
     it from the dict, so the matrix the segment starts from is freed at the optimiser's first update, as the identity
-    of a run without --keep_H is. (A plain dict kept it alive for the whole segment: one more n x n matrix, 2.9 GB
-    at 6 x 60, and the probe of 2026-12-09 ran out of GPU memory on the hub at iteration 3000.)"""
+    of a run without --keep_H is."""
     def get(self, k, d=None):
         return self.pop(k, d) if k == "initial_H" else super().get(k, d)
 
@@ -327,22 +323,26 @@ class _OptsOnce(dict):
 def qn_segment(mb, fl, fvg, w, opts, box):
     """One quasi-Newton segment (--n_change iterations on one draw of points). box is a one-element list holding the
     inverse Hessian to start from (None: the scaled identity, as every run before 2026-12-09); with --keep_H the
-    matrix the optimiser ends with is left there for the next segment (symmetrised against round-off, 1e-12
-    relative per segment; None if it is not finite). Returns the parameters and the optimiser's counters. No
-    reference to a matrix is kept here or in the caller beyond box, so the memory in use is that of a run without
-    the flag."""
+    matrix the optimiser ends with is left there for the next segment. Returns the parameters and the optimiser's
+    counters.
+    Between segments the matrix waits in HOST memory (a numpy array), symmetrised there against round-off (1e-12
+    relative per segment), and is dropped if it is not finite. On the GPU nothing of its size then survives a
+    segment, as in a run without the flag: an n x n block left in the device pool across the redraw (2.9 GB at
+    6 x 60) fragmented the pool, and the two first probes (hub, 14.7 GB pool, 2026-12-09) died of GPU memory at a
+    hand-over, at iteration 3000 and at iteration 250. Cost: two copies of the matrix across the bus per segment."""
     o = _OptsOnce(opts)
     if box[0] is not None:
-        o["initial_H"], box[0] = box[0], None
+        o["initial_H"], box[0] = jnp.asarray(box[0]), None
     res = mb.minimize(fl, fvg, w, o)
     assert "initial_H" not in o, "the optimiser did not take the carried inverse Hessian"
     st = dict(getattr(res, "stats", None) or {})
     x = res.x
     if a.keep_H:
-        Hn = res.hess_inv
+        Hn = np.array(res.hess_inv)                       # device -> host; the device copy goes with res
         del res
-        Hn = _sym_H(Hn)
-        if bool(jnp.isfinite(jnp.trace(Hn))) and bool(jnp.all(jnp.isfinite(x))):
+        Hn += Hn.T
+        Hn *= 0.5
+        if np.isfinite(np.trace(Hn)) and bool(jnp.all(jnp.isfinite(x))):
             box[0] = Hn
         else:
             st["n_reset"] = st.get("n_reset", 0) + 1
