@@ -172,6 +172,11 @@ AxisymHybridNet (this run's `--width/--depth`) with its last layer at zero, so t
 at the first stage; `--stage-first-scale 3` multiplies its first-layer weights.  A staged run finds its
 base under `runs/_remote/` too.  `tests/test_staged_axisym.py`; first runs: `Paper/hub_recipe.sh`
 phases U and V, on `kerr_a06_r100_one` (Paper/NOTES.md, "A second stage on kerr_a06_r100_one").
+The **3-D stationary network** (`--arch hybrid --kerr`, the tilted Manko-Novikov runs) has the same
+second stage since 2026-12-09: the correction is a second `HybridNet` (`first_scale`, `raw_lam`), so
+`h_c - delta` is a full symmetric matrix; `tests/test_staged_3d.py`; recipe phases f and g
+(`PROBE=<n>` runs the first n iterations into `<tag>_w<width>_probe`).  The static 3-D network still
+gets the older `StagedNet` below.
 
 `--rar-frac f` (2026-12-09) is **residual-weighted resampling**: at every redraw after the first a
 fraction `f` of the collocation points is selected from a pool of `--rar-pool` (4) times as many

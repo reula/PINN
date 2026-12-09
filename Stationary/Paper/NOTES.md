@@ -1328,3 +1328,21 @@ psi, and omega is never needed.
    Seeds 1 and 2 of all four: jobs 1194687-92, the recipe's block rule.  Question: is the lower
    error of V and of the mass beyond rho = 10 with the outer source (item 9b) reproducible?
    Results: pending.
+14. **A second stage for the tilted runs** (author, 2026-12-09: "we need to make second stages to
+   the rotated cases").  Until now the 3-D network had only the static `StagedNet` of the October
+   trial (no psi).  `model.StagedCorrection` now takes a `HybridNet` correction when the run is 3-D
+   and stationary (`train.make_model`; `HybridNet` got `first_scale` and `raw_lam`), so
+   h = h_0 + eps (h_c - delta) with h_c - delta a full symmetric matrix, V = V_0 exp(eps u_c),
+   psi = psi_0 + eps psi_c, last layer at zero.  `tests/test_staged_3d.py`: starts exactly at the
+   first stage; the loss with the rotated gauge source, the centre-of-mass and the rotation
+   conditions has a gradient in the correction; the correction is not of the axisymmetric form; a
+   first stage of another family is refused.  Recipe phases f (`mn_b1_rot45_r100_st2` on
+   `mn_b1_rot45_r100_one`) and g (`mn_b1_rot45_r100_src_st2` on `mn_b1_rot45_r100_src_one`), with
+   the settings of `kerr_a06_r100_st2_rar` (no Adam, first-layer scale 3, twice the points:
+   65536 + 4096 + 4096, residual-selected sampling redrawn every 100, the same-sample block rule
+   written out as `--qn-like-for-like`) and eps = 3e-7 (the same fraction of the first stage's rms
+   error of h as 1e-8 was for Kerr).  Correction width: 60 by default (19088 parameters, inverse
+   Hessian 2.9 GB, `--qn-max-H-gb 4`); probes of 600 iterations at widths 60 and 40 on the short
+   partition first (jobs 1194693, 1194694).  Results: pending.
+   No static paper run has a second stage: the only earlier one is October's trial on the rotated
+   Weyl run (`hub_stage.sh`, `StagedNet`, 8192 points, random last layer), which overfitted.
