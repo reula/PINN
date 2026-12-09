@@ -847,6 +847,28 @@ def default_weights(cfg):
     return w
 
 
+def pde_point_density(state, xs, cfg, model, weights=None) -> jnp.ndarray:
+    """Each collocation point's own contribution to the interior loss, shape (n_points,).
+
+    d(x) = sum over the model's equation groups of weight_k * mean over that group's components
+    of (rho-scaled residual)^2, so that `mean(d)` over a sample IS the interior part of
+    `total_loss` on that sample (tests/test_rar.py).  It is what residual-weighted resampling
+    (`Config.rar_frac`, train.residual_weighted_batch) selects points by.  The --pde-radial terms
+    are not included: no recipe run uses them.
+    """
+    from .model import point_fields as make_point_fields
+
+    pf = make_point_fields(model, state["net"])
+    if weights is None:
+        weights = default_weights(cfg)
+    raw = pde_raw(pf, xs, cfg)
+    d = 0.0
+    for k in equation_keys(model):
+        v = raw[k]
+        d = d + weights[k] * jnp.mean(v.reshape(v.shape[0], -1) ** 2, axis=1)
+    return d
+
+
 def group_terms(state, batch, cfg, model, exact_fields=None, lam_inf=None) -> dict:
     """Unweighted mean-squared residuals of the six residual groups.
 

@@ -811,7 +811,7 @@ psi, and omega is never needed.
       up to 0.7 near the hole, abs(S - 1) up to 0.24, abs(Ric^(4))/sqrt K 2e-15 median (rebuilt metric
       vacuum): the test differs from Kerr at O(1) near the hole.
 
-## Kerr run D: rho_out 100 WITH the exact Robin source (2026-12-09, phase P, job 1194266)
+## `kerr_a06_r100_src_one`: Kerr, rho_out 100 WITH the exact Robin source (2026-12-09, phase P, job 1194266)
 
 1. `kerr_a06_r100_src_one`: only the source differs from `kerr_a06_r100_one`.  Loss 7.0e-13 (fresh
    7.4e-13) after 18500 SSBroyden iterations (28 min, plateau stop; the run without the source went on
@@ -829,7 +829,7 @@ psi, and omega is never needed.
    step (10x Kerr: the gamma quadrature in the exact boundary data, evaluated at every step).  Full
    run queued as job 1194291 (recipe_Q, multi, 36 h limit, started clean after the probe).
 
-## How the runs stopped: run A ended on the absolute gradient test (2026-12-09)
+## How the runs stopped: `kerr_a06_one` ended on the absolute gradient test (2026-12-09)
 
 1. The quasi-Newton phase has three stops: the plateau rule (best fixed-sample loss fell by less than
    10% over 16 blocks = 4000 iterations), the cap (40000), and the optimiser's own test
@@ -837,14 +837,15 @@ psi, and omega is never needed.
    which is ABSOLUTE.  The curvature guards are relative already (`scale_invariant=1` in the `[qn]`
    banner: `y.s <= 1e-14 |s||y|`), so the gradient test is the only absolute threshold left.
 2. Tally of the `[qn] SSBroyden: ... stop=` lines of the Mendieta logs (`logs/slurm_recipe_*.out`):
-   6 plateau, 4 cap (the old 10000-iteration stages), 1 converged.  The one is `kerr_a06_one` (run A):
-   `status 0, converged=True, stop=converged` after 28564 iterations at loss 3.34e-15.  Runs B, C, D
+   6 plateau, 4 cap (the old 10000-iteration stages), 1 converged.  The one is `kerr_a06_one` (Kerr a = 0.6 M, rho_out 10, exact Robin source, harmonic gauge):
+   `status 0, converged=True, stop=converged` after 28564 iterations at loss 3.34e-15.  `kerr_a06_r100_one`, `kerr_a06_wgt_one`
+   and `kerr_a06_r100_src_one`
    (losses 2e-13, 1.5e-11, 7e-13) stopped on the plateau rule.
-3. Run A's fixed-sample history before the stop: 4.10e-15, 3.76e-15, 3.41e-15 (falling ~9% per block
+3. `kerr_a06_one`'s fixed-sample history before the stop: 4.10e-15, 3.76e-15, 3.41e-15 (falling ~9% per block
    of 250), then 3.35e-15 flat for four blocks.  So the loss had flattened for 1000 iterations, which is
    not the 4000 the plateau rule asks for: the run may or may not have been cut short.
 4. Test, recipe phase R (job 1194300): `kerr_a06_gtol0` = `kerr_a06` with `--qn-gtol 0`; only the
-   gradient tolerance differs.  Graded by grade_kerr.py and kerr_error_multipoles.py like run A.
+   gradient tolerance differs.  Graded by grade_kerr.py and kerr_error_multipoles.py like `kerr_a06_one`.
    Result: pending.
 5. **Decision (user, 2026-12-09): the gradient test is off in the recipe and by default.**
    `Config.qn_gtol = 0.0` (`stationary/problem.py`), and `--qn-gtol 0` is written out in the recipe's
@@ -853,3 +854,34 @@ psi, and omega is never needed.
    `kerr_a06_one` stopped on it, so the others are unaffected.  Tests test_qn_phase, test_qn_merged,
    test_qn_stall, test_pipeline pass (48).  The Manko-Novikov run was restarted in the new recipe
    (it was 25 minutes into its Adam phase).
+
+## Residual-weighted resampling, the resampling interval, a second seed (2026-12-09, phases S and T)
+
+1. **`--rar-frac f`** (`Config.rar_frac`, default 0 = off; `--rar-pool`, default 4).  At every redraw
+   after the first, in both phases, a fraction `f` of the collocation points is not drawn from the base
+   radial distribution but selected from a pool of `rar_pool` times as many base-distributed points,
+   without replacement, with probability proportional to `d/<d> + 1`.  `d` is the point's own
+   contribution to the interior loss at the current parameters (`losses.pde_point_density`: the sum
+   over the equation groups of weight x mean over components of the rho-scaled residual squared, so
+   its mean over a sample is the interior part of the loss), `<d>` its mean over the pool.  No
+   importance weights.  The boundary samples, the plateau rule's fixed sample and the fresh-sample
+   check are untouched (base distribution), so losses stay comparable between runs.
+   `train.residual_weighted_batch`; the `[resample N]` line reports the number selected, their mean
+   density over the pool's, and the median radius of the selected points against the pool's.
+   `tests/test_rar.py` (4): off = `make_batch` bit for bit; mean(d) = interior loss to 1e-12; the
+   selection keeps the count, the base part and the boundaries, stays in the shell, is without
+   replacement and concentrates (constant density gives a factor of exactly 1); a zero or NaN density
+   falls back to a uniform choice from the pool.
+2. **The quasi-Newton phase draws once per block**, so `--resample-every 100` needs `--qn-block 100`
+   (and `--plateau-window 40` to keep the plateau rule at 4000 iterations).
+3. **Phase S**, on `kerr_a06_r100` (Kerr a = 0.6 M, rho_out 100, homogeneous Robin condition, harmonic
+   gauge, CoM spheres 1, 1.5, 3, 10, 30, 100; width 20, 16384 points, log-uniform in rho, redrawn every
+   500, blocks of 250; its error is broadband and sits at rho < 3):
+   a. `kerr_a06_r100_rar_one`: `--rar-frac 0.5`;
+   b. `kerr_a06_r100_rs100_one`: `--resample-every 100 --qn-block 100 --plateau-window 40`;
+   c. `kerr_a06_r100_rar_rs100_one`: both.
+   Question for b and c: is the shorter interval more efficient (fixed-sample loss against iterations,
+   wall time of the `[qn]` line, errors of grade_kerr.py)?  Result: pending.
+4. **Phase T**: `kerr_a06_s1_one` = `kerr_a06` with `--seed 1`, against `kerr_a06_gtol0_one` (seed 0,
+   same recipe).  Are the amplitudes of the symmetry modes of the error (kerr_error_multipoles.py:
+   scale, shift, dM, da, NUT, scaling of h) set by the training path?  Result: pending.

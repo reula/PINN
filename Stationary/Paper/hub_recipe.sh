@@ -344,11 +344,11 @@ if [[ $PHASES == *Q* ]]; then
     one mn_b1 "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --mn-beta 1.0 --rho-out 10.0 --com-pin 1,1.5,3,6,10
     note Q "Manko-Novikov run done"
 fi
-# ----------------------------------------------------------------- R: Kerr run A without the gradient stop
+# ----------------------------------------------------------------- R: kerr_a06 without the gradient stop
 # kerr_a06_one ended at 28564 SSBroyden iterations with "stop=converged": the optimiser's ABSOLUTE
 # test |grad|_2 <= qn_gtol = 1e-9, at loss 3.3e-15, and not the plateau rule (the only one of the logged
 # runs that did; the curvature guards are already relative, scale_invariant).  kerr_a06_gtol0 is
-# kerr_a06 with --qn-gtol 0, so only the plateau rule or the 40000 cap can stop it: was run A cut
+# kerr_a06 with --qn-gtol 0, so only the plateau rule or the 40000 cap can stop it: was kerr_a06_one cut
 # short?  Only the gradient tolerance differs (2026-12-09).  Since the same day --qn-gtol 0 is the
 # recipe (ONE, SSB) and the code's default, so this run is simply kerr_a06 in the present recipe; the
 # flag is repeated here so that the phase says what it tests.
@@ -356,7 +356,45 @@ if [[ $PHASES == *R* ]]; then
     one kerr_a06_gtol0 "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 10.0 --com-pin 1,1.5,3,6,10 --qn-gtol 0
     "$PY" -u scripts/grade_kerr.py $R/kerr_a06_gtol0_one || echo "!!! grade_kerr kerr_a06_gtol0_one failed"
     "$PY" -u scripts/kerr_error_multipoles.py $R/kerr_a06_gtol0_one || echo "!!! multipoles failed"
-    note R "Kerr run A without the gradient stop done"
+    note R "kerr_a06_gtol0 (kerr_a06 without the gradient stop) done"
+fi
+# ----------------------------------------------------------------- S: how the points are redrawn (on kerr_a06_r100)
+# Base: kerr_a06_r100 (rho_out 100, homogeneous Robin, base draw log-uniform in rho, redrawn
+# every 500, quasi-Newton blocks of 250).  Its error is broadband and sits next to the hole.  Three
+# runs, each stating what it changes (2026-12-09):
+#   kerr_a06_r100_rar        --rar-frac 0.5: half of every redraw selected by the residual
+#                            (probability ~ d/<d> + 1 from a pool of 4x; Config.rar_frac);
+#   kerr_a06_r100_rs100      redrawn every 100 instead of 500.  The quasi-Newton phase draws once per
+#                            block, so the block is 100 too, and the plateau window is 40 blocks to
+#                            keep the rule at 4000 iterations;
+#   kerr_a06_r100_rar_rs100  both.
+# Is the shorter interval more efficient?  Compare the fixed-sample loss against iterations and the
+# wall time of the [qn] line, besides the errors (scripts/grade_kerr.py, kerr_error_multipoles.py).
+if [[ $PHASES == *S* ]]; then
+    B=("${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 100.0 --no-robin-source --com-pin 1,1.5,3,10,30,100)
+    RS100=(--resample-every 100 --qn-block 100 --plateau-window 40); RSMOKE=()
+    if [ "${SMOKE:-0}" = "1" ]; then RS100=(--resample-every 5 --qn-block 5); RSMOKE=(--resample-every 10); fi
+    one_s() {   # one_s <tag> <flags after ONE...>: as `one` on kerr_a06_r100's flags, the extra flags AFTER the scheme's
+        local tag=$1; shift
+        train ${tag}_one "${B[@]}" "${ONE[@]}" "$@"
+        [ -f "$R/${tag}_one/fresh_samples.json" ] || "$PY" -u scripts/fresh_sample_loss.py "$R/${tag}_one" --n $NFRESH
+        "$PY" -u scripts/grade_kerr.py $R/${tag}_one || echo "!!! grade_kerr ${tag}_one failed"
+        "$PY" -u scripts/kerr_error_multipoles.py $R/${tag}_one || echo "!!! multipoles ${tag}_one failed"
+    }
+    one_s kerr_a06_r100_rar --rar-frac 0.5 "${RSMOKE[@]}"
+    one_s kerr_a06_r100_rs100 "${RS100[@]}"
+    one_s kerr_a06_r100_rar_rs100 --rar-frac 0.5 "${RS100[@]}"
+    note S "kerr_a06_r100 with residual-weighted / shorter resampling done"
+fi
+# ----------------------------------------------------------------- T: a second seed of kerr_a06
+# kerr_a06_s1 = kerr_a06 with --seed 1 (network initialisation and every point draw).  To compare with
+# kerr_a06_gtol0 (seed 0 in the same recipe): are the amplitudes of the symmetry modes of the error
+# (scale, shift, dM, da, NUT, the scaling of h; kerr_error_multipoles.py) set by the training path?
+if [[ $PHASES == *T* ]]; then
+    one kerr_a06_s1 "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 10.0 --com-pin 1,1.5,3,6,10 --seed 1
+    "$PY" -u scripts/grade_kerr.py $R/kerr_a06_s1_one || echo "!!! grade_kerr kerr_a06_s1_one failed"
+    "$PY" -u scripts/kerr_error_multipoles.py $R/kerr_a06_s1_one || echo "!!! multipoles failed"
+    note T "kerr_a06_s1 (kerr_a06, seed 1) done"
 fi
 echo "=== hub_recipe $PHASES finished $(date -u '+%F %T UTC')"
 note done "phases $PHASES finished"

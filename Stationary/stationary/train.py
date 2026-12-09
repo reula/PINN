@@ -335,6 +335,53 @@ def shard_points(x):
 CKPT_NAME = "ckpt.pkl"
 
 
+def residual_weighted_batch(key, cfg: Config, density=None):
+    """`make_batch`, with `cfg.rar_frac` of the collocation points selected by their residual.
+
+    `density(points) -> (n,)` is each point's contribution to the interior loss at the CURRENT
+    parameters (losses.pde_point_density).  The selected points come from a pool of
+    `cfg.rar_pool` times their number drawn from the base distribution (`sample_shell`), without
+    replacement, with probability proportional to d/<d> + 1; the remaining points are the base
+    draw.  With `rar_frac = 0` or no density this IS `make_batch(key, cfg)`, bit for bit.
+
+    Returns `(batch, info)`; `info` is None without selection, otherwise the measured
+    concentration: `gain` = mean density of the selected points over the pool's mean, and the
+    median radius of the selected points and of the pool.  The boundary samples are untouched.
+    """
+    batch = make_batch(key, cfg)
+    frac = float(getattr(cfg, "rar_frac", 0.0) or 0.0)
+    if frac <= 0.0 or density is None:
+        return batch, None
+    n = int(cfg.n_coll)
+    n_res = min(n, int(round(n * frac)))
+    if n_res <= 0:
+        return batch, None
+    kp, ks = jax.random.split(jax.random.fold_in(key, 0x52A2))
+    pool = sample_shell(kp, max(int(getattr(cfg, "rar_pool", 4)), 1) * n_res, cfg)
+    d = density(pool)
+    d = jnp.where(jnp.isfinite(d), d, 0.0)
+    mean_d = jnp.mean(d)
+    p = jnp.where(mean_d > 0.0, d / jnp.where(mean_d > 0.0, mean_d, 1.0), 0.0) + 1.0
+    idx = jax.random.choice(ks, pool.shape[0], (n_res,), replace=False, p=p / jnp.sum(p))
+    chosen = pool[idx]
+    coll = jnp.concatenate([jnp.asarray(batch["coll"])[: n - n_res], chosen])
+    batch["coll"] = shard_points(coll) if getattr(cfg, "shard_coll", False) else coll
+    info = {"n_selected": n_res,
+            "gain": float(jnp.mean(d[idx]) / mean_d) if float(mean_d) > 0.0 else float("nan"),
+            "rho_med_selected": float(jnp.median(jnp.linalg.norm(chosen, axis=1))),
+            "rho_med_pool": float(jnp.median(jnp.linalg.norm(pool, axis=1)))}
+    return batch, info
+
+
+def _rar_note(info) -> str:
+    """The resample line's account of a residual-weighted draw (empty without one)."""
+    if not info:
+        return ""
+    return (f"; {info['n_selected']} residual-selected (their mean residual density "
+            f"{info['gain']:.2f}x the pool's, median rho {info['rho_med_selected']:.3g} "
+            f"vs {info['rho_med_pool']:.3g})")
+
+
 def batch_for_step(cfg: Config, step: int):
     """The collocation batch in effect at 1-based Adam step `step`.
 
@@ -897,7 +944,8 @@ def dsgnar_qn_phase(state, batch, cfg: Config, model, exact_fields, weights,
 
 
 def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool = True,
-                    gradnorms=None, history=None, pde_keys=None, start_H=None, start_total=0):
+                    gradnorms=None, history=None, pde_keys=None, start_H=None, start_total=0,
+                    rebatch=None):
     """Quasi-Newton phase with Crunch's self-scaling Broyden; None means "use optax.lbfgs".
 
     Two things make it decline, both reported rather than raised: no Crunch checkout is found
@@ -1191,13 +1239,19 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
             # block's endpoint, were both wasted and misleading.
             used_rs = _newest_resample_point(e_rs, next_rs, cfg.steps + total + block)
             n_covered = (used_rs - next_rs) // e_rs + 1
-            batch = make_batch(jax.random.PRNGKey(cfg.seed + 777 + used_rs), cfg)
+            # `rebatch` (train's closure over the model) selects --rar-frac of the points by the
+            # residual at the CURRENT parameters; without it this is make_batch, as before.
+            _key_rs = jax.random.PRNGKey(cfg.seed + 777 + used_rs)
+            if rebatch is not None:
+                batch, _rar = rebatch(_key_rs, unflatten(x), weights)
+            else:
+                batch, _rar = make_batch(_key_rs, cfg), None
             next_rs = used_rs + e_rs
             if verbose:
                 extra = ("" if n_covered == 1 else
                          f" ({n_covered} resampling points in this block; the newest is used)")
                 print(f"[resample {used_rs}] new collocation sample "
-                      f"of {cfg.n_coll} points{extra}", flush=True)
+                      f"of {cfg.n_coll} points{extra}{_rar_note(_rar)}", flush=True)
         if reweighted:
             H = jnp.eye(n, dtype=flat0.dtype)
         if b == 0 and maps_start is not None:
@@ -1510,6 +1564,16 @@ def train(cfg: Config, verbose: bool = True, init_from: str | None = None,
         print_reference_summary(cfg, exact_fields)
     loss_fn = lambda st, batch, sc: total_loss(st, batch, cfg, model, exact_fields, pde_scale=sc)
 
+    # Residual-weighted resampling (--rar-frac): every redraw after the first goes through
+    # `rebatch`, in both phases.  None when it is off, and then nothing below changes.
+    rebatch = None
+    if float(getattr(cfg, "rar_frac", 0.0) or 0.0) > 0.0:
+        from .losses import pde_point_density
+        _density = jax.jit(lambda st, xs, w: pde_point_density(st, xs, cfg, model, w))
+
+        def rebatch(key, st, w):
+            return residual_weighted_batch(key, cfg, lambda xs: _density(st, xs, w))
+
     batch = make_batch(jax.random.PRNGKey(cfg.seed + 1), cfg)
     schedule = optax.cosine_decay_schedule(cfg.lr, max(cfg.steps, 1), alpha=0.01)
     opt = optax.chain(optax.clip_by_global_norm(1.0), optax.adam(schedule))
@@ -1632,7 +1696,12 @@ def train(cfg: Config, verbose: bool = True, init_from: str | None = None,
     for it in range(resume_step + 1, cfg.steps + 1):
         sc = 1.0 if cfg.pde_ramp_steps <= 0 else min(1.0, it / cfg.pde_ramp_steps)
         if cfg.resample_every and it % cfg.resample_every == 1 and it > 1:
-            batch = make_batch(jax.random.PRNGKey(cfg.seed + it), cfg)
+            if rebatch is not None:
+                batch, _rar = rebatch(jax.random.PRNGKey(cfg.seed + it), state, weights)
+                if verbose:
+                    print(f"[resample adam {it}] {cfg.n_coll} points{_rar_note(_rar)}", flush=True)
+            else:
+                batch = make_batch(jax.random.PRNGKey(cfg.seed + it), cfg)
         if _reweight_crosses(cfg, it - 1, it):
             weights = _reweighted(cfg, weights, group_gradnorms(state, batch), it, verbose,
                                   pde_keys)
@@ -1714,7 +1783,7 @@ def train(cfg: Config, verbose: bool = True, init_from: str | None = None,
             qn = ssbroyden_phase(state, batch, weights, loss_fn, cfg, verbose,
                                  gradnorms=group_gradnorms, history=history,
                                  pde_keys=pde_keys, start_H=resume_H,
-                                 start_total=max(0, resume_step - cfg.steps))
+                                 start_total=max(0, resume_step - cfg.steps), rebatch=rebatch)
         elif cfg.qn_method == "dsgnar":
             qn = dsgnar_qn_phase(state, batch, cfg, model, exact_fields, weights, verbose,
                                  start_total=max(0, resume_step - cfg.steps))
@@ -2031,6 +2100,15 @@ def parse_args(argv=None):
                         "carries the Robin conditions and every pin, the inner only the "
                         "imposed data, so the two do not want the same resolution")
     p.add_argument("--resample-every", type=int, default=None)
+    p.add_argument("--rar-frac", type=float, default=None, dest="rar_frac",
+                   help="residual-weighted resampling: this fraction of the collocation points of "
+                        "every redraw after the first is selected from a pool of base-distributed "
+                        "points with probability ~ d/<d> + 1, d the point's contribution to the "
+                        "interior loss (default 0 = off).  With --resample-every N below --qn-block "
+                        "only one draw per block is made: lower --qn-block to N too")
+    p.add_argument("--rar-pool", type=int, default=None, dest="rar_pool",
+                   help="pool size for --rar-frac, in units of the number of selected points "
+                        "(default 4)")
     p.add_argument("--lam-inference", type=float, default=None, dest="lam_inf")
     p.add_argument("--width", type=int, default=None)
     p.add_argument("--depth", type=int, default=None)
@@ -2428,6 +2506,10 @@ def parse_args(argv=None):
         cfg.lam_eq_form = a.lam_eq_form
     if a.relative_terms:
         cfg.relative_terms = True
+    if a.rar_frac is not None:
+        cfg.rar_frac = a.rar_frac
+    if a.rar_pool is not None:
+        cfg.rar_pool = a.rar_pool
     if a.resample_every is not None:
         # This was MISSING: the flag existed, the Config field existed, and nothing ever set
         # one from the other -- so --resample-every was inert in BOTH phases, and the Adam

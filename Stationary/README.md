@@ -165,6 +165,15 @@ nothing changes).  The exact solutions still have zero loss with it.  First runs
 `Paper/hub_qp5.sh` (`fn_tan_*` axisymmetric, `rot_tan_*` off-axis width 40), against
 `ab_none_w2` and `qp_rot4_n32768_w4`.
 
+`--rar-frac f` (2026-12-09) is **residual-weighted resampling**: at every redraw after the first a
+fraction `f` of the collocation points is selected from a pool of `--rar-pool` (4) times as many
+base-distributed points, without replacement, with probability proportional to `d/<d> + 1`, `d` being
+the point's contribution to the interior loss (`losses.pde_point_density`) and `<d>` its mean over the
+pool; no importance weights.  Off by default; the plateau rule's fixed sample and the fresh-sample
+check stay on the base distribution.  The quasi-Newton phase draws once per block, so a resampling
+interval shorter than `--qn-block` needs the block lowered too.  `tests/test_rar.py`; first runs in
+`Paper/hub_recipe.sh` phase S (Paper/NOTES.md, "Residual-weighted resampling").
+
 `--stage-base <run> [--stage-eps 1e-4]` (2026-10-29) trains a **second-stage network**
 (`model.StagedNet`): the run's solution is frozen and a correction is trained on the same loss,
 `h = h_0 + eps sym3(y[:6])`, `lambda = lambda_0 exp(eps y[6])`, with `y` a metric-only network on

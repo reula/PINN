@@ -135,6 +135,16 @@ class Config:
     # points on the cheaper of the two.
     n_bnd_outer: int | None = None
     resample_every: int = 500
+    # Residual-weighted resampling (--rar-frac, 2026-12-09; 0 = off, the recipe).  At every redraw
+    # AFTER the first, this fraction of the collocation points is not drawn from the base (radial)
+    # distribution but selected from a pool of `rar_pool` times as many base-distributed points,
+    # without replacement, with probability proportional to d/<d> + 1, where d is the point's own
+    # contribution to the interior loss (losses.pde_point_density) at the current parameters and
+    # <d> its mean over the pool.  No importance weights: the training loss then emphasises where the
+    # residual is large on purpose.  The plateau rule's fixed sample and the fresh-sample check stay
+    # on the base distribution, so those numbers remain comparable between runs.
+    rar_frac: float = 0.0
+    rar_pool: int = 4
     radial: str = "log"              # "uniform" | "log" | "volume" | "hybrid"
     # "hybrid" draws `radial_log_frac` of the points log-uniformly in rho and the rest
     # uniformly in volume (see sample_shell).  The two extremes are not usable on their own for
