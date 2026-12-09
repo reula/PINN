@@ -86,7 +86,7 @@ def compute(pf, M, a, xs, chunk=256):
                 W_kerr=o[:, 6], S=S)
 
 
-def slice_figure(q, R, Z, title, out, exact_mn=False, rho_in=1.0):
+def slice_figure(q, R, Z, title, out, exact_mn=False, rho_in=1.0, yard="Kerr"):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -102,10 +102,10 @@ def slice_figure(q, R, Z, title, out, exact_mn=False, rho_in=1.0):
                   (q["ric"] / np.sqrt(np.abs(q["K"])), r"$|Ric^{(4)}|/\sqrt{K}$  (rebuilt metric)")]
     else:
         panels = [(np.abs(q["K"]), "network: Kretschmann |K| (log)"),
-                  (np.abs(q["K"] / q["K_kerr"] - 1), "|K_net / K_Kerr - 1|"),
-                  (np.abs(q["P"] - q["P_kerr"]) / absK, "|P_net - P_Kerr| / |K + iP|_Kerr"),
-                  (np.abs(q["W"] / q["W_kerr"] - 1), "|(W/sin^2)_net / (W/sin^2)_Kerr - 1|  (frame dragging)"),
-                  (np.abs(q["S"] - 1), "|S - 1|  (0 = type D)"),
+                  (np.abs(q["K"] / q["K_kerr"] - 1), f"|K_net / K_{yard} - 1|"),
+                  (np.abs(q["P"] - q["P_kerr"]) / absK, f"|P_net - P_{yard}| / |K + iP|_{yard}"),
+                  (np.abs(q["W"] / q["W_kerr"] - 1), f"|(W/sin^2)_net / (W/sin^2)_{yard} - 1|  (frame dragging)"),
+                  (np.abs(q["S"] - 1), "|S - 1|  (0 = type D)" if yard == "Kerr" else f"|S_net - S_{yard}|  (speciality)"),
                   (q["ric"] / np.sqrt(np.abs(q["K"])), r"$|Ric^{(4)}|/\sqrt{K}$  (vacuum defect)")]
     fig, ax = plt.subplots(2, 3, figsize=(15, 8.4), constrained_layout=True)
     # log-radius map: the half-plane point (R, Z) drawn at s = 1 + log10(r/rho_in) along its own
@@ -229,7 +229,8 @@ def main(argv=None):
     masses = [surface_mass(pf, r, 24, 4) for r in radii]
     print("[geo]   NUT profile W(r, pi): " + " ".join(f"{v:+.1e}" for v in nut))
     print("[geo]   surface mass / M - 1: " + " ".join(f"{v / M - 1:+.1e}" for v in masses))
-    slice_figure(q, R, Z, label, os.path.join(out, "geometry_slice.png"), exact_mn=a.exact_mn, rho_in=rin)
+    slice_figure(q, R, Z, label, os.path.join(out, "geometry_slice.png"), exact_mn=a.exact_mn, rho_in=rin,
+                 yard="Kerr" if beta is None else "exact")
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt

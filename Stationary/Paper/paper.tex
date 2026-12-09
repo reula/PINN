@@ -478,16 +478,45 @@ We use the member of the Manko--Novikov family~\cite{MankoNovikov1992} with an a
 where $\alpha_{1,2}$ are $\mp\alpha$ times exponentials of finite sums of $P_l(xy/R)/R^{l+1}$, $l\le2$, $k = M(1-\alpha^2)/(1+\alpha^2)$ and $\alpha = (-1+\sqrt{1-a^2/M^2})M/a$.
 For $\beta = 0$ it is Kerr, and for $a=0$ Schwarzschild with a Weyl quadrupole.
 In our variables $V=f$, $\psi = \mathrm{Im}\,\mathcal E$ and $h = e^{2\gamma}(\dd\rho_c^2+\dd z^2)+\rho_c^2\dd\phi^2$, which has the form of the Weyl quotient metric, so the source~\eqref{eq:cylsource} makes the Weyl--Papapetrou chart a solution of our gauge condition and no change of coordinates is needed.
-We do not use a closed form for $\gamma$: we integrate Ernst's first-order equations $\partial_{\rho_c}\gamma = \rho_c(|\mathcal E_{\rho_c}|^2-|\mathcal E_z|^2)/(4f^2)$, $\partial_z\gamma = \rho_c\,\mathrm{Re}(\mathcal E_{\rho_c}\bar{\mathcal E}_z)/(2f^2)$ along the radial ray from infinity, where both carry a factor $\rho_c$, so that $\gamma$ vanishes on the axis exactly.
-For $M=0.5$, $a=0.3$, $\beta=1$ (rod half-length $k=0.4$): Eq.~\eqref{eq:mn} satisfies the Ernst equation to $3\times10^{-14}$, the gradient of the integrated $\gamma$ satisfies the first-order equations to $10^{-16}$, the fields satisfy the residual system of the code to $5\times10^{-15}$ (and violate the harmonic condition by $0.16$), and the mass~\eqref{eq:smass} is $M$ to twelve digits on every sphere.
+For $\gamma$ we use the closed form of Ref.~\cite{Gair2008}, and check it against the integral of Ernst's first-order equations $\partial_{\rho_c}\gamma = \rho_c(|\mathcal E_{\rho_c}|^2-|\mathcal E_z|^2)/(4f^2)$, $\partial_z\gamma = \rho_c\,\mathrm{Re}(\mathcal E_{\rho_c}\bar{\mathcal E}_z)/(2f^2)$ along the radial ray from infinity (both carry a factor $\rho_c$, so $\gamma$ vanishes on the axis): the two agree to $3\times10^{-16}$.
+For $M=0.5$, $a=0.3$, $\beta=1$ (rod half-length $k=0.4$; the Kerr part is that of Table~\ref{tab:kerr}): Eq.~\eqref{eq:mn} satisfies the Ernst equation to $3\times10^{-14}$, the gradient of $\gamma$ satisfies the first-order equations to $6\times10^{-16}$, the fields satisfy the residual system of the code to $5\times10^{-15}$ (and violate the harmonic condition by $0.16$), and the mass~\eqref{eq:smass} is $M$ to twelve digits on every sphere.
 The axis moments are $M$, $J = 0.15$ and $M_2 = -0.109$, Kerr's $-Ma^2 = -0.045$ plus $-\beta k^3 = -0.064$.
 Near the hole the solution is far from Kerr: its curvature differs from that of Kerr at the same Ernst potential by up to 70\%, and $|S-1|$ reaches 0.24, so it is algebraically general.
 $V\geq0.34$ on the inner sphere $\rho_{\rm in}=1$.
-\pending{the run (phase Q of the recipe, the settings of run A of Table~\ref{tab:kerr}): errors against the exact fields in the same chart, curvature and $|S-1|$}
+
+\paragraph{Run.} With the settings of run A of Table~\ref{tab:kerr} ($\rho_{\rm out}=10$, the exact outer source, the axisymmetric network of width 20) and the source~\eqref{eq:cylsource} in place of the harmonic condition, SSBroyden stops after 18500 iterations at a loss of $2.9\times10^{-12}$ ($3.4\times10^{-12}$ on fresh samples).
+The rms errors against the exact fields, in the same chart, are $8.6\times10^{-8}$ in $h$, $1.5\times10^{-8}$ in $V$ and $9.1\times10^{-9}$ in $\psi$; that of $h$ is $1.7\times10^{-7}$ for $\rho\le1.8$ and $10^{-8}$ beyond $\rho=3.2$, and the mass~\eqref{eq:smass} equals $M$ to $2.4\times10^{-8}$ on every sphere.
+For the curvature there is no closed form to compare with, so we rebuild the four-metric of the exact solution in the same way and compare at the same points: the medians over the shell of $|K_{\rm net}/K-1|$ and of the Pontryagin error are $1.8\times10^{-7}$ and $7\times10^{-8}$ ($3\times10^{-6}$ and $1.5\times10^{-6}$ in the quarter of the shell nearest the hole), the Ricci tensor of the rebuilt metric is $1.2\times10^{-7}\sqrt K$, and the speciality index, which here departs from 1 by up to 0.24, is reproduced to $4\times10^{-9}$ ($7\times10^{-7}$ near the hole).
+The error in $h$ is 25 times that of the Kerr run A, at a loss a thousand times larger.
+
 
 \subsection{A rotated Manko--Novikov configuration}\label{sec:rotmn}
 
-\pending{As for the Weyl rods (Sec.~\ref{sec:rotweyl}): the configuration rotated by $45^\circ$, $h\to RhR^T$, $V$ and $\psi$ evaluated at $R^Tx$ (both are scalars), the source~\eqref{eq:cylsource} about the rotated axis, and the general three-dimensional stationary network with the center-of-mass and rotation conditions; graded against the exact fields and by the curvature.}
+A known solution of the full three-dimensional stationary system, with no symmetry in the chart, is obtained as for the Weyl rods (Sec.~\ref{sec:rotweyl}): we rotate the configuration of Sec.~\ref{sec:mn} by $45^\circ$ about the $y$ axis, $h\to RhR^T$ with $V$ and $\psi$, which are scalars, evaluated at $R^Tx$, and impose the source~\eqref{eq:cylsource} about the rotated axis.
+The rotated fields satisfy the residual system of the code to $2\times10^{-11}$, and their center-of-mass and rotation fluxes vanish.
+The network is the general three-dimensional one of width 40 with the output $\psi$, at 32768 points, with the center-of-mass and rotation conditions on six spheres between $\rho_{\rm in}=1$ and $\rho_{\rm out}=100$.
+On that sphere the exact solution violates the homogeneous outer condition only at $3\times10^{-11}$ (at $\rho_{\rm out}=10$, at a few $10^{-6}$), so the solver can be compared with and without the exact outer source; Table~\ref{tab:rotmn} lists both, and the same pair for the unrotated configuration on the axisymmetric network.
+
+The three-dimensional runs stop after 23000 iterations, in about two hours, at a loss of $3\times10^{-10}$, with rms errors of $5$ to $8\times10^{-7}$ in $h$ and $3$ to $6\times10^{-8}$ in $V$ and $\psi$: two to four times those of the axisymmetric network on the same solution, at ten times its loss.
+As in every test, the error is next to the hole ($1$ to $1.6\times10^{-6}$ in $h$ for $\rho\le3.2$, $3$ to $5\times10^{-9}$ beyond $\rho=32$).
+Turned back to the unrotated chart, the curvature of the rebuilt four-metric agrees with that of the exact solution to a median of $4\times10^{-7}$ in $K$ and $1$ to $2\times10^{-7}$ in the Pontryagin density ($10^{-5}$ and $3\times10^{-6}$ in the quarter of the shell nearest the hole).
+The center-of-mass fluxes are below $2.4\times10^{-8}$ on every sphere and the rotation fluxes below $8\times10^{-7}$.
+The outer source changes neither the loss nor the error in $h$ beyond what one run of each can resolve; in both pairs it lowers the error of $V$ and that of the mass beyond $\rho=10$, by factors of 3 to 13, which is the part of the error that the interior equations do not hold (Sec.~\ref{sec:kerr}).
+
+\begin{table}
+\caption{Manko--Novikov ($M=0.5$, $a=0.3$, $\beta=1$) on the shell $1\le\rho\le100$: unrotated, axisymmetric network of width 20 (first two rows), and rotated by $45^\circ$, three-dimensional network of width 40 (last two). Rms errors against the exact fields in the same chart; mass: largest $|M_S/M-1|$ over the spheres $\rho=10$, $32$, $100$.}
+\label{tab:rotmn}
+\begin{ruledtabular}
+\begin{tabular}{lcccccc}
+rotation & outer condition & loss & $h$ & $V$ & $\psi$ & mass \\
+\hline
+none & homogeneous & $3.3\times10^{-11}$ & $2.6\times10^{-7}$ & $1.3\times10^{-8}$ & $9.5\times10^{-9}$ & $6.0\times10^{-8}$ \\
+none & exact source & $2.5\times10^{-11}$ & $2.5\times10^{-7}$ & $8.4\times10^{-9}$ & $8.5\times10^{-9}$ & $1.2\times10^{-8}$ \\
+$45^\circ$ & homogeneous & $3.1\times10^{-10}$ & $8.0\times10^{-7}$ & $5.7\times10^{-8}$ & $3.8\times10^{-8}$ & $5.6\times10^{-8}$ \\
+$45^\circ$ & exact source & $2.6\times10^{-10}$ & $5.4\times10^{-7}$ & $3.3\times10^{-8}$ & $2.8\times10^{-8}$ & $4.4\times10^{-9}$ \\
+\end{tabular}
+\end{ruledtabular}
+\end{table}
 
 
 % =====================================================================================
@@ -856,7 +885,7 @@ The hard end: the networks \texttt{ms\_s2\_025\_*} and \texttt{ms\_s2\_030\_*} c
 The Weyl figure (Fig.~\ref{fig:weyl}): \texttt{python -m stationary.plane runs/wr\_prod\_w2 --surface}.
 \item The geometry figures (Figs.~\ref{fig:geometry} and~\ref{fig:hawking}): \texttt{scripts/geometry\_quadrupole.py} on the run \texttt{ms\_s2\_025\_w5} with the spectral reference \texttt{specref\_nonlinear\_damp.npz} (about 5 minutes for the slice and one hour for the Hawking profile on a laptop CPU).
 \item The spectral reference of Sec.~\ref{sec:quadrupole}: \texttt{stationary/specref.py} with the settings of \texttt{SPEC} in \texttt{Paper/hub\_mass.sh} (loss $1.6\times10^{-13}$, 6 minutes on one A30); the larger one, phase C of \texttt{Paper/hub\_recipe.sh}.
-\item Stationary tests (Sec.~\ref{sec:stattests}): phases N (Kerr runs \texttt{kerr\_a06}, \texttt{kerr\_a06\_r100}, \texttt{kerr\_a06\_wgt}), O (the Sobolev fits, \texttt{scripts/fit\_kerr.py}), P (\texttt{kerr\_a06\_r100\_src}) and Q (Manko--Novikov, \texttt{mn\_b1}) of \texttt{Paper/hub\_recipe.sh}; the exact solutions \texttt{stationary/kerr.py} and \texttt{stationary/manko\_novikov.py}, checked by \texttt{tests/test\_kerr.py}, \texttt{tests/test\_manko\_novikov.py} and \texttt{scripts/check\_manko\_novikov.py}; grading \texttt{scripts/grade\_kerr.py}, \texttt{scripts/kerr\_error\_multipoles.py} and \texttt{scripts/geometry\_stationary\_runs.py}.
+\item Stationary tests (Sec.~\ref{sec:stattests}): phases N (Kerr runs \texttt{kerr\_a06}, \texttt{kerr\_a06\_r100}, \texttt{kerr\_a06\_wgt}), O (the Sobolev fits, \texttt{scripts/fit\_kerr.py}), P (\texttt{kerr\_a06\_r100\_src}), Q (Manko--Novikov, \texttt{mn\_b1}), X (\texttt{mn\_b1\_r100}, \texttt{mn\_b1\_r100\_src}) and Y, Z (the rotated configuration, \texttt{mn\_b1\_rot45\_r100}, \texttt{mn\_b1\_rot45\_r100\_src}) of \texttt{Paper/hub\_recipe.sh}; the exact solutions \texttt{stationary/kerr.py} and \texttt{stationary/manko\_novikov.py}, checked by \texttt{tests/test\_kerr.py}, \texttt{tests/test\_manko\_novikov.py} and \texttt{scripts/check\_manko\_novikov.py}; grading \texttt{scripts/grade\_kerr.py}, \texttt{scripts/grade\_exact.py}, \texttt{scripts/kerr\_error\_multipoles.py} and \texttt{scripts/geometry\_stationary\_runs.py}.
 \item Grading and moments: \texttt{scripts/grade\_rotated.py}, \texttt{scripts/fresh\_sample\_loss.py}, \texttt{scripts/gh\_moments\_runs.py}, \texttt{scripts/tail\_decay.py}.
 \end{itemize}
 
