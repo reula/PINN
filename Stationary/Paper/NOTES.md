@@ -723,3 +723,13 @@ psi, and omega is never needed.
    error below ~1e-9 here.  Its minimum is a different network, with smaller residuals than networks
    10-70x closer to Kerr; a loss of 1e-15 certifies an error of a few 1e-9.  Open: which directions
    the run's error lies in (mode decomposition against the gauge / near-kernel modes).
+9. **`kerr_a06_wgt_one`** (as `kerr_a06_r100_one`, plus `--gauge-source weighted`; only the gauge
+   differs).  Loss 1.5e-11 (fresh 1.6-2.1e-11) after 18750 SSBroyden iterations, 29 min, plateau
+   stop; the harmonic run reached 2.1e-13.  The chart errors against w0 (rms |dh| 1e-2 near the hole,
+   falling ~rho^-2.8 to 1e-6 at rho 30-100) measure the chart difference, not an error: this run is in
+   the weighted chart, w0 is the harmonic one.  Chart-independent errors (rms, per bin rho 1-3.2 /
+   3.2-10 / 10-32): e_rr 4.1e-7 / 6.4e-8 / 2.6e-8, e_cc 1.1e-6 / 8.4e-7 / 7.0e-7, e_rc 7.4e-7 / 5.0e-7 /
+   4.0e-7, e_pp 2.3e-7 / 2.9e-7 / 5.0e-7; the harmonic run: e_rr 7.2e-8, e_cc 9.3e-8, e_rc 7.0e-8,
+   e_pp 2.1e-8 in the inner bin.  Surface mass M(1 - 1.4e-7) at rho_in, M(1 + 1e-8) from rho = 3.2 out
+   (harmonic: -1.7e-8, 1e-9).  So the weighted gauge is about 10x worse on every measure, with a 70x
+   higher loss.  It plateaued earlier; whether a longer or retuned run closes the gap is not tested.
