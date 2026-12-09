@@ -1166,3 +1166,20 @@ psi, and omega is never needed.
    the axisymmetric network has by construction and the 3-D one has to learn (the gauge group led
    the loss until Adam step 1400).  The rotated Weyl runs (`wr_rot45*`) had the same term.
    Full runs, started clean, the recipe's block rule: jobs 1194389 (Y), 1194390 (Z), 10 h.
+8. **Aligned runs, graded** (`grade_exact.py`; `hfix` = run with `--qn-like-for-like`, see the section
+   on the block rule; the pair at rho_out 100 under the recipe's rule is job 1194533):
+   | run | rho_out, outer source | stop (iterations) | loss, fresh/training | rms dh (max) | rms dV | rms dpsi | surface mass / M - 1 |
+   |---|---|---|---|---|---|---|---|
+   | `mn_b1_one` | 10, exact | plateau, 18500 | 2.9e-12, 1.17 | 8.6e-8 (1.5e-6) | 1.5e-8 | 9.1e-9 | -1.9 to -2.4e-8 |
+   | `mn_b1_hfix_one` | 10, exact | plateau, 19250 | 8.2e-13, 1.05 | 4.2e-8 (6.6e-7) | 2.1e-8 | 5.9e-9 | -2.8 to -3.4e-8 |
+   | `mn_b1_r100_hfix_one` | 100, none | plateau, 21000 | 1.4e-11, 1.01 | 1.7e-7 (3.4e-6) | 1.0e-8 | 1.3e-8 | -9.8e-8 at rho = 1, +2 to 3e-8 outside |
+   | `mn_b1_r100_src_hfix_one` | 100, exact | plateau, 20250 | 2.2e-11, 0.98 | 2.3e-7 (3.7e-6) | 1.2e-8 | 1.3e-8 | -2.3e-8 at rho = 1, +2 to 5e-8 outside |
+   a. Manko-Novikov with beta = 1 is solved to rms dh 4 to 9e-8 at rho_out 10: 20 times the Kerr run
+      on the same shell (`kerr_a06_gtol0_one`, 2.5e-9), at 1000 times its loss.  The error is next to
+      the hole (dh 1.7e-7 in rho < 1.78, 1e-8 beyond 3.16).
+   b. With or without the outer source at rho_out 100 (both `hfix`, both ended stuck): the same within
+      what one run of each shows.  Centre-of-mass flux |d| <= 4.4e-9 (rho_out 10) and <= 1.2e-8 on
+      every sphere, rotation flux <= 1e-12 (an axisymmetric network).
+   c. The two block rules on `mn_b1`: 2.9e-12 against 8.2e-13 in loss, 8.6e-8 against 4.2e-8 in dh,
+      in favour of `--qn-like-for-like` -- the opposite of `kerr_a06_r100`, and inside the spread
+      between two seeds (13 in loss).
