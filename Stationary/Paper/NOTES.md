@@ -1001,6 +1001,56 @@ psi, and omega is never needed.
    fresh/training ratio, then grade_kerr.py and the mode fit.  A second stage lowers the loss, so it
    should act on the broadband near-hole error and not on the symmetry-mode part.  Result: pending.
 
+## The inverse Hessian was dropped at the redraws (2026-12-09; `scripts/count_h_resets.py`)
+
+1. **The rule.**  `train.ssbroyden_phase` hands a block's inverse Hessian to the next block only if
+   the block lowered the loss, and counts a block that did not as failed (three in a row: "stalled").
+   "Lowered" was tested against the PREVIOUS block's final loss.  After a redraw of the sample that
+   is a loss on other points, so once the descent per block is below the sample-to-sample scatter (a
+   few per cent) the outcome is a coin: H is replaced by the identity and the curvature gathered so
+   far is lost.  The intent was always to keep H across a redraw (the comment at the redraw says so).
+2. **How often** (blocks whose final loss was not below the previous block's; with points redrawn
+   every 500 and blocks of 250 only every second block has a redraw, so 25% is one redraw in two):
+   | run | blocks | H dropped | first at iteration |
+   |---|---|---|---|
+   | `kerr_a06_one` | 115 | 10 (9%) | 10500 |
+   | `kerr_a06_gtol0_one` | 135 | 10 (7%) | 10000 |
+   | `kerr_a06_s1_one` (seed 1) | 60 | 4 (7%), all in the last quarter | 12000 |
+   | `kerr_a06_wgt_one` | 75 | 6 (8%) | 9000 |
+   | `kerr_a06_r100_one` | 128 | 17 (13%) | 8500 |
+   | `kerr_a06_r100_src_one` | 74 | 6 (8%) | 7500 |
+   | `kerr_a06_r100_rar_one` | 104 | 10 (10%) | 9500 |
+   | `kerr_a06_r100_rs100_one` (blocks of 100, a redraw each) | 121 | 19 (16%), 16 of the last 30 | 7900 |
+   The paper's quadrupole and Weyl runs (hub, `logs/hub_recipe.log`), per 10000-iteration stage:
+   first stages 0 to 2 of 40; later stages `rp_w40_n16384_w3/w4` 10 of 40, `rp_w20_n32768_w3/w4`
+   11 of 40, `wr_rot45_w2/w3/w4` 10 of 40, `sd*_w2` 5 to 8 of 40, `wr_close35_w2` 8 of 40,
+   `hs_030_n65k_w3` 11 of 23: in the late stages about every second redraw.
+3. **What it did for certain.**  `kerr_a06_r100_rs100_one` (redrawn every 100, phase S) was ended by
+   the stall rule at 12100 iterations with loss 7.5e-12, against 2.1e-13 for `kerr_a06_r100_one`:
+   three blocks in a row ended above their predecessors.  It is not a test of the shorter interval,
+   and neither is `kerr_a06_r100_rar_rs100_one`.
+4. **What it may have done.**  The drops begin where every run's descent slows.  Whether the
+   plateaus are (partly) their consequence is what the reruns measure; nothing is claimed before.
+5. **The correction** (`Config.qn_like_for_like`, default on): after a redraw or a reweight the
+   block's starting loss is evaluated on the block's own sample and that is the reference of both
+   rules.  `--qn-old-block-rule` restores the old behaviour, to reproduce the earlier runs.
+   `tests/test_qn_merged.py`: a phase that redraws every block and descends by 0.1% per block keeps
+   its H in every block and runs to its cap; with the old rule it does not.
+6. **Also** (found on `kerr_a06_r100_st2_rar`, see the second-stage section): a block rejected as
+   non-finite does not advance the iteration counter, so the next block got the same sample and
+   failed the same way.  The retry now draws another sample, and the rejected block writes its
+   starting point and sample to `<run>/nonfinite_block<NNNN>.npz` and says in the log whether the
+   gradient there was finite (a bad point of the sample) or not (the line search left the region
+   where the network is finite).
+7. **Reruns, nothing else changed** (recipe phases a, b, c; jobs 1194385-87; the old runs are the
+   controls):
+   a. `kerr_a06_r100_hfix` = `kerr_a06_r100`; `kerr_a06_r100_hfix_rs100` = `kerr_a06_r100_rs100`;
+   b. `kerr_a06_r100_hfix_rar` = `kerr_a06_r100_rar`; `kerr_a06_r100_hfix_rar_rs100`;
+   c. `kerr_a06_hfix` (seed 0) and `kerr_a06_s1_hfix` (seed 1) = `kerr_a06_gtol0`, `kerr_a06_s1`:
+      does the 13x spread in loss between the two seeds survive?
+   Runs started after 2026-12-09 17:05 UTC use the corrected rule (the second stages
+   `kerr_a06_r100_st2` and `kerr_a06_r100_st2_rnd`, already running, do not).  Results: pending.
+
 ## Manko-Novikov: gamma in closed form, the tilted solution, the runs at rho_out 100 (2026-12-09)
 
 1. **Same Kerr part as the Kerr runs.**  `mn_b1` and every run below use M = 0.5, a = 0.3 (a/M = 0.6),
