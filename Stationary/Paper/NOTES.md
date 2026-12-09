@@ -686,3 +686,13 @@ psi, and omega is never needed.
    becomes dr ~ r^2 dE / 2M and d(cos th) ~ r^2 dpsi / (2 M a): they amplify errors by ~ (r/M)^2 in
    the far field.  They are the measure to read near the hole; far out the chart errors (harmonic
    runs) and the mass are the cleaner ones.
+5. **First result: `kerr_a06_one`** (harmonic gauge, exact Robin source, rho_out 10; Mendieta job
+   1193945, commit d012e6a).  Adam 5000 (loss 2.6e-2), then SSBroyden/Wolfe to loss 3.3e-15 in 28564
+   iterations (45 min on one A30), stopped by convergence.  scripts/grade_kerr.py (4096 points):
+   a. chart errors: rms |dh| 3.5e-9 (max 2.5e-8), rms |dV| 1.6e-9, rms |dpsi| 1.2e-10, flat across the
+      shell (dh 5.1e-9, 2.8e-9, 2.7e-9, 2.8e-9 in four log bins);
+   b. chart-independent errors: e_rr 5.0e-8, e_cc 6.1e-8, e_rc 4.2e-8, e_pp 2.6e-8 rms, growing from
+      1e-8 near the inner sphere to 5e-8 to 1.1e-7 at rho 6-10 (the far-field amplification above);
+   c. surface mass M (1 + 3e-9) on all five spheres from rho = 1 to 10.
+   e_pp was first defined relative (/ sin^2 theta); that read 6e-6 rms, max 4e-4, all of it on the axis.
+   It is now absolute on the sin^2 scale like e_cc.

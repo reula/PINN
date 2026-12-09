@@ -10,8 +10,10 @@
    coordinates algebraically, r - i a cos(theta) = 2M/(1 - E), so its metric can be compared with
    Kerr's at the same physical point:
        e_rr = (Q/Delta) h^ab d_a r d_b r - 1,     e_cc = Q h^ab d_a c d_b c - sin^2 theta,
-       e_rc = Q h^ab d_a r d_b c / sqrt(Delta),   e_pp = h(d_phi, d_phi) / (Delta sin^2 theta) - 1,
+       e_rc = Q h^ab d_a r d_b c / sqrt(Delta),   e_pp = h(d_phi, d_phi) / Delta - sin^2 theta,
    with c = cos(theta), d_phi = (-y, x, 0), and Delta, Q, sin(theta) of Kerr at the network's (r, c).
+   e_cc and e_pp are absolute on the scale of sin^2 theta (not relative), so that they stay well
+   conditioned on the axis; the relative form of e_pp read 4e-4 there for a run whose error is 1e-8.
    All four vanish for Kerr in any chart.
 3. The mass from its conserved surface form (1/8 pi) oint (d_nu V / V + psi d_nu psi / V^2) dA_h on
    spheres across the shell: the same on every sphere for any solution, in any gauge.
@@ -63,7 +65,7 @@ def invariant_errors(pf, K: Kerr, x):
     return jnp.array([Q / Dl * (dr @ Hi @ dr) - 1.0,
                       Q * (dc @ Hi @ dc) - s2,
                       Q * (dr @ Hi @ dc) / jnp.sqrt(Dl),
-                      (kphi @ h @ kphi) / (Dl * s2) - 1.0])
+                      (kphi @ h @ kphi) / Dl - s2])
 
 
 def surface_mass(pf, radius, n_mu, n_phi):
