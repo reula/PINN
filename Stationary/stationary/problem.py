@@ -354,12 +354,13 @@ class Config:
     # points (losses.inner_bc_raw, keys "<field>_dtan"), so the inner condition is an H^1 norm of
     # the data mismatch on the sphere instead of an L^2 one.  Same weight as the inner group.
     inner_tangential: bool = False
-    # --stage-base <run>: train a second-stage network (model.StagedNet), a correction of scale
+    # --stage-base <run>: train a second-stage network (model.StagedCorrection for the axisymmetric
+    # network and the 3-D stationary one, model.StagedNet for the static 3-D one), a correction of scale
     # stage_eps on top of that run's frozen solution, with the same loss.  width/depth/fourier are
     # the correction's.  The base is reloaded from its run directory whenever this run is loaded.
     stage_base: str | None = None
     stage_eps: float = 1e-4
-    # axisymmetric second stage (model.StagedCorrection): the correction's first-layer weights x this
+    # second stage (model.StagedCorrection): the correction's first-layer weights x this
     stage_first_scale: float = 1.0
     # ... and the standard deviation of its last layer at the start: 0 (default) starts the stage
     # exactly at the first stage; 1e-2 is the random start of the October trial (StagedNet), kept as

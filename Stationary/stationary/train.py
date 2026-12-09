@@ -53,7 +53,10 @@ def _stage_base_dir(path: str) -> str:
 
 def make_model(cfg: Config):
     staged = getattr(cfg, "stage_base", None)
-    if staged and cfg.arch != "axisym_hybrid":
+    # Second stages: StagedCorrection for the axisymmetric network (static or stationary) and for
+    # the 3-D stationary one; the static 3-D StagedNet of the October trial for the rest.
+    stage_corr = cfg.arch == "axisym_hybrid" or (cfg.arch == "hybrid" and getattr(cfg, "kerr", False))
+    if staged and not stage_corr:
         from .evaluate import load_run
         _, base_model, base_state = load_run(_stage_base_dir(cfg.stage_base))
         base_params = base_state["net"]
@@ -90,15 +93,15 @@ def make_model(cfg: Config):
         print("[inner] HARD inner boundary data: the fields ARE the datum on the inner sphere "
               "(blend weight 1 - rho_in/rho), so the inner BC terms of the loss are zero")
     if staged:
-        # The axisymmetric second stage (model.StagedCorrection): `kw` built the correction with
-        # this run's width/depth and the first stage's structure; its last layer starts at zero.
+        # The second stage (model.StagedCorrection): `kw` built the correction with this run's
+        # width/depth and the first stage's structure; its last layer starts at zero.
         if "hard_inner" in kw:
-            raise SystemExit("--stage-base with --hard-inner-bc is not implemented for the "
-                             "axisymmetric network (the correction would have to vanish there)")
+            raise SystemExit("--stage-base with --hard-inner-bc is not implemented "
+                             "(the correction would have to vanish on the inner sphere)")
         from .evaluate import load_run
         base_cfg, base_model, base_state = load_run(_stage_base_dir(cfg.stage_base))
-        if base_cfg.arch != "axisym_hybrid" or bool(getattr(base_cfg, "kerr", False)) != bool(kw.get("stationary", False)):
-            raise SystemExit("--stage-base: the first stage must be an axisym_hybrid run of the same "
+        if base_cfg.arch != cfg.arch or bool(getattr(base_cfg, "kerr", False)) != bool(kw.get("stationary", False)):
+            raise SystemExit(f"--stage-base: the first stage must be a {cfg.arch} run of the same "
                              "system (static or stationary) as this one")
         base_params = base_state["net"]
         corr = cls(**kw, out_std=float(getattr(cfg, "stage_out_std", 0.0)), raw_lam=True,
@@ -2090,14 +2093,15 @@ def parse_args(argv=None):
                         "inner_lam_dtan=..,inner_h_tan_dtan=..")
     p.add_argument("--stage-base", default=None, dest="stage_base",
                    help="a finished run: train a second-stage correction network on top of its "
-                        "frozen solution (model.StagedNet), with the same loss; --width/--depth/"
+                        "frozen solution (model.StagedCorrection; the static 3-D network: the older "
+                        "model.StagedNet), with the same loss; --width/--depth/"
                         "--fourier set the correction network.  Give the base run's problem flags.")
     p.add_argument("--stage-first-scale", type=float, default=None, dest="stage_first_scale",
-                   help="axisymmetric second stage only: the correction network's first-layer "
+                   help="second stage (StagedCorrection): the correction network's first-layer "
                         "weights are multiplied by this (default 1; 3 starts it at shorter "
                         "wavelengths than the first stage)")
     p.add_argument("--stage-out-std", type=float, default=None, dest="stage_out_std",
-                   help="axisymmetric second stage only: standard deviation of the correction "
+                   help="second stage (StagedCorrection): standard deviation of the correction "
                         "network's last layer at the start (default 0: the stage starts exactly at "
                         "the first stage; 1e-2 is the random start, as a control)")
     p.add_argument("--stage-eps", type=float, default=None, dest="stage_eps",

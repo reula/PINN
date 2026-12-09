@@ -238,6 +238,10 @@ class HybridNet(nn.Module):
     hard_inner: Optional[Callable] = None
     # the stationary system: one more output, the twist potential psi (geometry.SFields)
     stationary: bool = False
+    # As in AxisymHybridNet, for the correction network of a second stage (StagedCorrection): the
+    # features times first_scale before the first layer, and u instead of lambda = exp(u).
+    first_scale: float = 1.0
+    raw_lam: bool = False
 
     @nn.compact
     def __call__(self, x):
@@ -250,14 +254,18 @@ class HybridNet(nn.Module):
             feats.append(jnp.sin(jnp.pi * i * t))
             feats.append(jnp.cos(jnp.pi * i * t))
         z = jnp.concatenate(feats, axis=-1)
+        if self.first_scale != 1.0:
+            z = self.first_scale * z
         for _ in range(self.depth):
             z = jnp.tanh(_dense(self.width)(z))
         out = _dense(8 if self.stationary else 7, kernel_init=nn.initializers.normal(self.out_std),
                      bias_init=nn.initializers.zeros)(z)
         h = I3 + sym3(out[..., :6])
-        lam = jnp.exp(out[..., 6])
         G = jnp.zeros(x.shape[:-1] + (3, 3, 3))
-        h, lam = _blend_inner(x, h, lam, self.rho_in, self.hard_inner)
+        if self.raw_lam:
+            lam = out[..., 6]
+        else:
+            h, lam = _blend_inner(x, h, jnp.exp(out[..., 6]), self.rho_in, self.hard_inner)
         if self.stationary:
             return SFields(h, G, lam, out[..., 7])
         return Fields(h, G, lam)
@@ -308,12 +316,13 @@ class StagedNet(nn.Module):
 
 
 class StagedCorrection(nn.Module):
-    """A second stage for the axisymmetric (static or stationary) network: the frozen first stage
+    """A second stage for the axisymmetric (static or stationary) network, and for the 3-D
+    stationary one (HybridNet, whose h_c - delta is the full symmetric matrix): the frozen first stage
     plus eps times the DEVIATION of a second network of the same family,
 
         h = h_0 + eps (h_c - delta),   lambda = lambda_0 lambda_c^eps,   psi = psi_0 + eps psi_c.
 
-    `corr` is an AxisymHybridNet with its own width and depth, so the correction has the first
+    `corr` is an AxisymHybridNet (or a HybridNet) with its own width and depth, so the correction has the first
     stage's structure by construction (axisymmetry, the reflection parities, the features): h_c -
     delta is its a delta + b n n + c (n z + z n) + d z z, and lambda_c = exp(u_c), so lambda =
     lambda_0 exp(eps u_c); `corr` is built with raw_lam, i.e. it hands over u_c itself.  With `corr`'s last layer at zero (out_std = 0, how make_model builds it)

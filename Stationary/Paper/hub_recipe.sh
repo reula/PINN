@@ -544,5 +544,41 @@ if [[ $PHASES == *Z* ]]; then
         --rot-pin 1,1.5,3,10,30,100 ${SEEDF[@]+"${SEEDF[@]}"}
     note Z "tilted Manko-Novikov with the exact outer source done (mn_b1_rot45_r100_src$SFX)"
 fi
+# ----------------------------------------------------------------- f, g: second stages on the tilted Manko-Novikov runs
+# The second stage of the 3-D stationary network (model.StagedCorrection with a HybridNet correction,
+# tests/test_staged_3d.py), on the two tilted runs of seed 0, each with its own outer condition:
+#   f  mn_b1_rot45_r100_st2      on mn_b1_rot45_r100_one      (source-free);
+#   g  mn_b1_rot45_r100_src_st2  on mn_b1_rot45_r100_src_one  (exact outer source).
+# Everything as in kerr_a06_r100_st2_rar, the second stage that reached 2.5e-11 on Kerr (phase V):
+# no Adam, zero last layer, first-layer scale 3, twice the first stage's points, residual-selected
+# sampling redrawn every 100 (ST_RS), the same-sample block rule (--qn-like-for-like).  What differs
+# is what the 3-D network needs: the correction's width ST3_WIDTH (default 60: 19088 parameters, an
+# inverse Hessian of 2.9 GB, hence --qn-max-H-gb 4; the Kerr stage had twice its first stage's
+# width, which here would be 80 and 9 GB) and eps = 3e-7, which is to the first stages' rms error
+# of h (8.0e-7, 5.4e-7) what 1e-8 was to that of kerr_a06_r100_one (2.2e-8).
+#   PROBE=<n> bash ... --run f   the first n iterations only, into <tag>_w<width>_probe (timing and
+#                                the first blocks, on the short partition, before the full run).
+ST3_WIDTH=${ST3_WIDTH:-60}
+ST3_NET=(--width $ST3_WIDTH --qn-max-H-gb 4 --n-coll 65536 --n-bnd 4096 --n-bnd-outer 4096)
+[ "${SMOKE:-0}" = "1" ] && ST3_NET=(--width 8 --n-coll 512 --n-bnd 128 --n-bnd-outer 128)
+stage2_tilted() {  # stage2_tilted <first stage> <tag> <extra flags...>
+    local base=$1 tag=$2; shift 2
+    local probe=()
+    if [ -n "${PROBE:-}" ]; then tag=${tag}_w${ST3_WIDTH}_probe; probe=(--lbfgs-steps "$PROBE"); fi
+    [ -f "$R/$base/report.json" ] || { echo "!!! $tag: no first stage $R/$base"; return; }
+    train $tag "${NUM[@]}" "${TD[@]}" "${MN[@]}" --rotate-deg 45 --rot-pin 1,1.5,3,10,30,100 \
+        --stage-base $R/$base --stage-eps 3e-7 --stage-first-scale 3 "${ST3_NET[@]}" "${STG[@]}" \
+        "${ST_RS[@]}" --qn-like-for-like "$@" ${probe[@]+"${probe[@]}"}
+    [ -f "$R/$tag/fresh_samples.json" ] || "$PY" -u scripts/fresh_sample_loss.py "$R/$tag" --n $NFRESH
+    "$PY" -u scripts/grade_exact.py $R/$tag || echo "!!! grade_exact $tag failed"
+}
+if [[ $PHASES == *f* ]]; then
+    stage2_tilted mn_b1_rot45_r100_one mn_b1_rot45_r100_st2 --no-robin-source
+    note f "mn_b1_rot45_r100_st2 (second stage on the tilted Manko-Novikov run, source-free) done"
+fi
+if [[ $PHASES == *g* ]]; then
+    stage2_tilted mn_b1_rot45_r100_src_one mn_b1_rot45_r100_src_st2
+    note g "mn_b1_rot45_r100_src_st2 (second stage on the tilted run with the exact outer source) done"
+fi
 echo "=== hub_recipe $PHASES finished $(date -u '+%F %T UTC')"
 note done "phases $PHASES finished"
