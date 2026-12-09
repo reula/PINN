@@ -355,6 +355,10 @@ class Config:
     stage_eps: float = 1e-4
     # axisymmetric second stage (model.StagedCorrection): the correction's first-layer weights x this
     stage_first_scale: float = 1.0
+    # ... and the standard deviation of its last layer at the start: 0 (default) starts the stage
+    # exactly at the first stage; 1e-2 is the random start of the October trial (StagedNet), kept as
+    # a control (--stage-out-std)
+    stage_out_std: float = 0.0
 
     pde_ramp_steps: int = 0     # ramp the PDE weights in over this many steps (0 = off)
     # Period in OPTIMISER ITERATIONS, counted on one counter that Adam and the

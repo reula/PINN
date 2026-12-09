@@ -438,5 +438,12 @@ if [[ $PHASES == *V* ]]; then
     stage2 kerr_a06_r100_st2_rar "${ST_RS[@]}"
     note V "kerr_a06_r100_st2_rar (second stage, residual-weighted, redrawn every 100) done"
 fi
+# W: the control for the zero start.  kerr_a06_r100_st2_rnd = kerr_a06_r100_st2 with the correction's last
+# layer drawn at random (standard deviation 1e-2, as in the October trial) instead of zero; only the
+# initialisation of that layer differs.  Is the zero start better (final loss and error, iterations)?
+if [[ $PHASES == *W* ]]; then
+    stage2 kerr_a06_r100_st2_rnd --stage-out-std 1e-2
+    note W "kerr_a06_r100_st2_rnd (second stage, random last layer) done"
+fi
 echo "=== hub_recipe $PHASES finished $(date -u '+%F %T UTC')"
 note done "phases $PHASES finished"

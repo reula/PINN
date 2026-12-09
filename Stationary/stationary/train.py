@@ -101,7 +101,7 @@ def make_model(cfg: Config):
             raise SystemExit("--stage-base: the first stage must be an axisym_hybrid run of the same "
                              "system (static or stationary) as this one")
         base_params = base_state["net"]
-        corr = cls(**kw, out_std=0.0, raw_lam=True,
+        corr = cls(**kw, out_std=float(getattr(cfg, "stage_out_std", 0.0)), raw_lam=True,
                    first_scale=float(getattr(cfg, "stage_first_scale", 1.0)))
         return StagedCorrection(base=lambda x: base_model.apply(base_params, x), corr=corr,
                                 eps=cfg.stage_eps, stationary=bool(kw.get("stationary", False)))
@@ -2026,6 +2026,10 @@ def parse_args(argv=None):
                    help="axisymmetric second stage only: the correction network's first-layer "
                         "weights are multiplied by this (default 1; 3 starts it at shorter "
                         "wavelengths than the first stage)")
+    p.add_argument("--stage-out-std", type=float, default=None, dest="stage_out_std",
+                   help="axisymmetric second stage only: standard deviation of the correction "
+                        "network's last layer at the start (default 0: the stage starts exactly at "
+                        "the first stage; 1e-2 is the random start, as a control)")
     p.add_argument("--stage-eps", type=float, default=None, dest="stage_eps",
                    help="scale of the second-stage correction (default 1e-4): about the first "
                         "stage's error, so the correction network's outputs are O(1)")
@@ -2376,6 +2380,8 @@ def parse_args(argv=None):
         cfg.stage_eps = a.stage_eps
     if getattr(a, "stage_first_scale", None) is not None:
         cfg.stage_first_scale = a.stage_first_scale
+    if getattr(a, "stage_out_std", None) is not None:
+        cfg.stage_out_std = a.stage_out_std
     if getattr(a, "pin_h_robin", None) is False:
         cfg.pin_h_robin = False
     if a.outer_shells is not None:

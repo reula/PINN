@@ -67,6 +67,15 @@ def test_starts_exactly_at_the_first_stage(tmp_path):
             np.testing.assert_array_equal(np.asarray(getattr(b, k)), np.asarray(getattr(a, k)), err_msg=k)
 
 
+def test_the_random_start_is_the_first_stage_plus_a_perturbation_of_order_eps(tmp_path):
+    _, bmodel, bstate = _base_run(str(tmp_path))
+    cfg = _staged(str(tmp_path), ["--stage-out-std", "1e-2"])
+    model, state, _ = build(cfg)
+    xs = sample_shell(jax.random.PRNGKey(3), 6, cfg)
+    d = float(jnp.max(jnp.abs(model.apply(state["net"], xs).h - bmodel.apply(bstate["net"], xs).h)))
+    assert 0.0 < d < EPS                                          # eps times an output of order 1e-2
+
+
 def test_trains_the_correction_only_and_the_loss_sees_it(tmp_path):
     _, _, bstate = _base_run(str(tmp_path))
     cfg = _staged(str(tmp_path))

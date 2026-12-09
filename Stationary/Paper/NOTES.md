@@ -929,10 +929,16 @@ psi, and omega is never needed.
    scale 3, 32768 + 2048 + 2048 points, no Adam, SSBroyden/Wolfe up to 40000 with the plateau rule.
    a. `kerr_a06_r100_st2` (phase U): the recipe's sampling (log-uniform, redrawn every 500);
    b. `kerr_a06_r100_st2_rar` (phase V): `--rar-frac 0.5`, redrawn every 100 (blocks 100, window 40).
+   c. `kerr_a06_r100_st2_rnd` (phase W, the control the user asked for): as a, with the correction's
+      last layer random (`--stage-out-std 1e-2`, the October start) instead of zero.  The zero start is
+      prescribed in the literature without a comparison; this measures it.
 4. **Local check on the real first stage** (4096 points, 150 iterations, CPU): starts at 2.16e-13,
    the first stage's loss, and falls to 2.08e-13 with every update accepted.  The slow start is the
    zero last layer.  (The recipe's smoke mode stages on an UNTRAINED base, loss 55, where a correction
    of scale 1e-8 cannot move: it checks the pipeline only.)
+   Probe on Mendieta (job 1194319, short, the full settings): 1.1 GiB of GPU memory, about 0.7 s
+   per iteration, loss 2.16e-13 -> 1.74e-13 in the first 1000 iterations, every update accepted.
+   Full runs: jobs 1194366 (U), 1194367 (V), started clean.
 5. To read first when they finish: the fixed-sample loss after 2000 iterations against its start, the
    fresh/training ratio, then grade_kerr.py and the mode fit.  A second stage lowers the loss, so it
    should act on the broadband near-hole error and not on the symmetry-mode part.  Result: pending.
