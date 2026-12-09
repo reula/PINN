@@ -590,18 +590,22 @@ RULE=("${RULE_SAVED[@]}")
 ST_RULE=("${RULE_KEEP[@]}")
 ST3_WIDTH=${ST3_WIDTH:-60}
 ST3_NET=(--width $ST3_WIDTH --qn-max-H-gb 4 --n-coll 65536 --n-bnd 4096 --n-bnd-outer 4096)
-[ "$ST3_WIDTH" -gt 40 ] && ST3_NET+=(--shard-coll)
+# Two cards cost time: 4.5 s per iteration at width 60 (probe 1194717, 300 iterations in 1342 s)
+# against 1.3 s at width 40 on one (probe 1194694).  The cap is 30000 iterations there, so that the
+# run ends inside the 48 h of the partition (the Kerr stage stopped by itself at 24900).
+ST3_CAP=(); [ "$ST3_WIDTH" -gt 40 ] && ST3_NET+=(--shard-coll) && ST3_CAP=(--lbfgs-steps 30000)
 # width 60: the plain CUDA allocator, as phases I, J, L (fragmentation of the default pool)
 [[ $PHASES == *[fgi]* ]] && export XLA_PYTHON_CLIENT_MEM_FRACTION=0.95 XLA_PYTHON_CLIENT_ALLOCATOR=platform
 [ "${SMOKE:-0}" = "1" ] && ST3_NET=(--width 8 --n-coll 512 --n-bnd 128 --n-bnd-outer 128)
 stage2_tilted() {  # stage2_tilted <first stage> <tag> <extra flags...>
     local base=$1 tag=$2; shift 2
     local probe=()
-    if [ -n "${PROBE:-}" ]; then tag=${tag}_w${ST3_WIDTH}_probe; probe=(--lbfgs-steps "$PROBE"); fi
+    [ "$ST3_WIDTH" != 60 ] && tag=${tag}_w$ST3_WIDTH          # 60 is the stage; other widths say so
+    if [ -n "${PROBE:-}" ]; then tag=${tag}_probe; probe=(--lbfgs-steps "$PROBE"); fi
     [ -f "$R/$base/report.json" ] || { echo "!!! $tag: no first stage $R/$base"; return; }
     train $tag "${NUM[@]}" "${TD[@]}" "${MN[@]}" --rotate-deg 45 --rot-pin 1,1.5,3,10,30,100 \
         --stage-base $R/$base --stage-eps 3e-7 --stage-first-scale 3 "${ST3_NET[@]}" "${STG[@]}" \
-        "${ST_RS[@]}" "${ST_RULE[@]}" "$@" ${probe[@]+"${probe[@]}"}
+        "${ST_RS[@]}" "${ST_RULE[@]}" ${ST3_CAP[@]+"${ST3_CAP[@]}"} "$@" ${probe[@]+"${probe[@]}"}
     [ -f "$R/$tag/fresh_samples.json" ] || "$PY" -u scripts/fresh_sample_loss.py "$R/$tag" --n $NFRESH
     "$PY" -u scripts/grade_exact.py $R/$tag || echo "!!! grade_exact $tag failed"
 }
@@ -662,7 +666,9 @@ fi
 # parameters are an inverse Hessian of 8.8 GB, which with the update's temporaries is more than a
 # card.  So width 60 (18845 parameters, 2.8 GB), the widest that has run here (phases I, J, L).
 # Everything else as phase h.  ST2_BASE chooses one of the two; PROBE=<n> as in phases f, g.
-HS_NET=(--width 60 --qn-max-H-gb 4 --n-coll 131072 --n-bnd 8192 --n-bnd-outer 8192 --shard-coll)
+# 3.8 s per iteration (probe 1194718, 300 in 1130 s); cap 30000 iterations as in phases f, g.
+HS_NET=(--width 60 --qn-max-H-gb 4 --n-coll 131072 --n-bnd 8192 --n-bnd-outer 8192 --shard-coll
+        --lbfgs-steps 30000)
 [ "${SMOKE:-0}" = "1" ] && HS_NET=(--width 8 --n-coll 512 --n-bnd 128 --n-bnd-outer 128 --shard-coll)
 if [[ $PHASES == *i* ]]; then
     for b in ${ST2_BASE:-hs_025_n65k_w3 hs_030_n65k_w3}; do stage2_of $b "${HS_NET[@]}"; done
