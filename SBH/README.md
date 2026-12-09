@@ -3271,3 +3271,34 @@ rounding (see "One A30 does not hold the cluster point counts"), the time (66 s 
 75 s in the run without the flag) and the GPU memory (12.3 GB against 9.4 GB). Window 0 repeats the one-window test so far: held 6.3e-7 at
 iteration 500 and 2.2e-8 at 1000 (one-window test: 6.3e-7, 2.0e-8; without the flag: 9.6e-7, 2.1e-7). Host memory: 16.8 GB peak in
 the first 13 minutes (the run without the flag, first minutes: 7.2 GB), to be watched against the 40G asked.
+
+**Two more one-window tests on top of `--keep_H`: the redraw interval, and residual-weighted points (2026-12-09,
+the user).** Until today a shorter interval between redraws was not worth testing: each redraw also threw the
+curvature away. With the matrix kept, two things can be varied separately, each as window 0 only (`--N_window 1
+--tfinal 0.25`) of the full cluster-settings run, on Mendieta's `short` partition, one A30, 4 chunks, seed 7, 4000
+iterations; both are compared with window 0 of the full run keeping the matrix (`1d_T8_tplzz60_con_rinB_cluster_hw_keepH`,
+same machine, same 4 chunks: held 5.4e-11 at iteration 4000) and with the one-window test of this morning (5.9e-11):
+1. `1d_T025_rinB_cluster_hw_keepH_nc100` = `--keep_H --n_change 100`: new points every 100 iterations instead of
+   250 (40 draws instead of 16; the held loss is also checked 40 times, so `--keep_best` chooses among more
+   iterates). Job 1194695.
+2. `1d_T025_rinB_cluster_hw_keepH_rw` = `--keep_H --rw_frac 0.5` at the usual 250: half of the interior points and
+   half of the end-slice points of every draw are chosen where the current network's residual is large.
+
+`--rw_frac F` (new, `rw_replace` in sing_1d.py; residual-based adaptive sampling in the form of Wu et al., Comput.
+Methods Appl. Mech. Engrg. 403 (2023) 115671): after the usual draw, a fraction F of the interior points and of the
+end-slice points is replaced. The replacements are picked without replacement from `--rw_pool` (4) times as many
+candidates of the base distribution (the same clouds of `radii()`, uniform times, t = t1 for the end slice), with
+probability proportional to q / mean(q) + `--rw_c` (1), where q is the point's summand of the einstein + gauge loss
+(the squared residual with the loss's own weights). With c = 1 half of the picking probability is still uniform
+over the candidates, so F = 0.5 means about a quarter of the points are placed by the residual. The points that stay
+are a random subset of the base draw; the hand-off points, the outer-boundary times and the HELD batch are not
+touched, so the held loss stays comparable between runs with and without the flag. The train loss does not: it is a
+mean over points that favour large residuals. The candidates cost a forward evaluation of 4 F (n_int + n_end)
+points per draw, about two loss evaluations. The log line of every draw ends with `rw peak A/B top C/D`: the largest
+q / mean(q) among the interior / end candidates, and the fraction of the chosen points that come from the upper
+tenth of q (0.10 = no preference); history.csv gets `rw_peak_int, rw_peak_end, rw_top_int, rw_top_end`. Without the
+flag nothing changes. Not yet in the second stages, nor in `sing_pinn.py`.
+Check on the mini (one window, 6 x 20, 400 interior points, draws every 40 iterations, 200 iterations, `--keep_H`):
+the code without the flag gives the same numbers digit for digit as before the change; with `--rw_frac 0.5` the run
+works (peak 3 - 5, top 0.14 - 0.24; held 1.2e-5 against 3.7e-5 at iteration 200, which at these sizes says nothing).
+Results: pending.

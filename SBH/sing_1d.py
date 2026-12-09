@@ -158,6 +158,21 @@ ap.add_argument("--keep_H", action="store_true",
                      "every run before this date was made. The matrix is still rebuilt at the start of each window and of "
                      "each second stage (a new loss). The optimiser itself drops a carried matrix whose first step on the "
                      "new points has no positive curvature (qn_reset in the log and in history.csv)")
+ap.add_argument("--rw_frac", type=float, default=0.0,
+                help="(2026-12-09, the user) residual-weighted points: at every draw of a window's training batch this "
+                     "fraction of the interior points and of the end-slice points is replaced by points chosen where the "
+                     "current network's residual is large. They are picked without replacement from --rw_pool times as "
+                     "many candidates of the base distribution (the clouds of radii(), uniform times; t = t1 for the end "
+                     "slice), with probability proportional to q / mean(q) + --rw_c, q the point's contribution to the "
+                     "einstein + gauge loss (the weighted squared residual, the summand of the loss). The rest of the "
+                     "points, the hand-off and outer-boundary points and the HELD batch stay on the base distribution, so "
+                     "the held loss is comparable between runs with and without the flag; the train loss is not (it is a "
+                     "mean over points that favour large residuals). 0 = off (every run before this date). Windows' main "
+                     "training only: the second stages draw as before")
+ap.add_argument("--rw_pool", type=int, default=4, help="--rw_frac: candidates per chosen point")
+ap.add_argument("--rw_c", type=float, default=1.0,
+                help="--rw_frac: the constant added to q / mean(q); 1 gives every candidate at least half of the average "
+                     "probability (larger = closer to the base distribution)")
 ap.add_argument("--n_mid", type=int, default=0,
                 help="(2026-11-08, the user's idea) extra points per draw, log-uniform in r on [--mid_lo, --mid_hi] (around "
                      "and outside the horizon, r_h ~ 0.25-0.45, not into the puncture), added to the interior, end-slice, IC "
@@ -724,6 +739,50 @@ def draw(key, win, n_int, n_end, n_ic, Uic_fn):
     return (Qi, Qe, tb, ric, Uic_fn(ric))
 
 
+def _rw_density(P, win, Qc):
+    """q of --rw_frac at candidates Qc (nb, B, 4), block by block: the per-point summand of einstein + gauge."""
+    def blk(Q):
+        D = stacks(P, win, Q)
+        return ein_gauge_points(residual(D), Q[:, 1], D[0][:, CHI])
+    return jax.lax.map(blk, Qc)
+
+
+_rw_density_jit = jax.jit(_rw_density)
+
+
+def rw_replace(key, P, win, batch):
+    """--rw_frac: replace that fraction of the interior (batch[0]) and end-slice (batch[1]) points of a draw by
+    residual-weighted ones (see the flag). Returns (batch, stats); stats: for each of the two sets the largest
+    q / mean(q) among the candidates and the fraction of the chosen points that come from the upper tenth of q."""
+    out, st = list(batch), {}
+    for j, name, kk in ((0, "int", jax.random.fold_in(key, 0)), (1, "end", jax.random.fold_in(key, 1))):
+        Q = batch[j]
+        m = Q.shape[0]
+        n_rw = int(round(a.rw_frac * m))
+        if n_rw == 0:
+            continue
+        k1, k2, k3, k4 = jax.random.split(kk, 4)
+        rc = radii(k1, a.rw_pool * n_rw)                  # candidates: the base distribution
+        tc = (jnp.full(rc.shape, win[1]) if j == 1
+              else win[0] + (win[1] - win[0]) * jax.random.uniform(k2, rc.shape))
+        Qc = axis(tc, rc)
+        nc = Qc.shape[0]
+        B = min(nc, 5000)                                 # forward evaluation in blocks of at most 5000 points
+        nb = -(-nc // B)
+        Qp = jnp.concatenate([Qc, Qc[: nb * B - nc]]).reshape(nb, B, 4)
+        q = _rw_density_jit(P, win, Qp).reshape(-1)[:nc]
+        q = jnp.where(jnp.isfinite(q), q, 0.0)
+        qn = q / jnp.maximum(jnp.mean(q), 1e-300)
+        pr = qn + a.rw_c
+        sel = jax.random.choice(k3, nc, (n_rw,), replace=False, p=pr / jnp.sum(pr))
+        keep = jax.random.permutation(k4, m)[: m - n_rw]  # a random subset of the base draw stays
+        out[j] = jnp.concatenate([Q[keep], Qc[sel]])
+        top = qn >= jnp.quantile(qn, 0.9)
+        st[f"rw_peak_{name}"] = float(jnp.max(qn))
+        st[f"rw_top_{name}"] = float(jnp.mean(top[sel]))
+    return tuple(out), st
+
+
 # ---- report: error against the 1D reference and the mass -------------------------------------------
 REP_R = np.geomspace(0.03, 20.0, 240)
 
@@ -1123,6 +1182,8 @@ if a.inner_hw > 0:
     SET["inner_hw"] = a.inner_hw
 if a.keep_H:
     SET["keep_H"] = True
+if a.rw_frac > 0:
+    SET.update(rw_frac=a.rw_frac, rw_pool=a.rw_pool, rw_c=a.rw_c)
 print(f"settings: {a.settings}" + (f" NON-STANDARD ({', '.join(NONSTD)})" if NONSTD else "")
       + f" | points per draw: interior {a.n_int}, end slice {a.n_end}, hand-off slice {a.n_ic}, outer boundary "
         f"{max(a.n_end // 2, 8)} | held {a.n_held} | {a.iters} iterations per window, new draw every {a.n_change} | "
@@ -1237,7 +1298,11 @@ for k in range(k0, a.N_window):
     Hq = [None]                                                   # --keep_H: the inverse Hessian, rebuilt in every window
     while it < n_iters:
         key, kd = jax.random.split(key)
-        batch = shard(draw(kd, win, a.n_int, a.n_end, a.n_ic, Uic_fn))
+        batch = draw(kd, win, a.n_int, a.n_end, a.n_ic, Uic_fn)
+        rwst = {}
+        if a.rw_frac > 0:                                       # part of the points where the current residual is large
+            batch, rwst = rw_replace(jax.random.fold_in(kd, 7), unr(w), win, batch)
+        batch = shard(batch)
         if a.causal_eps > 0:                                    # weights from the current network, frozen for this segment
             cw_i, cw_e, cw_b, cw_L = causal_jit(unr(w), win, batch)
             batch = shard(batch + (cw_i, cw_e))
@@ -1253,6 +1318,7 @@ for k in range(k0, a.N_window):
             row.update(causal_w_last=float(cw_b[-1]), causal_w_end=float(cw_e))
         if a.keep_H:                                            # curvature pairs used / skipped, carried matrix dropped
             row.update(qn_update=qst.get("n_update", -1), qn_skip=qst.get("n_skip", -1), qn_reset=qst.get("n_reset", -1))
+        row.update(rwst)                                        # --rw_frac: the draw this segment was trained on
         if a.keep_best and np.isfinite(row["held"]) and row["held"] < kb_h:
             kb_h, kb_w, kb_it = row["held"], w, it
         new = not os.path.exists(hist)
@@ -1265,6 +1331,8 @@ for k in range(k0, a.N_window):
         print(f"  it {it:6d} {row['seconds']:7.0f} s  train {row['train']:.3e}  held {row['held']:.3e} ("
               + " ".join(f"{n} {hp[n]:.1e}" for n in PART_NAMES) + ")"
               + f"  qn {qst.get('n_update', '?')}/{qst.get('n_skip', '?')}/{qst.get('n_reset', '?')} first {qst.get('n_first', '?')}"
+              + (f"  rw peak {rwst.get('rw_peak_int', 0):.0f}/{rwst.get('rw_peak_end', 0):.0f} top "
+                 f"{rwst.get('rw_top_int', 0):.2f}/{rwst.get('rw_top_end', 0):.2f}" if rwst else "")
               + (f"  peak mem {st['peak_bytes_in_use'] / 1e9:.2f} GB" if st and "peak_bytes_in_use" in st else ""),
               flush=True)
         if a.loss_orders > 0:

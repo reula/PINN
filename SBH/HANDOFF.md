@@ -395,3 +395,14 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    history.csv,settings.json} to eval_data/, grade against the run without the flag (TRIES_1D row 72 lists what), loss plot of both with
    `tools/plot_1d_loss.py`, error-by-radius plots with `tools/plot_1d_err_r.py`, write the result in README,
    TRIES_1D and here. Then the flag in `sing_pinn.py`.
+38. 2026-12-09 (the user: "queue the 100 test and write the residual-weighted sampling"): (a) one window keeping
+   the matrix with new points every 100 iterations, `1d_T025_rinB_cluster_hw_keepH_nc100` (`--keep_H --n_change 100`),
+   Mendieta short, job 1194695. (b) NEW FLAG `sing_1d.py --rw_frac F` (`--rw_pool 4 --rw_c 1`): a fraction F of the
+   interior and end-slice points of every draw chosen with probability q / mean(q) + c among 4x as many candidates
+   of the base distribution, q = the point's summand of einstein + gauge; held batch untouched (README, last
+   paragraph; mini check: without the flag digit-identical). Its one-window test:
+   `1d_T025_rinB_cluster_hw_keepH_rw` (`--keep_H --rw_frac 0.5`, draws every 250). BOTH are graded against window 0
+   of the full run keeping the matrix (item 37; held 5.4e-11 at iteration 4000) and the one-window test of item 36
+   (5.9e-11): held loss per iteration, errors at t = 0.25 by band (`tools/plot_1d_err_r.py`), seconds. The two ideas
+   are kept in separate runs; a run with both comes only after each is graded. Not in the second stages or
+   `sing_pinn.py` yet.
