@@ -1039,6 +1039,33 @@ psi, and omega is never needed.
    **Zero or random start:** the same within what one run of each can show (loss 6.1e-16 against
    7.8e-16, rms dh 4.4e-9 against 5.6e-9, both ended by the same event at the same block).  The zero
    start has no measured advantage here; it costs nothing either.
+9. **`kerr_a06_r100_st2_rar`, second attempt (job 1194384): Kerr to 2.5e-11.**  As item 3b
+   (`--rar-frac 0.5`, redrawn every 100, blocks of 100) with `--qn-like-for-like`.  No non-finite
+   block.  Plateau stop at 24900 iterations (8623 s); loss 2.2e-13 -> 1.6e-19, best fixed-sample
+   1.1e-19; five fresh samples 1.1 to 1.7e-19, fresh/training 0.82: not overfitted.
+   | | `kerr_a06_r100_one` (first stage) | `kerr_a06_r100_st2` | `kerr_a06_r100_st2_rar` | factor on the first stage |
+   |---|---|---|---|---|
+   | loss (fresh) | 2.24e-13 | 6.75e-16 | 1.29e-19 | 1.7e6 |
+   | rms dh (max) | 2.23e-8 (3.3e-7) | 4.35e-9 (1.7e-7) | 2.49e-11 (6.1e-10) | 900 |
+   | rms dV, dpsi | 7.8e-10, 4.3e-10 | 6.3e-11, 7.5e-11 | 3.5e-12, 3.9e-13 | 225, 1100 |
+   | dh, rho 1-3.16 / 3.16-10 / 10-31.6 / 31.6-100 | 4.4e-8 / 4.8e-9 / 6.6e-10 / 4.7e-10 | 8.7e-9 / 1.2e-10 / 1.2e-11 / 1.1e-11 | 5.0e-11 / 1.1e-12 / 5.9e-13 / 6.1e-13 | 890 / 4500 / 1100 / 760 |
+   | invariants e_rr, e_cc, e_rc, e_pp (rms) | 4.3e-8, 1.7e-7, 1.6e-7, 7.1e-8 | 3.8e-9, 4.9e-8, 4.1e-8, 4.7e-8 | 6.1e-10, 1.8e-8, 1.6e-8, 8.0e-9 | 71, 9, 10, 9 |
+   | surface mass / M - 1 at rho = 1; outside | -1.7e-8; -4.0e-9 to +7e-10 | -2.9e-10; +2 to 5e-11 | -1.1e-13; -5.5 to -5.9e-12 | 1.6e5; ~100 |
+   a. sqrt of the loss ratio is 1300 and the errors fell by 900 (dh) and 1100 (dpsi): error ~
+      sqrt(loss) holds over six decades of loss.
+   b. This time the near-hole region followed (5.0e-11, a factor 890), unlike `kerr_a06_r100_st2`
+      (factor 5): the residual-selected half of the points sits at median rho 5.7 against 10.
+   c. What is left in (dV, dpsi) outside rho = 3.16 is the symmetry modes (fit leaves 0.10):
+      Ernst scale -4.6e-12 and mass -2.7e-12, i.e. a constant dV ~ 3 to 4e-12 at every radius.
+   d. The curvature invariants fell least (to 1e-10 inside rho = 10, but 3e-8 in rho > 31.6); whether
+      that outer value is the network or the grading's own second derivatives of a field known to
+      1e-12 is not checked yet.
+   e. From iteration ~20000 the loss stays at 1.6 to 2.1e-19 with 3 to 4 curvature pairs refused per
+      block and no unit step: the stuck signature of the block-rule section, or the floor of double
+      precision for this loss -- not distinguished.
+   f. Three things differ from `kerr_a06_r100_st2` (block rule, residual selection, redraw interval).
+      `kerr_a06_r100_st2_hfix` isolates the block rule: at 12750 iterations it is at 4.4e-17 and
+      falling, already 10 times below where `kerr_a06_r100_st2` went flat.
 
 ## The inverse Hessian was dropped at the redraws (2026-12-09; `scripts/count_h_resets.py`)
 
