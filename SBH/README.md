@@ -3249,3 +3249,15 @@ flag in `sing_pinn.py`.
    memory between segments (the current code), 99 s with the platform allocator.
 4. The matrix is parked in host memory between segments (`qn_segment`), which was meant to cure item 2 and does
    not; it costs about 4 s per segment and is harmless. Whether to keep it on the device instead is open.
+
+**The full run with `--keep_H` (try 72, submitted 2026-12-09).** `1d_T8_tplzz60_con_rinB_cluster_hw_keepH` =
+`1d_T8_tplzz60_con_rinB_cluster_hw` (try 68) + `--keep_H`, 32 windows to t = 8, cluster settings on one A30:
+
+    sbatch --gres=gpu:1 --mem=40G -J 1d_T8_tplzz60_con_rinB_cluster_hw_keepH \
+      --export=ALL,OUTDIR=1d_T8_tplzz60_con_rinB_cluster_hw_keepH,BASE="--hard_ic --N_window 32 --tfinal 8",SING_ARGS="--zero_z --w_constraint 0 --res_rin 0.1 --keep_best --r_c 1 --w_power 2 --hidden 60 --con_r0 1 --con_q 2 --template_file reference_1d/sing_bl_m0.5_dense_r3_t8.npz --r_in 0.225 --r_in_shift --inner_hw 0.15 --keep_H" \
+      jobs/mendieta/sing1d.sbatch
+
+Mendieta job 1194684. The only differences from try 68's submission are the flag and the host memory asked (40G
+for 31G: try 68 peaked at 27.4 GB, and the matrix, 2.7 GB, exists in up to three host copies for a moment at
+each hand-over). It tests what the probe could not: the hand-offs between windows, where the matrix is rebuilt,
+and the late rise of the held loss. Result: pending.

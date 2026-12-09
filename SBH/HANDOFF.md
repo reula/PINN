@@ -382,3 +382,12 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    place): the hub culls a server ~22 min after the last terminal command: run the keepalive with INTERVAL=300; the
    bfc_allocator "ran out of memory" line is a warning; never move a run directory while its process may be alive;
    `XLA_PYTHON_CLIENT_ALLOCATOR=platform` avoids the warning at +12% time.
+37. 2026-12-09 (the user: "run the full 32-window run on Mendieta"): try 72, `1d_T8_tplzz60_con_rinB_cluster_hw_keepH`
+   = try 68's command + `--keep_H`, Mendieta job 1194684 (multi, one A30, `--mem=40G`: 68 peaked at 27.4 GB of host
+   memory with 31G asked, and the carried matrix adds a few GB while it changes hands). Environment as 68 (pooled
+   allocator, 0.8 of the A30's 24 GB). The job resumes: if it dies, the same sbatch line continues from the last
+   finished window (the matrix is rebuilt at each window anyway). Log on Mendieta:
+   `runs/slurm_1d_T8_tplzz60_con_rinB_cluster_hw_keepH_1194684.out`. WHEN IT ENDS: rsync runs/NAME/{report.npz,
+   history.csv,settings.json} to eval_data/, grade against 68 (TRIES_1D row 72 lists what), loss plot of both with
+   `tools/plot_1d_loss.py`, error-by-radius plots with `tools/plot_1d_err_r.py`, write the result in README,
+   TRIES_1D and here. Then the flag in `sing_pinn.py`.
