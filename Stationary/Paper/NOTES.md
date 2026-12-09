@@ -1063,9 +1063,33 @@ psi, and omega is never needed.
    e. From iteration ~20000 the loss stays at 1.6 to 2.1e-19 with 3 to 4 curvature pairs refused per
       block and no unit step: the stuck signature of the block-rule section, or the floor of double
       precision for this loss -- not distinguished.
-   f. Three things differ from `kerr_a06_r100_st2` (block rule, residual selection, redraw interval).
-      `kerr_a06_r100_st2_hfix` isolates the block rule: at 12750 iterations it is at 4.4e-17 and
-      falling, already 10 times below where `kerr_a06_r100_st2` went flat.
+   f. Three things differ from `kerr_a06_r100_st2` (block rule, residual selection, redraw interval);
+      item 10 isolates the first.
+10. **`kerr_a06_r100_st2_hfix` (job 1194531): the block rule alone, in the second stage.**
+   `kerr_a06_r100_st2` with `--qn-like-for-like`, nothing else changed.
+   | | `kerr_a06_r100_st2` (recipe's rule) | `kerr_a06_r100_st2_hfix` | `kerr_a06_r100_st2_rar` (+ residual selection, redrawn every 100) |
+   |---|---|---|---|
+   | stop | plateau, 10000 | plateau, 14250 (4759 s) | plateau, 24900 |
+   | training loss | 6.1e-16 | 1.6e-17 | 1.6e-19 |
+   | five fresh samples | 4.6e-16 to 1.0e-15 | 1.7e-17 to 2.7e-16 | 1.1 to 1.7e-19 |
+   | fresh/training | 1.11 | 6.2 | 0.82 |
+   | rms dh (max) | 4.35e-9 (1.7e-7) | 2.38e-10 (6.9e-9) | 2.49e-11 (6.1e-10) |
+   | rms dV, dpsi | 6.3e-11, 7.5e-11 | 5.1e-12, 3.9e-12 | 3.5e-12, 3.9e-13 |
+   | dh by region | 8.7e-9 / 1.2e-10 / 1.2e-11 / 1.1e-11 | 4.7e-10 / 1.3e-11 / 1.5e-12 / 1.6e-12 | 5.0e-11 / 1.1e-12 / 5.9e-13 / 6.1e-13 |
+   | surface mass / M - 1 at rho = 1 | -2.9e-10 | +9.9e-11 | -1.1e-13 |
+   a. The block rule alone: 18 times lower in dh, 12 to 19 in dV and dpsi.  In the second stage the
+      restarts on sampling noise were what stopped `kerr_a06_r100_st2`.
+   b. But at this level the recipe's sampling no longer represents the loss: after reaching 1.5e-17
+      (block 41) a redraw gave 8.9e-16, sixty times more, on the same parameters, and two of the five
+      fresh samples are 10 times the others.  The residual has become concentrated where 32768
+      log-uniform points seldom fall.  The run recovered to 1.6e-17 in 14 blocks and was then
+      stopped by the plateau rule (no new best fixed-sample loss within 16 blocks) while still
+      falling by 15% per block: the excursion ended it, not a plateau.
+   c. Residual selection with a redraw every 100 (`kerr_a06_r100_st2_rar`) has none of this (fresh
+      samples within 50% of each other) and goes another factor 10 in dh, 100 in loss.
+   d. dV is the same in the last two (5.1e-12, 3.5e-12) and constant in radius: the Ernst-scale and
+      mass modes, -4.6e-12 in both fits -- a property of the first stage or of the data that the
+      second stage does not move.
 
 ## The inverse Hessian was dropped at the redraws (2026-12-09; `scripts/count_h_resets.py`)
 
@@ -1136,7 +1160,23 @@ psi, and omega is never needed.
    b, c. the residual-weighted and the two-seed reruns with `--qn-like-for-like`: cancelled after
       item 5 (not run);
    d. `kerr_a06_r100_st2_hfix` = `kerr_a06_r100_st2` with `--qn-like-for-like`;
-   e. `kerr_a06_r100_hfix_stuck` = `kerr_a06_r100_hfix` with `--qn-stuck-tol 1e-3`.
+   e. `kerr_a06_r100_hfix_stuck` = `kerr_a06_r100_hfix` with `--qn-stuck-tol 1e-3` (job 1194532):
+      plateau stop at 38250 iterations (3741 s), loss 5.9e-14, fresh/training 1.03; rms dh 1.35e-8
+      (max 5.1e-7), dV 6.1e-10, dpsi 2.7e-10; one non-finite block (153; the gradient at its start
+      was finite: the line search had left the region where the network is finite), retried on
+      another sample.  Against `kerr_a06_r100_one` (2.1e-13; 2.2e-8, 7.8e-10, 4.3e-10): 3.6 times
+      lower in loss, 1.3 to 1.7 in error -- the right direction, inside the spread between seeds.
+      Against `kerr_a06_r100_hfix` (8.6e-12; 2.7e-7): the restart of stuck blocks is what that run
+      lacked.
+   `kerr_a06_r100_hfix_rs100_one` (item a): stuck from iteration ~8400, plateau stop at 11700
+   (1868 s), loss 4.8e-12, rms dh 1.5e-7, dV 4.6e-9, dpsi 5.9e-9: as `kerr_a06_r100_hfix`.
+   **Standing of the three rules** (one run each unless said): first stage -- recipe's rule 2.1e-13,
+   like-for-like 8.6e-12 (stuck), like-for-like with the stuck restart 5.9e-14; `mn_b1` -- recipe's
+   rule 2.9e-12, like-for-like 8.2e-13; second stage -- recipe's rule 6.1e-16 (two runs, both flat
+   after the first restart), like-for-like 1.6e-17.  The restart on noise costs most where the
+   descent is slow and steady (second stage); never restarting costs most where the phase gets
+   stuck (first stage).  Like-for-like with the stuck restart is the only variant not worse anywhere,
+   and it has not been run in the second stage.
    Which rule each run had is in its `config.json` (`qn_like_for_like`, `qn_stuck_tol`; absent = the
    recipe's rule).  Run under `--qn-like-for-like` without the suffix in the name at first, renamed:
    `mn_b1_hfix_one`, `mn_b1_r100_hfix_one`, `mn_b1_r100_src_hfix_one`; and `kerr_a06_r100_st2_rar`
