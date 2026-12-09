@@ -1346,3 +1346,52 @@ psi, and omega is never needed.
    partition first (jobs 1194693, 1194694).  Results: pending.
    No static paper run has a second stage: the only earlier one is October's trial on the rotated
    Weyl run (`hub_stage.sh`, `StagedNet`, 8192 points, random last layer), which overfitted.
+
+## A second stage on every paper run (2026-12-09, phases h, f, g)
+
+Author, 2026-12-09: "all of them. We can start with those that use the axisymmetric code, for that
+we know the parameters."  No paper run except `kerr_a06_r100_one` had a second stage.
+
+1. **The settings** are those of `kerr_a06_r100_st2_rar` (the stage that took Kerr from 2.2e-8 to
+   2.5e-11 in h): no Adam, correction with zero last layer and first-layer scale 3, width 40 at
+   32768 + 2048 + 2048 points (twice the first stage's width 20 and 16384 points), residual-selected
+   sampling (`--rar-frac 0.5`) redrawn every 100 iterations in blocks of 100, plateau window 40
+   blocks, the same-sample block rule written out (`--qn-like-for-like`), cap 40000 iterations.
+2. **The problem comes from the first stage's own `config.json`**: `train.py --config-from <run>`
+   starts from that file and applies the flags given.  The first stages were made by five scripts
+   over three months, so retyping their flags was the likeliest way to solve a slightly different
+   problem.  Not inherited: the stage fields, `init_from` and `resume` (the runs made in stages
+   carry `init_from = <previous stage>`; the first smoke run tried to load it).  Checks: the 20
+   real first-stage configs come back unchanged; with the stage's flags on `kerr_a06_r100_one` the
+   result is the config of `kerr_a06_r100_st2_rar` except `adam_plateau_window` (5 for 0, unused
+   without Adam); `tests/test_staged_axisym.py` (also a static second stage, which had no test).
+   Found on the way: `--pin-h-robin` and `--no-pin-h-robin` shared a destination whose default
+   was True, so the field was set True on every call without the second flag; harmless for runs
+   typed out, wrong for a copied config.  Default now None.
+3. **eps = 0.022 sqrt(final loss of the first stage)**, to one digit.  Calibrated on the one stage
+   that exists (1e-8 for `kerr_a06_r100_one`, loss 2.1e-13); in the eight runs with an exact
+   solution in the same chart it is 0.3 to 0.5 of the rms error of h, so it needs no exact
+   solution and can be used for the quadrupole data.
+4. **Phase h, thirteen runs** (`ST2_BASE=<first stage> ... --run h`; `<name>_one` or `<name>_w2`
+   gives `<name>_st2_rar`), one job each, submitted 2026-12-09 (jobs 1194697-1194709, multi, 6 h):
+
+   | first stage | its loss | eps | graded by |
+   |---|---|---|---|
+   | `wr_prod_w2`, `wr_unequal_w2`, `wr_close4_w2`, `wr_close35_w2` (Weyl rods; copied from the hub) | 6.0e-15, 1.1e-14, 1.7e-14, 7.2e-14 | 2e-9, 2e-9, 3e-9, 6e-9 | the report (exact solution), `gh_moments_runs.py` |
+   | `ms_s2h_w2`, `ab_none_w2`, `ms_s2d_w2` (quadrupole data, S2 = -1/24, -1/12, -1/6) | 3.2e-12, 1.3e-11, 2.5e-10 | 4e-8, 8e-8, 3e-7 | `grade_rotated.py` and moments against the spectral reference of each amplitude (`specref_nonlinear_fine.npz` in the first stage's directory) |
+   | `kerr_a06_one`, `kerr_a06_r100_src_one`, `kerr_a06_wgt_one` | 3.3e-15, 7.0e-13, 1.5e-11 | 1e-9, 2e-8, 9e-8 | `grade_kerr.py`, `kerr_error_multipoles.py` |
+   | `mn_b1_one`, `mn_b1_r100_one`, `mn_b1_r100_src_one` | 2.9e-12, 3.3e-11, 2.5e-11 | 4e-8, 1e-7, 1e-7 | `grade_exact.py` |
+
+   What to expect to be limited: the quadrupole stages by the spectral reference (they are graded
+   against it; its own accuracy is the question of phase C), and `kerr_a06_one`, already at
+   3.3e-15, by double precision (`kerr_a06_r100_st2_rar` went flat at 1.6e-19).
+5. **Not in this batch**: the hard end (`hs_025_n65k_w3`, `hs_030_n65k_w3`: width 40 at 65536
+   points, so the same rule gives a stage of width 80 at 131072), and the 3-D runs: the tilted
+   Manko-Novikov pair (phases f, g, item 14 of the Manko-Novikov section) and the static 3-D ones
+   (rotated Weyl, off-axis quadrupole), for which `make_model` still builds the old `StagedNet`.
+6. **The tilted probes** (600 iterations, short partition).  Width 60 at 65536 points (job
+   1194693): out of device memory at the first residual-selected redraw -- the pool (131072
+   points) was evaluated in one piece, twice the training batch.  `residual_weighted_batch` now
+   evaluates it in pieces of n_coll points.  Before that the first step had already asked for
+   17 GiB in one request, as phases I and J did at this width and point count (they needed the
+   platform allocator).  Width 40 (job 1194694): passed the first redraw; result pending.

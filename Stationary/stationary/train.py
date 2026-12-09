@@ -398,7 +398,9 @@ def residual_weighted_batch(key, cfg: Config, density=None):
         return batch, None
     kp, ks = jax.random.split(jax.random.fold_in(key, 0x52A2))
     pool = sample_shell(kp, max(int(getattr(cfg, "rar_pool", 4)), 1) * n_res, cfg)
-    d = density(pool)
+    # in pieces of at most n_coll points, the size the training step is known to hold: the whole
+    # pool at once (2 n_coll at rar_frac 0.5) ran out of device memory on the 3-D second stage
+    d = jnp.concatenate([density(pool[i:i + n]) for i in range(0, pool.shape[0], n)])
     d = jnp.where(jnp.isfinite(d), d, 0.0)
     mean_d = jnp.mean(d)
     p = jnp.where(mean_d > 0.0, d / jnp.where(mean_d > 0.0, mean_d, 1.0), 0.0) + 1.0
