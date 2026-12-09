@@ -342,5 +342,17 @@ if [[ $PHASES == *Q* ]]; then
     one mn_b1 "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --mn-beta 1.0 --rho-out 10.0 --com-pin 1,1.5,3,6,10
     note Q "Manko-Novikov run done"
 fi
+# ----------------------------------------------------------------- R: Kerr run A without the gradient stop
+# kerr_a06_one ended at 28564 SSBroyden iterations with "stop=converged": the optimiser's ABSOLUTE
+# test |grad|_2 <= qn_gtol = 1e-9, at loss 3.3e-15, and not the plateau rule (the only one of the logged
+# runs that did; the curvature guards are already relative, scale_invariant).  kerr_a06_gtol0 is
+# kerr_a06 with --qn-gtol 0, so only the plateau rule or the 40000 cap can stop it: was run A cut
+# short?  Only the gradient tolerance differs (2026-12-09).
+if [[ $PHASES == *R* ]]; then
+    one kerr_a06_gtol0 "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 10.0 --com-pin 1,1.5,3,6,10 --qn-gtol 0
+    "$PY" -u scripts/grade_kerr.py $R/kerr_a06_gtol0_one || echo "!!! grade_kerr kerr_a06_gtol0_one failed"
+    "$PY" -u scripts/kerr_error_multipoles.py $R/kerr_a06_gtol0_one || echo "!!! multipoles failed"
+    note R "Kerr run A without the gradient stop done"
+fi
 echo "=== hub_recipe $PHASES finished $(date -u '+%F %T UTC')"
 note done "phases $PHASES finished"
