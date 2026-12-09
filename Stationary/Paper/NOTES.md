@@ -908,3 +908,31 @@ psi, and omega is never needed.
    Where the refinement gains little (first and third rows: e_fine/e_coarse 0.6-0.7, and lambda got
    WORSE) the estimate is off by 20-40% but still the right size.  It is an estimate from the network
    alone; it cannot see an error common to both runs.
+
+## A second stage on `kerr_a06_r100_one` (2026-12-09, phases U and V)
+
+1. **Why again.**  The October trial (`hub_stage.sh`: rotated Weyl, 3-D `StagedNet`, 8192 points,
+   random last layer) overfitted, fresh/training loss 95 to 2e5 (README).  Three things differ now: the
+   correction stage gets twice the first stage's points, the first stage had stalled on the plateau
+   rule, and the correction starts exactly at the first stage (last layer zero).
+2. **`model.StagedCorrection`** for the axisymmetric network, static or stationary:
+   `h = h_0 + eps (h_c - delta)`, `V = V_0 exp(eps u_c)`, `psi = psi_0 + eps psi_c`, the correction a
+   second AxisymHybridNet (so it has the first stage's axisymmetry, parities and features), built
+   with `out_std = 0`, `raw_lam` (it hands over `u_c`; exp followed by log overflowed when the line
+   search tried a large step) and `first_scale` (`--stage-first-scale`: first-layer weights times 3).
+   `tests/test_staged_axisym.py` (4): starts bit-for-bit at the first stage; only the correction is
+   trained and the loss has a gradient in it; a nonzero correction enters as the formula says; a staged
+   run is rebuilt from its config, also with its base under `runs/_remote/`.
+3. **The runs** (base `kerr_a06_r100_one`: Kerr a = 0.6 M, rho_out 100, homogeneous Robin, harmonic
+   gauge, width 20, 16384 points; loss 2.1e-13, rms |dh| 2.2e-8, broadband error at rho < 3).  Both:
+   eps 1e-8, correction width 40 depth 6 (8606 parameters, 0.55 GB inverse Hessian), first-layer
+   scale 3, 32768 + 2048 + 2048 points, no Adam, SSBroyden/Wolfe up to 40000 with the plateau rule.
+   a. `kerr_a06_r100_st2` (phase U): the recipe's sampling (log-uniform, redrawn every 500);
+   b. `kerr_a06_r100_st2_rar` (phase V): `--rar-frac 0.5`, redrawn every 100 (blocks 100, window 40).
+4. **Local check on the real first stage** (4096 points, 150 iterations, CPU): starts at 2.16e-13,
+   the first stage's loss, and falls to 2.08e-13 with every update accepted.  The slow start is the
+   zero last layer.  (The recipe's smoke mode stages on an UNTRAINED base, loss 55, where a correction
+   of scale 1e-8 cannot move: it checks the pipeline only.)
+5. To read first when they finish: the fixed-sample loss after 2000 iterations against its start, the
+   fresh/training ratio, then grade_kerr.py and the mode fit.  A second stage lowers the loss, so it
+   should act on the broadband near-hole error and not on the symmetry-mode part.  Result: pending.

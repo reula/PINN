@@ -396,5 +396,47 @@ if [[ $PHASES == *T* ]]; then
     "$PY" -u scripts/kerr_error_multipoles.py $R/kerr_a06_s1_one || echo "!!! multipoles failed"
     note T "kerr_a06_s1 (kerr_a06, seed 1) done"
 fi
+# ----------------------------------------------------------------- U, V: a second stage on kerr_a06_r100
+# kerr_a06_r100_one (Kerr a = 0.6 M, rho_out 100, homogeneous Robin, harmonic gauge; width 20, 16384
+# points; loss 2.1e-13, rms |dh| 2.2e-8, the error broadband at rho < 3) frozen, plus a correction
+# network trained on the same loss (model.StagedCorrection, tests/test_staged_axisym.py):
+#   h = h_0 + eps (h_c - delta), V = V_0 V_c^eps, psi = psi_0 + eps psi_c,  eps = 1e-8 (the first
+#   stage's error), correction of width 40, depth 6, first-layer weights x3, last layer zero (the
+#   stage starts exactly at the first stage); TWICE the points (32768 + 2048 + 2048); no Adam,
+#   SSBroyden with the recipe's plateau rule.
+# The October trial of a second stage (hub_stage.sh, 3-D, 8192 points) overfitted: fresh/training loss
+# 95 to 2e5.  What is different here: the point count, a first stage that had stalled, the zero start.
+#   U  kerr_a06_r100_st2      the recipe's sampling (log-uniform in rho, redrawn every 500);
+#   V  kerr_a06_r100_st2_rar  --rar-frac 0.5, redrawn every 100 (blocks of 100, window 40).
+# To read first: the fixed-sample loss after 2000 iterations against its start (a stage that has not
+# fallen by then rarely does) and the fresh/training ratio (2026-12-09).
+STG=(--steps 0 --qn-method ssbroyden --qn-linesearch wolfe --lbfgs-steps 40000 --plateau-window 16
+     --plateau-frac 0.1 --plateau-min-iters -1 --snapshot-every 1000 --qn-gtol 0)
+ST_NET=(--width 40 --n-coll 32768 --n-bnd 2048 --n-bnd-outer 2048)
+ST_RS=(--rar-frac 0.5 --resample-every 100 --qn-block 100 --plateau-window 40)
+if [ "${SMOKE:-0}" = "1" ]; then
+    STG=(--steps 0 --qn-method ssbroyden --qn-linesearch wolfe --lbfgs-steps 20 --qn-block 10 --plateau-window 16
+         --plateau-frac 0.1 --plateau-min-iters -1 --qn-gtol 0)
+    ST_NET=(--width 8 --n-coll 512 --n-bnd 128 --n-bnd-outer 128)
+    ST_RS=(--rar-frac 0.5 --resample-every 5 --qn-block 5)
+fi
+stage2() {  # stage2 <tag> <extra flags...>: the second stage on kerr_a06_r100_one, then its gradings
+    local tag=$1; shift
+    [ -f "$R/kerr_a06_r100_one/report.json" ] || { echo "!!! $tag: no first stage $R/kerr_a06_r100_one"; return; }
+    train $tag "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 100.0 --no-robin-source \
+        --com-pin 1,1.5,3,10,30,100 --stage-base $R/kerr_a06_r100_one --stage-eps 1e-8 \
+        --stage-first-scale 3 "${ST_NET[@]}" "${STG[@]}" "$@"
+    [ -f "$R/$tag/fresh_samples.json" ] || "$PY" -u scripts/fresh_sample_loss.py "$R/$tag" --n $NFRESH
+    "$PY" -u scripts/grade_kerr.py $R/$tag || echo "!!! grade_kerr $tag failed"
+    "$PY" -u scripts/kerr_error_multipoles.py $R/$tag || echo "!!! multipoles $tag failed"
+}
+if [[ $PHASES == *U* ]]; then
+    stage2 kerr_a06_r100_st2
+    note U "kerr_a06_r100_st2 (second stage on kerr_a06_r100_one, recipe sampling) done"
+fi
+if [[ $PHASES == *V* ]]; then
+    stage2 kerr_a06_r100_st2_rar "${ST_RS[@]}"
+    note V "kerr_a06_r100_st2_rar (second stage, residual-weighted, redrawn every 100) done"
+fi
 echo "=== hub_recipe $PHASES finished $(date -u '+%F %T UTC')"
 note done "phases $PHASES finished"

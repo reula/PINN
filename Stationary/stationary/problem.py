@@ -353,6 +353,8 @@ class Config:
     # the correction's.  The base is reloaded from its run directory whenever this run is loaded.
     stage_base: str | None = None
     stage_eps: float = 1e-4
+    # axisymmetric second stage (model.StagedCorrection): the correction's first-layer weights x this
+    stage_first_scale: float = 1.0
 
     pde_ramp_steps: int = 0     # ramp the PDE weights in over this many steps (0 = off)
     # Period in OPTIMISER ITERATIONS, counted on one counter that Adam and the

@@ -34,15 +34,28 @@ from . import diagnostics, exact
 from .losses import (FIRST_ORDER_PDE_KEYS, GROUP_KEYS, default_weights, equation_keys,
                      group_terms, outer_pin_terms, pde_radial_terms, reference_consistency,
                      total_loss)
-from .model import (AxisymHybridNet, FieldNet, HybridNet, StagedNet, SymFieldNet, SymHybridNet,
+from .model import (AxisymHybridNet, FieldNet, HybridNet, StagedCorrection, StagedNet, SymFieldNet, SymHybridNet,
                     point_fields)
 from .problem import Config, sample_shell, sample_sphere
 
 
+def _stage_base_dir(path: str) -> str:
+    """The first stage's run directory: as given, or the copy under runs/_remote (a staged run
+    brought over from the cluster keeps the path it was trained with)."""
+    if os.path.isdir(path):
+        return path
+    alt = os.path.join(os.path.dirname(os.path.normpath(path)), "_remote",
+                       os.path.basename(os.path.normpath(path)))
+    if os.path.isdir(alt):
+        return alt
+    raise SystemExit(f"--stage-base: neither {path} nor {alt} exists")
+
+
 def make_model(cfg: Config):
-    if getattr(cfg, "stage_base", None):
+    staged = getattr(cfg, "stage_base", None)
+    if staged and cfg.arch != "axisym_hybrid":
         from .evaluate import load_run
-        _, base_model, base_state = load_run(cfg.stage_base)
+        _, base_model, base_state = load_run(_stage_base_dir(cfg.stage_base))
         base_params = base_state["net"]
         return StagedNet(base=lambda x: base_model.apply(base_params, x), eps=cfg.stage_eps,
                          width=cfg.width, depth=cfg.depth, fourier=cfg.fourier,
@@ -76,6 +89,22 @@ def make_model(cfg: Config):
         kw["hard_inner"] = inner_datum_of(cfg, exact)
         print("[inner] HARD inner boundary data: the fields ARE the datum on the inner sphere "
               "(blend weight 1 - rho_in/rho), so the inner BC terms of the loss are zero")
+    if staged:
+        # The axisymmetric second stage (model.StagedCorrection): `kw` built the correction with
+        # this run's width/depth and the first stage's structure; its last layer starts at zero.
+        if "hard_inner" in kw:
+            raise SystemExit("--stage-base with --hard-inner-bc is not implemented for the "
+                             "axisymmetric network (the correction would have to vanish there)")
+        from .evaluate import load_run
+        base_cfg, base_model, base_state = load_run(_stage_base_dir(cfg.stage_base))
+        if base_cfg.arch != "axisym_hybrid" or bool(getattr(base_cfg, "kerr", False)) != bool(kw.get("stationary", False)):
+            raise SystemExit("--stage-base: the first stage must be an axisym_hybrid run of the same "
+                             "system (static or stationary) as this one")
+        base_params = base_state["net"]
+        corr = cls(**kw, out_std=0.0, raw_lam=True,
+                   first_scale=float(getattr(cfg, "stage_first_scale", 1.0)))
+        return StagedCorrection(base=lambda x: base_model.apply(base_params, x), corr=corr,
+                                eps=cfg.stage_eps, stationary=bool(kw.get("stationary", False)))
     return cls(**kw)
 
 
@@ -1993,6 +2022,10 @@ def parse_args(argv=None):
                    help="a finished run: train a second-stage correction network on top of its "
                         "frozen solution (model.StagedNet), with the same loss; --width/--depth/"
                         "--fourier set the correction network.  Give the base run's problem flags.")
+    p.add_argument("--stage-first-scale", type=float, default=None, dest="stage_first_scale",
+                   help="axisymmetric second stage only: the correction network's first-layer "
+                        "weights are multiplied by this (default 1; 3 starts it at shorter "
+                        "wavelengths than the first stage)")
     p.add_argument("--stage-eps", type=float, default=None, dest="stage_eps",
                    help="scale of the second-stage correction (default 1e-4): about the first "
                         "stage's error, so the correction network's outputs are O(1)")
@@ -2341,6 +2374,8 @@ def parse_args(argv=None):
         cfg.stage_base = a.stage_base
     if getattr(a, "stage_eps", None) is not None:
         cfg.stage_eps = a.stage_eps
+    if getattr(a, "stage_first_scale", None) is not None:
+        cfg.stage_first_scale = a.stage_first_scale
     if getattr(a, "pin_h_robin", None) is False:
         cfg.pin_h_robin = False
     if a.outer_shells is not None:

@@ -120,7 +120,7 @@ class FieldNet(nn.Module):
 
 def point_fields(model, params):
     """Adapt the batched network to the single-point `fields` signature."""
-    if isinstance(model, (HybridNet, SymHybridNet, AxisymHybridNet, StagedNet)):
+    if isinstance(model, (HybridNet, SymHybridNet, AxisymHybridNet, StagedNet, StagedCorrection)):
         def h_of(y):
             return model.apply(params, y[None, :]).h[0]
 
@@ -307,6 +307,38 @@ class StagedNet(nn.Module):
         return Fields(h, jnp.zeros(x.shape[:-1] + (3, 3, 3)), lam)
 
 
+class StagedCorrection(nn.Module):
+    """A second stage for the axisymmetric (static or stationary) network: the frozen first stage
+    plus eps times the DEVIATION of a second network of the same family,
+
+        h = h_0 + eps (h_c - delta),   lambda = lambda_0 lambda_c^eps,   psi = psi_0 + eps psi_c.
+
+    `corr` is an AxisymHybridNet with its own width and depth, so the correction has the first
+    stage's structure by construction (axisymmetry, the reflection parities, the features): h_c -
+    delta is its a delta + b n n + c (n z + z n) + d z z, and lambda_c = exp(u_c), so lambda =
+    lambda_0 exp(eps u_c); `corr` is built with raw_lam, i.e. it hands over u_c itself.  With `corr`'s last layer at zero (out_std = 0, how make_model builds it)
+    the stage starts EXACTLY at the first stage.  eps is the size of the first stage's error, so the
+    correction's outputs are O(1).  Only `corr`'s parameters are trained and saved.  StagedNet is
+    the same idea for the static 3-D network.
+    """
+    derives_gamma = True
+
+    base: Callable = None
+    corr: nn.Module = None
+    eps: float = 1e-8
+    stationary: bool = False
+
+    def __call__(self, x):
+        x = jnp.atleast_2d(x)
+        f0, fc = self.base(x), self.corr(x)
+        h = f0.h + self.eps * (fc.h - jnp.eye(3))
+        lam = f0.lam.reshape(x.shape[:-1]) * jnp.exp(self.eps * fc.lam.reshape(x.shape[:-1]))
+        G = jnp.zeros(x.shape[:-1] + (3, 3, 3))
+        if self.stationary:
+            return SFields(h, G, lam, f0.psi.reshape(x.shape[:-1]) + self.eps * fc.psi.reshape(x.shape[:-1]))
+        return Fields(h, G, lam)
+
+
 class SymHybridNet(nn.Module):
     """Symmetric metric-only ansatz: alpha, beta, u only.
 
@@ -394,6 +426,14 @@ class AxisymHybridNet(nn.Module):
     # n x z components), i.e. the chart has zero rotation flux about the axis -- for Kerr the
     # closed-form harmonic chart w0 (stationary/kerr.py).
     stationary: bool = False
+    # The features are multiplied by this before the first layer, which is the first layer's
+    # weights multiplied by it: a correction network (StagedCorrection) is given 3, so that it
+    # starts with shorter wavelengths than the first stage.  1 = the network as it always was.
+    first_scale: float = 1.0
+    # Return u instead of lambda = exp(u) in the lambda slot.  For StagedCorrection only, which
+    # needs lambda_c^eps = exp(eps u): taking exp and then log overflows when a line search tries a
+    # very large step.
+    raw_lam: bool = False
 
     @nn.compact
     def __call__(self, x):
@@ -419,6 +459,8 @@ class AxisymHybridNet(nn.Module):
                       bias_init=nn.initializers.zeros)
 
         def trunk(z):
+            if self.first_scale != 1.0:
+                z = self.first_scale * z
             for layer in dense:
                 z = jnp.tanh(layer(z))
             return head(z)
@@ -440,7 +482,10 @@ class AxisymHybridNet(nn.Module):
              + out[..., 2][:, None, None] * nz
              + out[..., 3][:, None, None] * zz)
         G = jnp.zeros(x.shape[:-1] + (3, 3, 3))
-        h, lam = _blend_inner(x, h, jnp.exp(out[..., 4]), self.rho_in, self.hard_inner)
+        if self.raw_lam:
+            lam = out[..., 4]
+        else:
+            h, lam = _blend_inner(x, h, jnp.exp(out[..., 4]), self.rho_in, self.hard_inner)
         if self.stationary:
             return SFields(h, G, lam, out[..., 5])
         return Fields(h, G, lam)

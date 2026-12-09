@@ -165,6 +165,14 @@ nothing changes).  The exact solutions still have zero loss with it.  First runs
 `Paper/hub_qp5.sh` (`fn_tan_*` axisymmetric, `rot_tan_*` off-axis width 40), against
 `ab_none_w2` and `qp_rot4_n32768_w4`.
 
+**Second stage for the axisymmetric network (2026-12-09).**  With `--arch axisym_hybrid` (static or
+stationary) `--stage-base` builds `model.StagedCorrection`: `h = h_0 + eps (h_c - delta)`,
+`lambda = lambda_0 exp(eps u_c)`, `psi = psi_0 + eps psi_c`, the correction being a second
+AxisymHybridNet (this run's `--width/--depth`) with its last layer at zero, so the stage starts exactly
+at the first stage; `--stage-first-scale 3` multiplies its first-layer weights.  A staged run finds its
+base under `runs/_remote/` too.  `tests/test_staged_axisym.py`; first runs: `Paper/hub_recipe.sh`
+phases U and V, on `kerr_a06_r100_one` (Paper/NOTES.md, "A second stage on kerr_a06_r100_one").
+
 `--rar-frac f` (2026-12-09) is **residual-weighted resampling**: at every redraw after the first a
 fraction `f` of the collocation points is selected from a pool of `--rar-pool` (4) times as many
 base-distributed points, without replacement, with probability proportional to `d/<d> + 1`, `d` being
