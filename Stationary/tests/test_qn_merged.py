@@ -134,3 +134,33 @@ def test_a_non_finite_block_is_rejected(tmp_path, monkeypatch):
     import json
     hist = json.load(open(tmp_path / "run" / "history.json"))
     assert all(np.isfinite(r["loss"]) for r in hist), "a NaN loss reached the history"
+
+
+def test_the_block_after_a_non_finite_one_runs_on_another_sample(tmp_path, monkeypatch):
+    """kerr_a06_r100_st2_rar (2026-12-09): a rejected block does not advance the iteration
+    counter, so the next block was handed the same sample, failed the same way, and three of them
+    ended the phase.  The retry must draw another sample, and the rejected block must leave its
+    starting point and sample on disk."""
+    calls = []
+
+    def fake_minimize(fun_val, fun_val_grad, x0, options):
+        calls.append({"x": np.asarray(x0), "v": float(fun_val(x0))})
+        n = int(np.asarray(x0).size)
+        if len(calls) == 2:
+            return types.SimpleNamespace(x=x0 * jnp.nan, fun=jnp.nan,
+                                         nit=jnp.array(options["maxiter"]),
+                                         hess_inv=jnp.eye(n), stats={"n_update": 0, "n_skip": 0, "n_first": 0})
+        return types.SimpleNamespace(x=x0, fun=0.5 * calls[-1]["v"], nit=jnp.array(options["maxiter"]),
+                                     hess_inv=MARK * jnp.eye(n),
+                                     stats={"n_update": 1, "n_skip": 0, "n_first": 0})
+
+    monkeypatch.setattr(T, "_crunch_minimize", lambda *a, **k: (fake_minimize, "test-fake"))
+    cfg = parse_args(TINY + ["--outdir", str(tmp_path / "run"), "--steps", "0",
+                            "--lbfgs-steps", "40", "--qn-block", "10", "--plateau-min-iters", "-1",
+                            "--resample-every", "1000"])
+    T.train(cfg, verbose=False)
+    assert np.allclose(calls[2]["x"], calls[1]["x"])
+    assert calls[0]["v"] == calls[1]["v"], "no resampling point was due: blocks 1 and 2 share a sample"
+    assert calls[2]["v"] != calls[1]["v"], "the retry ran on the sample that had just failed"
+    dump = np.load(tmp_path / "run" / "nonfinite_block0002.npz")
+    assert np.allclose(dump["x"], calls[1]["x"])

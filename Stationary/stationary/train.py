@@ -1169,6 +1169,7 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
     # n_blocks (pq_c100_vac: 120 blocks, every one status 3, the loss bit-identical at
     # 2.213840e-02, RSS +268 MB per block to 32 GB).
     fail_streak = 0
+    retry_rs, n_retry = False, 0        # a non-finite block: the next one runs on another sample
     stop_reason = "cap"
     stopped_on_stall = False
     if verbose and maps_start is not None:
@@ -1269,7 +1270,21 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
         # The inverse Hessian is KEPT: a reweight changes the objective function and H is then
         # describing the old one, but a resample changes only the sample -- the function is the
         # same one, estimated on fresh points -- so H remains a valid approximation to it.
-        if next_rs is not None and cfg.steps + total + block >= next_rs:
+        if next_rs is not None and retry_rs:
+            # A REJECTED (non-finite) block does not advance the counter, so the test below would
+            # hand the next block the SAME sample and, from the same point, the same failure:
+            # kerr_a06_r100_st2_rar (2026-12-09) repeated it three times and the stall rule ended
+            # the phase at iteration 900.  Draw another sample for the retry, with its own key.
+            n_retry += 1
+            _key_rs = jax.random.PRNGKey(cfg.seed + 777 + int(cfg.steps + total) + 7919 * n_retry)
+            if rebatch is not None:
+                batch, _rar = rebatch(_key_rs, unflatten(x), weights)
+            else:
+                batch, _rar = make_batch(_key_rs, cfg), None
+            if verbose:
+                print(f"[resample retry {n_retry}] new collocation sample of {cfg.n_coll} points "
+                      f"after the non-finite block{_rar_note(_rar)}", flush=True)
+        elif next_rs is not None and cfg.steps + total + block >= next_rs:
             # ONE draw per block, at the newest resampling point its span covers (a block of
             # 1500 with --resample-every 500 covers three: 5500, 6000, 6500).  See
             # `_newest_resample_point` for why the old loop's three draws, all labelled with the
@@ -1289,6 +1304,7 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
                          f" ({n_covered} resampling points in this block; the newest is used)")
                 print(f"[resample {used_rs}] new collocation sample "
                       f"of {cfg.n_coll} points{extra}{_rar_note(_rar)}", flush=True)
+        retry_rs = False
         if reweighted:
             H = jnp.eye(n, dtype=flat0.dtype)
         if b == 0 and maps_start is not None:
@@ -1345,6 +1361,28 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
                 if verbose:
                     print(f"[qn] block {b + 1}: non-finite result (loss {float(r.fun)}) -- rejected, "
                           f"the block's starting point is kept", flush=True)
+                # WHERE it came from: a gradient that is already non-finite at the starting point
+                # is a point of the sample (the loss there can still be finite); a finite one
+                # means the line search stepped to where the network overflows.  The starting
+                # point and the sample are written out, so the block can be replayed.
+                _f0, _g0 = fun_vg(x, batch, weights)
+                _nbad = int(jnp.sum(~jnp.isfinite(_g0)))
+                _dump = os.path.join(cfg.outdir, f"nonfinite_block{b + 1:04d}.npz")
+                try:
+                    np.savez(_dump, x=np.asarray(x), H_is_identity=bool(jnp.all(H == jnp.eye(n, dtype=H.dtype))),
+                             **{f"leaf{i:02d}": np.asarray(v)
+                                for i, v in enumerate(jax.tree_util.tree_leaves((batch, weights)))})
+                except OSError as err:
+                    _dump = f"(not written: {err})"
+                if verbose:
+                    print(f"[qn]   at that starting point, on this block's sample: loss "
+                          f"{float(_f0):.6e}, gradient norm {float(jnp.linalg.norm(_g0)):.3e} with "
+                          f"{_nbad} non-finite components of {n}; "
+                          + ("the line search left the region where the network is finite"
+                             if _nbad == 0 and np.isfinite(float(_f0)) else
+                             "the sample itself has a point where the loss or its gradient is "
+                             "not finite") + f".  Written to {_dump}", flush=True)
+                retry_rs = True
                 res = types.SimpleNamespace(x=x, fun=f_before, nit=0, status=1,
                                             hess_inv=jnp.eye(n, dtype=flat0.dtype), stats=r.stats)
         elif getattr(cfg, "qn_reuse_objective", False):
