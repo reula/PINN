@@ -19,11 +19,16 @@
 #            on 5 fresh samples.  The optimiser's absolute gradient test is OFF (--qn-gtol 0, since
 #            2026-12-09: at its old value 1e-9 it ended kerr_a06_one before the plateau rule; runs
 #            made before that date had it on, and only kerr_a06_one stopped on it, phase R).
-#            Between blocks the inverse Hessian is carried only if the block ended below the
-#            previous block's loss -- also across a redraw, where it is lost on sampling noise
-#            (7-16% of the blocks of the Kerr runs).  That stays the recipe: the same restarts
-#            release a stuck phase, and the first run without them ended 40x higher (phases a-e,
-#            --qn-like-for-like, --qn-stuck-tol; Paper/NOTES.md).  Phases A-H were run the OLD way (`chain`: Adam 5000, then separate
+#            Between blocks the inverse Hessian is KEPT, and the next block restarts from the
+#            identity only when the block lowered its loss, on its own sample, by less than 0.1%
+#            (the restart rule, `RULE`; author's decision, 2026-12-09).  Every run made up to that
+#            day used the rule it replaces: H carried only if the block ended below the PREVIOUS
+#            block's loss, which across a redraw is a comparison between two samples -- H was lost
+#            on sampling noise in 7-16% of the blocks of the Kerr runs, which ended the descent of
+#            the second stages and, by accident, released first stages that were stuck
+#            (Paper/notes/block_rule_report.md).  BLOCK_RULE=old reproduces those runs; the
+#            phases whose runs must stay comparable with earlier ones say so themselves.
+#            Phases A-H were run the OLD way (`chain`: Adam 5000, then separate
 #            SSBroyden stages of 10000, 2 axisymmetric / 4 in 3-D, no plateau stop), and the paper's
 #            numbers so far come from them.  The old way threw the inverse Hessian away at every stage
 #            and, since each stage counted its iterations from 0, REPLAYED stage 1's point draws in
@@ -81,6 +86,18 @@ SSB=(--steps 0 --qn-method ssbroyden --qn-linesearch wolfe --lbfgs-steps 10000 -
 ONE=(--steps 5000 --adam-plateau-window 5 --adam-plateau-frac 0.3
      --qn-method ssbroyden --qn-linesearch wolfe --lbfgs-steps 40000
      --plateau-window 16 --plateau-frac 0.1 --plateau-min-iters -1 --snapshot-every 1000 --qn-gtol 0)
+# the rule between quasi-Newton blocks, written out in every call so that a run does not depend on
+# the code's default:  restart = keep H, restart from the identity after a block that gained less
+# than 0.1% (the recipe);  keep = never restart;  old = the rule of the runs up to 2026-12-09.
+RULE_RESTART=(--qn-like-for-like --qn-stuck-tol 1e-3)
+RULE_KEEP=(--qn-like-for-like --qn-stuck-tol 0)
+RULE_OLD=(--qn-old-block-rule)
+case ${BLOCK_RULE:-restart} in
+    restart) RULE=("${RULE_RESTART[@]}") ;;
+    keep)    RULE=("${RULE_KEEP[@]}") ;;
+    old)     RULE=("${RULE_OLD[@]}") ;;
+    *) echo "BLOCK_RULE must be restart, keep or old"; exit 1 ;;
+esac
 NFRESH=5
 SPEC_L14=(--nonlinear --ls 0,2,4,6,8,10,12,14 --n-radial 48 --n-coll 4000 --n-bnd 600 --iters 14 --tag l14)
 R=runs
@@ -119,7 +136,7 @@ chain() {   # chain <tag> <n stages> <flags...>: Adam, then n SSBroyden stages, 
 }
 one() {     # one <tag> <flags...>: Adam + SSBroyden in ONE run (<tag>_one), then the fresh check
     local tag=$1; shift
-    train ${tag}_one "$@" "${ONE[@]}"
+    train ${tag}_one "$@" "${ONE[@]}" "${RULE[@]}"
     [ -f "$R/${tag}_one/fresh_samples.json" ] || "$PY" -u scripts/fresh_sample_loss.py "$R/${tag}_one" --n $NFRESH
 }
 grade() {   # grade <run> <ref> <tag>
@@ -383,7 +400,8 @@ fi
 B=("${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 100.0 --no-robin-source --com-pin 1,1.5,3,10,30,100)
 RS100=(--resample-every 100 --qn-block 100 --plateau-window 40); RSMOKE=()
 if [ "${SMOKE:-0}" = "1" ]; then RS100=(--resample-every 5 --qn-block 5); RSMOKE=(--resample-every 10); fi
-one_s() {   # one_s <tag> <flags after ONE...>: as `one` on kerr_a06_r100's flags, the extra flags AFTER the scheme's
+one_s() {   # one_s <tag> <flags after ONE...>: as `one` on kerr_a06_r100's flags, the extra flags AFTER the scheme's;
+            # the block rule is the CALLER's to give (these phases are about it)
     local tag=$1; shift
     train ${tag}_one "${B[@]}" "${ONE[@]}" "$@"
     [ -f "$R/${tag}_one/fresh_samples.json" ] || "$PY" -u scripts/fresh_sample_loss.py "$R/${tag}_one" --n $NFRESH
@@ -391,9 +409,9 @@ one_s() {   # one_s <tag> <flags after ONE...>: as `one` on kerr_a06_r100's flag
     "$PY" -u scripts/kerr_error_multipoles.py $R/${tag}_one || echo "!!! multipoles ${tag}_one failed"
 }
 if [[ $PHASES == *S* ]]; then
-    one_s kerr_a06_r100_rar --rar-frac 0.5 "${RSMOKE[@]}"
-    one_s kerr_a06_r100_rs100 "${RS100[@]}"
-    one_s kerr_a06_r100_rar_rs100 --rar-frac 0.5 "${RS100[@]}"
+    one_s kerr_a06_r100_rar "${RULE_OLD[@]}" --rar-frac 0.5 "${RSMOKE[@]}"
+    one_s kerr_a06_r100_rs100 "${RULE_OLD[@]}" "${RS100[@]}"
+    one_s kerr_a06_r100_rar_rs100 "${RULE_OLD[@]}" --rar-frac 0.5 "${RS100[@]}"
     note S "kerr_a06_r100 with residual-weighted / shorter resampling done"
 fi
 # ----------------------------------------------------------------- a, b, c, e: the block rule
@@ -410,7 +428,7 @@ fi
 #   e  kerr_a06_r100_hfix_stuck      = kerr_a06_r100_hfix with --qn-stuck-tol 1e-3: a block that
 #        lowered its loss by less than 0.1% restarts the next one from the identity -- the restart
 #        of the recipe's rule, without the ones on sampling noise.
-LFL=(--qn-like-for-like)
+LFL=("${RULE_KEEP[@]}")
 if [[ $PHASES == *a* ]]; then
     one_s kerr_a06_r100_hfix "${LFL[@]}" "${RSMOKE[@]}"
     one_s kerr_a06_r100_hfix_rs100 "${LFL[@]}" "${RS100[@]}"
@@ -424,14 +442,16 @@ fi
 if [[ $PHASES == *c* ]]; then
     for sd in 0 1; do
         tag=kerr_a06_hfix; [ $sd = 1 ] && tag=kerr_a06_s1_hfix
-        one $tag "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 10.0 --com-pin 1,1.5,3,6,10 --seed $sd "${LFL[@]}"
+        RULE_SAVED=("${RULE[@]}"); RULE=("${RULE_KEEP[@]}")
+        one $tag "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --rho-out 10.0 --com-pin 1,1.5,3,6,10 --seed $sd
+        RULE=("${RULE_SAVED[@]}")
         "$PY" -u scripts/grade_kerr.py $R/${tag}_one || echo "!!! grade_kerr ${tag}_one failed"
         "$PY" -u scripts/kerr_error_multipoles.py $R/${tag}_one || echo "!!! multipoles ${tag}_one failed"
     done
     note c "kerr_a06 seeds 0 and 1 with --qn-like-for-like done"
 fi
 if [[ $PHASES == *e* ]]; then
-    one_s kerr_a06_r100_hfix_stuck "${LFL[@]}" --qn-stuck-tol 1e-3 "${RSMOKE[@]}"
+    one_s kerr_a06_r100_hfix_stuck "${RULE_RESTART[@]}" "${RSMOKE[@]}"
     note e "kerr_a06_r100_hfix_stuck (like-for-like, stuck blocks restart) done"
 fi
 # ----------------------------------------------------------------- T: a second seed of kerr_a06
@@ -484,22 +504,22 @@ stage2() {  # stage2 <tag> <extra flags...>: the second stage on kerr_a06_r100_o
 # kerr_a06_r100_st2_rar_nan900) and was rerun with --qn-like-for-like.
 #   d  kerr_a06_r100_st2_hfix = kerr_a06_r100_st2 with --qn-like-for-like, nothing else changed.
 if [[ $PHASES == *U* ]]; then
-    stage2 kerr_a06_r100_st2
+    stage2 kerr_a06_r100_st2 "${RULE_OLD[@]}"
     note U "kerr_a06_r100_st2 (second stage on kerr_a06_r100_one, recipe sampling) done"
 fi
 if [[ $PHASES == *V* ]]; then
-    stage2 kerr_a06_r100_st2_rar "${ST_RS[@]}" --qn-like-for-like
+    stage2 kerr_a06_r100_st2_rar "${ST_RS[@]}" "${RULE_KEEP[@]}"
     note V "kerr_a06_r100_st2_rar (second stage, residual-weighted, redrawn every 100) done"
 fi
 # W: the control for the zero start.  kerr_a06_r100_st2_rnd = kerr_a06_r100_st2 with the correction's last
 # layer drawn at random (standard deviation 1e-2, as in the October trial) instead of zero; only the
 # initialisation of that layer differs.  Is the zero start better (final loss and error, iterations)?
 if [[ $PHASES == *W* ]]; then
-    stage2 kerr_a06_r100_st2_rnd --stage-out-std 1e-2
+    stage2 kerr_a06_r100_st2_rnd "${RULE_OLD[@]}" --stage-out-std 1e-2
     note W "kerr_a06_r100_st2_rnd (second stage, random last layer) done"
 fi
 if [[ $PHASES == *d* ]]; then
-    stage2 kerr_a06_r100_st2_hfix --qn-like-for-like
+    stage2 kerr_a06_r100_st2_hfix "${RULE_KEEP[@]}"
     note d "kerr_a06_r100_st2_hfix (second stage, --qn-like-for-like) done"
 fi
 # ----------------------------------------------------------------- X, Y, Z: Manko-Novikov at rho_out 100, aligned and tilted
@@ -527,8 +547,10 @@ mn_one() {  # mn_one <tag> <flags...>: `one`, then the grading against the exact
 # mn_b1_r100_s1, mn_b1_r100_src_s1, and likewise mn_b1_rot45_r100_s1, mn_b1_rot45_r100_src_s1 for Y, Z.
 # Asked for 2026-12-09: does the outer source lower the error of V and of the mass beyond rho = 10
 # (seen in both pairs of seed 0, by 3 to 13), or is that one run's accident?
+# These pairs are compared with seed 0, made under the old block rule: they keep it (RULE below).
 SFX=""; SEEDF=()
 if [ "${SEED:-0}" != "0" ]; then SFX=_s$SEED; SEEDF=(--seed "$SEED"); fi
+RULE_SAVED=("${RULE[@]}"); [[ $PHASES == *[XYZ]* ]] && RULE=("${RULE_OLD[@]}")
 if [[ $PHASES == *X* ]]; then
     mn_one mn_b1_r100$SFX "${NUM[@]}" "${AX[@]}" "${MN[@]}" --no-robin-source ${SEEDF[@]+"${SEEDF[@]}"}
     mn_one mn_b1_r100_src$SFX "${NUM[@]}" "${AX[@]}" "${MN[@]}" ${SEEDF[@]+"${SEEDF[@]}"}
@@ -544,6 +566,7 @@ if [[ $PHASES == *Z* ]]; then
         --rot-pin 1,1.5,3,10,30,100 ${SEEDF[@]+"${SEEDF[@]}"}
     note Z "tilted Manko-Novikov with the exact outer source done (mn_b1_rot45_r100_src$SFX)"
 fi
+RULE=("${RULE_SAVED[@]}")
 # ----------------------------------------------------------------- f, g: second stages on the tilted Manko-Novikov runs
 # The second stage of the 3-D stationary network (model.StagedCorrection with a HybridNet correction,
 # tests/test_staged_3d.py), on the two tilted runs of seed 0, each with its own outer condition:
@@ -561,6 +584,10 @@ fi
 # and 3.5e-7 (phase h's rule).
 #   PROBE=<n> bash ... --run f   the first n iterations only, into <tag>_w<width>_probe (timing and
 #                                the first blocks, on the short partition, before the full run).
+# The rule of the second stages of phases f-i: KEEP (never restart), which is how the one stage that
+# has worked was run (kerr_a06_r100_st2_rar).  The restart rule has not run in a second stage yet:
+# phase m tests it there, and ST_RULE follows its result.
+ST_RULE=("${RULE_KEEP[@]}")
 ST3_WIDTH=${ST3_WIDTH:-60}
 ST3_NET=(--width $ST3_WIDTH --qn-max-H-gb 4 --n-coll 65536 --n-bnd 4096 --n-bnd-outer 4096)
 [ "$ST3_WIDTH" -gt 40 ] && ST3_NET+=(--shard-coll)
@@ -574,7 +601,7 @@ stage2_tilted() {  # stage2_tilted <first stage> <tag> <extra flags...>
     [ -f "$R/$base/report.json" ] || { echo "!!! $tag: no first stage $R/$base"; return; }
     train $tag "${NUM[@]}" "${TD[@]}" "${MN[@]}" --rotate-deg 45 --rot-pin 1,1.5,3,10,30,100 \
         --stage-base $R/$base --stage-eps 3e-7 --stage-first-scale 3 "${ST3_NET[@]}" "${STG[@]}" \
-        "${ST_RS[@]}" --qn-like-for-like "$@" ${probe[@]+"${probe[@]}"}
+        "${ST_RS[@]}" "${ST_RULE[@]}" "$@" ${probe[@]+"${probe[@]}"}
     [ -f "$R/$tag/fresh_samples.json" ] || "$PY" -u scripts/fresh_sample_loss.py "$R/$tag" --n $NFRESH
     "$PY" -u scripts/grade_exact.py $R/$tag || echo "!!! grade_exact $tag failed"
 }
@@ -610,7 +637,7 @@ stage2_of() {  # stage2_of <first stage> [<flags>...]: its second stage, then th
     eps=$("$PY" -c "import json, sys; print('%.0e' % (0.022 * json.load(open(sys.argv[1]))['final_loss'] ** 0.5))" "$R/$base/report.json")
     echo "--- $tag: second stage on $base, eps $eps"
     train $tag --config-from $R/$base --stage-base $R/$base --stage-eps $eps --stage-first-scale 3 \
-        "${ST_NET[@]}" "${STG[@]}" "${ST_RS[@]}" --qn-like-for-like "$@" ${probe[@]+"${probe[@]}"}
+        "${ST_NET[@]}" "${STG[@]}" "${ST_RS[@]}" "${ST_RULE[@]}" "$@" ${probe[@]+"${probe[@]}"}
     [ -f "$R/$tag/fresh_samples.json" ] || "$PY" -u scripts/fresh_sample_loss.py "$R/$tag" --n $NFRESH
     case $base in
         hs_025*) grade $R/$tag $REF_025 damp; moments $R/$tag $REF_025 damp ;;
@@ -640,6 +667,38 @@ HS_NET=(--width 60 --qn-max-H-gb 4 --n-coll 131072 --n-bnd 8192 --n-bnd-outer 81
 if [[ $PHASES == *i* ]]; then
     for b in ${ST2_BASE:-hs_025_n65k_w3 hs_030_n65k_w3}; do stage2_of $b "${HS_NET[@]}"; done
     note i "second stages on the hard end done: ${ST2_BASE:-hs_025_n65k_w3 hs_030_n65k_w3}"
+fi
+# ----------------------------------------------------------------- j, k, m: the restart rule, confirmation runs
+# For the report to the colleagues (Paper/notes/block_rule_report.md), 2026-12-09.  So far the restart
+# rule has ONE run (kerr_a06_r100_hfix_stuck_one, the lowest loss of the three rules on that
+# problem, by 3.6 -- inside the spread between seeds, 13).
+#   j  SEED=1|2: kerr_a06_r100 with that seed under the three rules, nothing else differing:
+#        kerr_a06_r100_old_s<n>, kerr_a06_r100_keep_s<n>, kerr_a06_r100_restart_s<n>;
+#   k  the three aligned Manko-Novikov runs of seed 0 under the restart rule (old rule: mn_b1_one,
+#      mn_b1_r100_one, mn_b1_r100_src_one; never restart: the *_hfix_one runs):
+#        mn_b1_restart, mn_b1_r100_restart, mn_b1_r100_src_restart;
+#   m  the Kerr second stage under the restart rule, everything else as kerr_a06_r100_st2_rar
+#      (never restart; 1.6e-19, flat from iteration 20000):  kerr_a06_r100_st2_rar_restart.
+#      Does the rule work where it has not run, and was that flat end a stuck state?
+if [[ $PHASES == *j* ]]; then
+    sd=${SEED:?phase j needs SEED=1 or 2}
+    one_s kerr_a06_r100_old_s$sd     --seed $sd "${RULE_OLD[@]}" "${RSMOKE[@]}"
+    one_s kerr_a06_r100_restart_s$sd --seed $sd "${RULE_RESTART[@]}" "${RSMOKE[@]}"
+    one_s kerr_a06_r100_keep_s$sd    --seed $sd "${RULE_KEEP[@]}" "${RSMOKE[@]}"
+    note j "kerr_a06_r100 seed $sd under the three block rules done"
+fi
+if [[ $PHASES == *k* ]]; then
+    RULE_SAVED=("${RULE[@]}"); RULE=("${RULE_RESTART[@]}")
+    one mn_b1_restart "${NUM[@]}" "${AX[@]}" "${KERR[@]}" --mn-beta 1.0 --rho-out 10.0 --com-pin 1,1.5,3,6,10
+    "$PY" -u scripts/grade_exact.py $R/mn_b1_restart_one || echo "!!! grade_exact mn_b1_restart_one failed"
+    mn_one mn_b1_r100_restart "${NUM[@]}" "${AX[@]}" "${MN[@]}" --no-robin-source
+    mn_one mn_b1_r100_src_restart "${NUM[@]}" "${AX[@]}" "${MN[@]}"
+    RULE=("${RULE_SAVED[@]}")
+    note k "aligned Manko-Novikov under the restart rule done"
+fi
+if [[ $PHASES == *m* ]]; then
+    stage2 kerr_a06_r100_st2_rar_restart "${ST_RS[@]}" "${RULE_RESTART[@]}"
+    note m "kerr_a06_r100_st2_rar_restart (second stage, restart rule) done"
 fi
 echo "=== hub_recipe $PHASES finished $(date -u '+%F %T UTC')"
 note done "phases $PHASES finished"
