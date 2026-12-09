@@ -846,7 +846,7 @@ psi, and omega is never needed.
    not the 4000 the plateau rule asks for: the run may or may not have been cut short.
 4. Test, recipe phase R (job 1194300): `kerr_a06_gtol0` = `kerr_a06` with `--qn-gtol 0`; only the
    gradient tolerance differs.  Graded by grade_kerr.py and kerr_error_multipoles.py like `kerr_a06_one`.
-   Result: pending.
+   Result: item 6.
 5. **Decision (user, 2026-12-09): the gradient test is off in the recipe and by default.**
    `Config.qn_gtol = 0.0` (`stationary/problem.py`), and `--qn-gtol 0` is written out in the recipe's
    `ONE` and `SSB` settings (`Paper/hub_recipe.sh`).  Only the plateau rule and the iteration cap stop a
@@ -854,6 +854,32 @@ psi, and omega is never needed.
    `kerr_a06_one` stopped on it, so the others are unaffected.  Tests test_qn_phase, test_qn_merged,
    test_qn_stall, test_pipeline pass (48).  The Manko-Novikov run was restarted in the new recipe
    (it was 25 minutes into its Adam phase).
+6. **Result of phase R** (job 1194300, 68 min).  `kerr_a06_gtol0_one` stopped on the plateau rule after
+   33750 SSBroyden iterations (best fixed-sample loss 3.20e-15 -> 2.90e-15 over the last 4000), loss
+   2.82e-15, fresh/training 1.02.
+   | | `kerr_a06_one` (gradient test 1e-9) | `kerr_a06_gtol0_one` (test off) |
+   | Adam steps (plateau rule, 30% over 1000) | 5000 (never fired) | 1400 (fired) |
+   | SSBroyden iterations, stop | 28564, gradient test | 33750, plateau rule |
+   | loss | 3.34e-15 | 2.82e-15 |
+   | rms dh / dV / dpsi (harmonic chart) | 3.5e-9 / 1.6e-9 / 1.2e-10 | 2.5e-9 / 7.4e-10 / 2.3e-10 |
+   | invariants rms e_rr, e_cc, e_rc, e_pp | 5.0e-8, 6.1e-8, 4.1e-8, 2.6e-8 | 2.4e-8, 9.0e-8, 8.9e-8, 5.0e-8 |
+   | surface mass / M - 1 (rho 1 ... 10) | 1.6e-9 ... 3.6e-9 | 8e-10 ... 1.7e-9 |
+   | modes: scale, dM, da, z-shift, NUT, eps | 3.1e-9, 1.4e-9, -1.2e-9, -1.9e-10, -2.7e-10, 1.6e-9 | 1.2e-9, 3.9e-10, 2.9e-9, 5.9e-9, 5.7e-10, 3.5e-10 |
+   | fraction of the error beyond rho 3.16 NOT in the modes (scalars / h) | 0.06 / 0.20 | 0.27 / 0.74 |
+   a. **Not a clean one-flag comparison.**  The two runs were on different nodes (ivb13, ivb14) and
+      are not bit-reproducible: their Adam losses differ by step 1000 (7.29e-1 against 7.09e-1), and
+      the Adam plateau rule fired at 1400 in the new run and never in the old one (seed 1,
+      `kerr_a06_s1`, fired at 4800).  So the Adam phase differs too.
+   b. Reading: with the test off the run goes on to the plateau rule and ends 16% lower in loss.  The
+      errors are at the same level, some lower (dh, dV, mass, e_rr), some higher (dpsi, e_cc, e_rc,
+      e_pp): the gradient test did not cost accuracy that can be told apart from the difference
+      between two training paths.  Keeping it off removes an arbitrary absolute threshold; that is
+      the whole argument for it.
+   c. **The symmetry-mode amplitudes are set by the path**: between these two runs of the same
+      problem and seed they change size and sign (da -1.2e-9 -> +2.9e-9, z-shift -1.9e-10 -> 5.9e-9,
+      scale 3.1e-9 -> 1.2e-9), all at the 1e-9 level.  `kerr_a06_s1` (phase T) adds a third sample.
+   d. The Adam plateau rule is fragile (1400, 4800 or never on the same problem); the end result did
+      not depend on it here.
 
 ## Residual-weighted resampling, the resampling interval, a second seed (2026-12-09, phases S and T)
 
