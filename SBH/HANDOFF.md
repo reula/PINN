@@ -386,7 +386,9 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    = try 68's command + `--keep_H`, Mendieta job 1194684 (multi, one A30, `--mem=40G`: 68 peaked at 27.4 GB of host
    memory with 31G asked, and the carried matrix adds a few GB while it changes hands). Environment as 68 (pooled
    allocator, 0.8 of the A30's 24 GB). The job resumes: if it dies, the same sbatch line continues from the last
-   finished window (the matrix is rebuilt at each window anyway). Log on Mendieta:
+   finished window (the matrix is rebuilt at each window anyway). Running since 20:43 UTC on ivb13 with 4 chunks (the
+   default since 19 Nov; 68 had 10: rounding, time and memory only); host memory peak 16.8 GB in window 0, watch it
+   against the 40G. Log on Mendieta:
    `runs/slurm_1d_T8_tplzz60_con_rinB_cluster_hw_keepH_1194684.out`. WHEN IT ENDS: rsync runs/NAME/{report.npz,
    history.csv,settings.json} to eval_data/, grade against 68 (TRIES_1D row 72 lists what), loss plot of both with
    `tools/plot_1d_loss.py`, error-by-radius plots with `tools/plot_1d_err_r.py`, write the result in README,

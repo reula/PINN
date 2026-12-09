@@ -3261,3 +3261,9 @@ Mendieta job 1194684. The only differences from try 68's submission are the flag
 for 31G: try 68 peaked at 27.4 GB, and the matrix, 2.7 GB, exists in up to three host copies for a moment at
 each hand-over). It tests what the probe could not: the hand-offs between windows, where the matrix is rebuilt,
 and the late rise of the held loss. Result: pending.
+Started 2026-12-09 20:43 UTC on ivb13. It runs with 4 chunks per batch, the default of the cluster settings on one
+device since 2026-11-19; try 68 and the probe ran with 10. The chunk count changes the value of the loss only by
+rounding (see "One A30 does not hold the cluster point counts"), the time (66 s per 250 iterations here against
+75 s in try 68) and the GPU memory (12.3 GB against 9.4 GB). Window 0 repeats the probe so far: held 6.3e-7 at
+iteration 500 and 2.2e-8 at 1000 (probe: 6.3e-7, 2.0e-8; try 68: 9.6e-7, 2.1e-7). Host memory: 16.8 GB peak in
+the first 13 minutes (try 68's first minutes: 7.2 GB), to be watched against the 40G asked.
