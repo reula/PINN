@@ -523,20 +523,26 @@ mn_one() {  # mn_one <tag> <flags...>: `one`, then the grading against the exact
     one "$@"
     "$PY" -u scripts/grade_exact.py $R/${1}_one || echo "!!! grade_exact ${1}_one failed"
 }
+# Other seeds of X, Y, Z (network initialisation and every point draw):  SEED=1 bash ... --run X  gives
+# mn_b1_r100_s1, mn_b1_r100_src_s1, and likewise mn_b1_rot45_r100_s1, mn_b1_rot45_r100_src_s1 for Y, Z.
+# Asked for 2026-12-09: does the outer source lower the error of V and of the mass beyond rho = 10
+# (seen in both pairs of seed 0, by 3 to 13), or is that one run's accident?
+SFX=""; SEEDF=()
+if [ "${SEED:-0}" != "0" ]; then SFX=_s$SEED; SEEDF=(--seed "$SEED"); fi
 if [[ $PHASES == *X* ]]; then
-    mn_one mn_b1_r100 "${NUM[@]}" "${AX[@]}" "${MN[@]}" --no-robin-source
-    mn_one mn_b1_r100_src "${NUM[@]}" "${AX[@]}" "${MN[@]}"
-    note X "aligned Manko-Novikov at rho_out 100 done (mn_b1_r100, mn_b1_r100_src)"
+    mn_one mn_b1_r100$SFX "${NUM[@]}" "${AX[@]}" "${MN[@]}" --no-robin-source ${SEEDF[@]+"${SEEDF[@]}"}
+    mn_one mn_b1_r100_src$SFX "${NUM[@]}" "${AX[@]}" "${MN[@]}" ${SEEDF[@]+"${SEEDF[@]}"}
+    note X "aligned Manko-Novikov at rho_out 100 done (mn_b1_r100$SFX, mn_b1_r100_src$SFX)"
 fi
 if [[ $PHASES == *Y* ]]; then
-    mn_one mn_b1_rot45_r100 "${NUM[@]}" "${TD[@]}" "${MN[@]}" --rotate-deg 45 \
-        --rot-pin 1,1.5,3,10,30,100 --no-robin-source
-    note Y "tilted Manko-Novikov, source-free, done (mn_b1_rot45_r100)"
+    mn_one mn_b1_rot45_r100$SFX "${NUM[@]}" "${TD[@]}" "${MN[@]}" --rotate-deg 45 \
+        --rot-pin 1,1.5,3,10,30,100 --no-robin-source ${SEEDF[@]+"${SEEDF[@]}"}
+    note Y "tilted Manko-Novikov, source-free, done (mn_b1_rot45_r100$SFX)"
 fi
 if [[ $PHASES == *Z* ]]; then
-    mn_one mn_b1_rot45_r100_src "${NUM[@]}" "${TD[@]}" "${MN[@]}" --rotate-deg 45 \
-        --rot-pin 1,1.5,3,10,30,100
-    note Z "tilted Manko-Novikov with the exact outer source done (mn_b1_rot45_r100_src)"
+    mn_one mn_b1_rot45_r100_src$SFX "${NUM[@]}" "${TD[@]}" "${MN[@]}" --rotate-deg 45 \
+        --rot-pin 1,1.5,3,10,30,100 ${SEEDF[@]+"${SEEDF[@]}"}
+    note Z "tilted Manko-Novikov with the exact outer source done (mn_b1_rot45_r100_src$SFX)"
 fi
 echo "=== hub_recipe $PHASES finished $(date -u '+%F %T UTC')"
 note done "phases $PHASES finished"

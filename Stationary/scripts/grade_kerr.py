@@ -145,10 +145,33 @@ def main(argv=None):
     ap.add_argument("--params", default="params.pkl")
     ap.add_argument("--n", type=int, default=4096)
     ap.add_argument("--nbins", type=int, default=4)
+    ap.add_argument("--floor", action="store_true",
+                    help="instead of the run: (1) the exact solution through this grading (its own "
+                         "floor), (2) the exact solution with V and psi shifted by the run's rms dV "
+                         "and dpsi of each region (constants: no derivative error at all).  If (2) "
+                         "reproduces the run's invariant errors, they are the field errors divided "
+                         "by the size of the field there (psi ~ rho^-2), not derivative errors")
     a = ap.parse_args(argv)
     cfg, model, state = load_run(a.run, a.params)[:3]
     if not getattr(cfg, "kerr", False):
         raise SystemExit(f"{a.run} is not a --kerr run")
+    if a.floor:
+        K = Kerr(cfg.kerr_M, cfg.kerr_a)
+        print_grade(grade(K.fields, cfg, a.n, a.nbins), "exact Kerr through the grading", "[floor]")
+        g0 = json.load(open(os.path.join(a.run, "grade_kerr.json")))
+        edges = jnp.asarray([b["rho_hi"] for b in g0["bins"]][:-1])
+        dV = jnp.asarray([b["chart_rms_dV"] for b in g0["bins"]])
+        dp = jnp.asarray([b["chart_rms_dpsi"] for b in g0["bins"]])
+
+        def shifted(x):
+            f = K.fields(x)
+            i = jax.lax.stop_gradient(jnp.searchsorted(edges, jnp.linalg.norm(x)))
+            return f._replace(lam=f.lam + dV[i], psi=f.psi + dp[i])
+        print_grade(grade(shifted, cfg, a.n, a.nbins),
+                    f"exact Kerr + the constants (rms dV, rms dpsi) of {a.run} per region", "[shift]")
+        print("[run]   invariants of the run, per region:  "
+              + "   ".join(" ".join(f"{v:.2e}" for v in b["inv_rms"]) for b in g0["bins"]))
+        return
     g = grade(point_fields(model, state["net"]), cfg, a.n, a.nbins)
     out = dict(run=a.run, params=a.params) | g
     print_grade(g, a.run)
