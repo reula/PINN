@@ -117,6 +117,15 @@ REF_L14=runs/ab_none_w2/specref_nonlinear_l14.npz
 REF_025=runs/ms_s2_025_w2/specref_nonlinear_damp.npz       # l <= 14, 48 radial
 REF_030=runs/ms_s2_030_w2/specref_nonlinear_big_l20.npz    # l <= 20, 48 radial
 echo "=== hub_recipe $PHASES $(date -u '+%F %T UTC')  HEAD $(git rev-parse --short HEAD)  smoke=${SMOKE:-0}"
+# A batch job whose node has a broken GPU falls back to the CPU without a word from JAX beyond a
+# warning (ivb10, 2026-12-09: cuInit failed, recipe_X_s1 spent 1.5 h in its first block).  Stop instead.
+if [ -n "${SLURM_JOB_ID:-}" ] && [ "${ALLOW_CPU:-0}" != "1" ]; then
+    "$PY" -c "import jax, sys; sys.exit(0 if jax.devices()[0].platform == 'gpu' else 1)" 2>/dev/null || {
+        echo "!!! no GPU visible to JAX on $(hostname) (job $SLURM_JOB_ID): stopping.  ALLOW_CPU=1 overrides."
+        curl -s -H "Title: hub_recipe $PHASES: no GPU" -d "no GPU visible to JAX on $(hostname), job $SLURM_JOB_ID stopped" \
+            https://ntfy.sh/pinn-reula-f0798d1ec301 > /dev/null || true
+        exit 1; }
+fi
 
 train() {   # train <name> <flags...>
     local name=$1; shift
