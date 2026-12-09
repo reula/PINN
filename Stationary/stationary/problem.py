@@ -143,12 +143,16 @@ class Config:
     # <d> its mean over the pool.  No importance weights: the training loss then emphasises where the
     # residual is large on purpose.  The plateau rule's fixed sample and the fresh-sample check stay
     # on the base distribution, so those numbers remain comparable between runs.
-    # the quasi-Newton block rules (carry H / count a failed block): False (the recipe) compares a
-    # block's final loss with the PREVIOUS block's, also across a redraw; True compares it with the
-    # block's starting loss on its own sample, and then a block that lowered it by less than the
-    # fraction qn_stuck_tol restarts the next one from the identity (train.ssbroyden_phase)
-    qn_like_for_like: bool = False
-    qn_stuck_tol: float = 0.0
+    # The rule between quasi-Newton blocks (train.ssbroyden_phase).  The inverse Hessian H is
+    # carried from block to block; the next block restarts from the identity when this one lowered
+    # its loss -- from its own start to its own end, on its own sample -- by less than the fraction
+    # qn_stuck_tol (the RESTART rule, the recipe since 2026-12-09; 0 = never restart, since the
+    # line search only accepts decreases).  qn_like_for_like = False is the rule of every run made
+    # before that day (--qn-old-block-rule): the block's final loss against the PREVIOUS block's,
+    # which after a redraw was measured on other points, so H was dropped on sampling noise
+    # (Paper/notes/block_rule_report.md).
+    qn_like_for_like: bool = True
+    qn_stuck_tol: float = 1e-3
     rar_frac: float = 0.0
     rar_pool: int = 4
     radial: str = "log"              # "uniform" | "log" | "volume" | "hybrid"

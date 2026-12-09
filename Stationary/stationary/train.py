@@ -1330,18 +1330,14 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
         # the data-before-shape rule: same shapes, new values, no recompilation
         f_before = f
         if merged and (resampled or reweighted) and cfg.qn_like_for_like:
-            # LIKE WITH LIKE (--qn-like-for-like; NOT the default).  `f` is the previous block's
-            # loss on the PREVIOUS sample; this block ends on the new one.  Both rules below --
-            # carry H only if the block lowered the loss, count a block that did not as failed --
-            # compare the two by default, so sampling noise (a few per cent) discards the inverse
-            # Hessian whenever the descent per block has fallen below it: 7 to 16% of the blocks
-            # of every Kerr run of 2026-12-08/09, and with a redraw every block
+            # THE BLOCK'S OWN START (the default since 2026-12-09).  `f` is the previous block's
+            # loss on the PREVIOUS sample; this block ends on the new one.  The old rule
+            # (--qn-old-block-rule) compared the two, so sampling noise (a few per cent) discarded
+            # the inverse Hessian whenever the descent per block had fallen below it: 7 to 16% of
+            # the blocks of every Kerr run of 2026-12-08/09, and with a redraw every block
             # (kerr_a06_r100_rs100_one) three in a row and the stall rule ended the phase.  Here
-            # the block's starting loss on ITS OWN sample is the reference.
-            # It stays optional because the first rerun with it (kerr_a06_r100_hfix_one) ended 40x
-            # HIGHER than the old run: a phase can get stuck (loss moving 1e-5 per block), the
-            # noisy rule restarts it from the identity sooner or later, and this one never does
-            # unless --qn-stuck-tol says when.
+            # the block's starting loss on ITS OWN sample is the reference, and what decides is
+            # the fraction gained (qn_stuck_tol, below).
             f_before = float(fun_vg(x, batch, weights)[0])
         # The objective HANDED TO CRUNCH is jitted, not only the one inside it: Crunch calls
         # `jax.value_and_grad(fun)(x0)` itself, and a plain lambda there leaves that
@@ -1465,6 +1461,7 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
             _tol = float(cfg.qn_stuck_tol) if cfg.qn_like_for_like else 0.0
             lowered = (f_before - f) > _tol * abs(f_before)
             H = res.hess_inv if lowered else jnp.eye(n, dtype=flat0.dtype)
+            gain = (f_before - f) / abs(f_before) if f_before else 0.0
         elif status == 0 and res.hess_inv is not None:
             H = res.hess_inv
         o, parts_b = outer_res(x)
@@ -1540,7 +1537,10 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
                   + (f"  pin={pins:.2e}" if pins else "")
                   + f"  (status {status})"
                   + (f"  [upd {qstats['n_update']} skip {qstats['n_skip']} "
-                     f"first {qstats['n_first']}]" if qstats else ""),
+                     f"first {qstats['n_first']}]" if qstats else "")
+                  # the fraction this block gained on its own sample, and what the rule did with it
+                  + (f"  [gain {gain:.1e}{'' if lowered else ', restart'}]"
+                     if merged and cfg.qn_like_for_like else ""),
                   flush=True)
         pat = int(cfg.plateau_patience)
         # A PHASE THAT CANNOT MOVE MUST SAY SO AND STOP, and this is NOT gated by
@@ -2227,17 +2227,17 @@ def parse_args(argv=None):
                         "imposed data, so the two do not want the same resolution")
     p.add_argument("--resample-every", type=int, default=None)
     p.add_argument("--qn-like-for-like", action="store_true",
-                   help="judge a quasi-Newton block (carry its inverse Hessian / count it as "
-                        "failed) by its final loss against its STARTING loss on its own sample.  "
-                        "The default compares with the previous block's final loss, also across a "
-                        "redraw of the sample, which drops the inverse Hessian on sampling noise "
-                        "-- and, by the same accident, releases a stuck phase (Paper/NOTES.md)")
-    p.add_argument("--qn-stuck-tol", type=float, default=None,
-                   help="with --qn-like-for-like: a block that lowered its loss by less than this "
-                        "fraction is stuck; the next one restarts from the identity (default 0)")
+                   help="the restart rule, said explicitly (it is the default since 2026-12-09): "
+                        "the inverse Hessian is carried between quasi-Newton blocks, and a block "
+                        "is judged by its final loss against its STARTING loss on its own sample")
+    p.add_argument("--qn-stuck-tol", "--qn-restart-tol", type=float, default=None, dest="qn_stuck_tol",
+                   help="the restart rule's tolerance: a block that lowered its loss by less than "
+                        "this fraction is stuck, and the next one restarts from the identity "
+                        "(default 1e-3; 0 = never restart)")
     p.add_argument("--qn-old-block-rule", action="store_true",
-                   help="the default block rule, said explicitly (kept for the command lines of "
-                        "2026-12-09)")
+                   help="the rule of the runs made up to 2026-12-09: a block's final loss against "
+                        "the PREVIOUS block's, also across a redraw of the sample, which drops the "
+                        "inverse Hessian on sampling noise (Paper/notes/block_rule_report.md)")
     p.add_argument("--rar-frac", type=float, default=None, dest="rar_frac",
                    help="residual-weighted resampling: this fraction of the collocation points of "
                         "every redraw after the first is selected from a pool of base-distributed "

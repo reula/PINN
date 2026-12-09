@@ -1196,6 +1196,34 @@ psi, and omega is never needed.
 **Executive report of this section, with the figure:** `Paper/notes/block_rule_report.md`
 (`Paper/fig_block_rule.py`, data `Paper/aux/block_rule_runs.json`).
 
+**Decision (author, 2026-12-09): the old rule is taken away and the restart rule put in its place.**
+
+a. The same-sample comparison alone is vacuous: the line search only accepts decreases, so a block
+   always ends below its own start and H is never reset (the author's remark).  What remains, and
+   what the rule now is: H is always carried; the next block restarts from the identity when the
+   block gained less than the fraction `qn_stuck_tol` (1e-3) on its own sample.
+b. Code: `Config.qn_like_for_like = True`, `qn_stuck_tol = 1e-3` are the defaults;
+   `--qn-stuck-tol 0` never restarts; `--qn-old-block-rule` is the rule of every run made up to
+   this day.  The block line of the log ends with `[gain <fraction>, restart]`.
+c. Recipe: the rule is written out in every call (`RULE`; `BLOCK_RULE=restart|keep|old`), so a run
+   does not depend on the code's default.  The seed pairs of phases X, Y, Z keep the old rule
+   (they are compared with seed 0).  The second stages of phases f-i keep "never restart" (how
+   `kerr_a06_r100_st2_rar` was run) until phase m has shown the restart rule in a second stage.
+d. In the log of `kerr_a06_r100_hfix_stuck_one` (restart rule) 8 of the 76 blocks on unchanged
+   points gained less than 0.1%, so it restarted about as often as the old rule dropped H (17 of
+   128 in `kerr_a06_r100_one`), but only where a block had achieved nothing.  In
+   `kerr_a06_r100_st2_hfix` (second stage, never restart) no block on unchanged points gained less
+   than 7%: the restart rule would not have triggered there.
+e. Confirmation runs, submitted 2026-12-09: phase j (jobs 1194720, 1194721: `kerr_a06_r100` seeds
+   1 and 2 under the three rules, `kerr_a06_r100_{old,restart,keep}_s<n>_one`), phase k (1194722:
+   `mn_b1_restart`, `mn_b1_r100_restart`, `mn_b1_r100_src_restart`), phase m (1194723:
+   `kerr_a06_r100_st2_rar_restart`).  Results: pending.
+f. The report for the colleagues: `Paper/notes/block_rule_report.md` and `.pdf` (LaTeX source
+   `.tex`; figure `Paper/fig_block_rule.py`, page layout `aux/block_rule_page.pdf`).
+g. The paper (Sec. on training) says "a dense inverse Hessian carried between blocks"; its runs
+   were made under the old rule, which dropped it in about one block in ten.  To be worded when
+   the runs are redone or the sentence is next touched.
+
 ## Manko-Novikov: gamma in closed form, the tilted solution, the runs at rho_out 100 (2026-12-09)
 
 1. **Same Kerr part as the Kerr runs.**  `mn_b1` and every run below use M = 0.5, a = 0.3 (a/M = 0.6),

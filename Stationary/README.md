@@ -192,16 +192,18 @@ check stay on the base distribution.  The quasi-Newton phase draws once per bloc
 interval shorter than `--qn-block` needs the block lowered too.  `tests/test_rar.py`; first runs in
 `Paper/hub_recipe.sh` phase S (Paper/NOTES.md, "Residual-weighted resampling").
 
-**The quasi-Newton block rule** (2026-12-09).  Between blocks the inverse Hessian is carried only if
-the block "lowered the loss", and three blocks in a row that did not end the phase.  By default (the
-recipe) that compares the block's final loss with the PREVIOUS block's, also across a redraw of the
-sample: sampling noise then discards H in 7-28% of the blocks (`scripts/count_h_resets.py <logs>`),
-and the same restarts release a phase that is stuck.  `--qn-like-for-like` compares with the block's
-starting loss on its own sample; `--qn-stuck-tol t` then restarts from the identity only after a
-block that lowered its loss by less than the fraction `t`.  Measured on Kerr (Paper/NOTES.md, "The
-inverse Hessian was dropped at the redraws"): in a first stage like-for-like alone gets stuck (40x
-higher loss), with `--qn-stuck-tol 1e-3` it ends 3.6x lower than the recipe's rule; in a second
-stage like-for-like is 18x lower in error.  A block that comes back non-finite is rejected, retried
+**The rule between quasi-Newton blocks** (2026-12-09).  The inverse Hessian is carried from block to
+block, and the next block restarts from the identity only when the block lowered its loss -- from its
+own start to its own end, on its own sample -- by less than the fraction `--qn-stuck-tol` (default
+1e-3: the **restart rule**; 0 never restarts).  Three such blocks in a row end the phase.  Each
+block's log line ends with `[gain ..., restart]`.  Every run made up to 2026-12-09 used the rule this
+replaces, now `--qn-old-block-rule`: the block's final loss against the PREVIOUS block's, which after
+a redraw is a loss on other points, so sampling noise discarded H in 7-28% of the blocks
+(`scripts/count_h_resets.py <logs>`) -- which ended the descent of a second stage (18x in error)
+and, by accident, released first stages that were stuck (never restarting ended 40x higher in
+loss).  The report: `Paper/notes/block_rule_report.md` / `.pdf`; record: Paper/NOTES.md, "The inverse
+Hessian was dropped at the redraws".  `Paper/hub_recipe.sh` writes the rule out in every call
+(`BLOCK_RULE=restart|keep|old`).  A block that comes back non-finite is rejected, retried
 on another sample, and its starting point and sample are written to `<run>/nonfinite_block<N>.npz`.
 
 `scripts/grade_exact.py <run>` grades a `--kerr` or `--mn-beta` run, aligned or tilted

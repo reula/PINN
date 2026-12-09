@@ -1,147 +1,173 @@
-# The block rule of the quasi-Newton phase: findings (2026-12-09)
+# The rule between quasi-Newton blocks: what we found and what we changed
+
+Stationary PINN project, 2026-12-09. A PDF of this report: `block_rule_report.pdf`.
 
 ## 1. Summary
 
-1. The SSBroyden phase runs in blocks (250 iterations) and decides after each block whether to keep
-   the inverse Hessian H it has built. The rule it has always used makes that decision partly by
-   chance: after a redraw of the points it compares losses measured on two different samples.
-2. Removing the chance element alone made a first-stage run **40 times worse**, and a second-stage
-   run **18 times better** (in error). Both effects are far outside the spread between seeds.
-3. The reason is that the old rule does two different things at once:
-   - it throws away a good H on sampling noise, which is harmful where the descent is slow and steady;
-   - it restarts a run that has got stuck, which is helpful, and happens only by accident.
-4. A rule that keeps the second and drops the first exists and has been run once in a first stage:
-   it ended 3.6 times lower in loss than the old rule. That is the right direction but inside the
-   seed spread, and it has not been run in a second stage.
-5. Recommendation: adopt that rule for both stages after the five confirmation runs of section 7.
-   Until then the recipe is unchanged.
+1. Our quasi-Newton phase (SSBroyden) runs in blocks of a few hundred iterations, with the
+   collocation points redrawn between blocks. After each block the driver decides whether the next
+   block inherits the inverse Hessian estimate H or restarts from the identity.
+2. The rule we had used in every run made that decision by comparing a block's final loss with the
+   previous block's final loss. After a redraw the two are measured on different points, so the
+   comparison is sampling noise. H was thrown away in about one block in ten late in every run.
+3. That had two opposite effects. In a slowly descending run it ended the descent: a second-stage
+   run stopped falling at the first such reset, 40 times above where it otherwise got. In a run
+   that was stuck it helped, by accident: the reset is what released it.
+4. We have removed that rule. The new one: **H is always carried, and the next block restarts
+   from the identity only if the block lowered its loss, on its own points, by less than 0.1%.**
+5. On the one problem where all three behaviours were run (old rule, never restart, new rule) the
+   new rule gave the lowest loss. That difference is inside the spread between seeds; the runs that
+   decide it are in progress (section 7).
 
-## 2. What a block is, and the three rules
+## 2. Setting
 
-The quasi-Newton phase is a sequence of calls to the optimiser, each of a fixed number of iterations
-(a block). Between blocks the points may be redrawn (every 500 iterations, so every second block of
-250). After each block the code asks "did this block lower the loss?". If yes, H is handed to the
-next block. If no, the next block starts from the identity, and three such blocks in a row end the
-phase ("stalled").
+1. **Problem.** Stationary vacuum Einstein equations on a spherical shell, in the quotient
+   formulation: a 3-metric h, the norm V of the Killing field and its twist potential psi. The test
+   case is Kerr with a/M = 0.6, inner sphere at rho = 1 (2M), outer sphere at rho = 100, where the
+   exact solution gives the error.
+2. **Network.** Metric only, axisymmetric, depth 6, width 20 (2306 parameters), double precision.
+3. **Points.** 16384 collocation points, log-uniform in radius, redrawn every 500 iterations.
+4. **Training.** Adam (up to 5000 steps), then SSBroyden with a strong-Wolfe line search in blocks
+   of 250 iterations, up to 40000. The phase stops when the best loss on a fixed sample has fallen
+   by less than 10% over 16 blocks. No L-BFGS anywhere.
+5. **Second stage.** A second, wider network (width 40) trained on the same loss as a correction to
+   the frozen first one, scaled by the size of the first one's error (multi-stage training).
 
-The three rules differ only in what "lowered the loss" is compared with.
+## 3. The old rule, and why it tosses a coin
 
-| name used here | "lowered" means | flags |
-|---|---|---|
-| recipe's rule | final loss below the **previous block's** final loss, which after a redraw was measured on other points | none (default) |
-| same-sample rule | final loss below the block's **own starting loss**, on the same points | `--qn-like-for-like` |
-| same-sample rule with restart of stuck blocks | as the previous one, and lower by **more than 0.1%** | `--qn-like-for-like --qn-stuck-tol 1e-3` |
+After each block the driver asked "did this block lower the loss?" If yes, H went to the next
+block. If no, the next block started from the identity, and three such blocks in a row ended the
+phase as stalled.
 
-Under the same-sample rule a block always "lowers the loss" (the line search guarantees a decrease),
-so H is never dropped. The third rule drops it only when a whole block of 250 iterations achieved
-almost nothing.
+"Lowered" meant: final loss below the **previous block's** final loss. Every second block starts
+on new points. The loss of the same network on two samples differs by a few per cent, so once the
+descent per block is below a few per cent the answer after a redraw is noise.
 
-How the points are drawn (residual selection, redraw interval) is a separate choice and is not part
-of the rule. It appears below only where a run changed both.
+How often H was dropped, counted from the logs:
 
-## 3. How often the recipe's rule drops H
-
-Counted from the logs (`scripts/count_h_resets.py`): blocks that ended at or above the previous one.
-
-| runs | blocks with H dropped |
+| runs | blocks in which H was dropped |
 |---|---|
-| Kerr runs of 2026-12-08/09 (first stage, `one` scheme) | 7 to 16%, all after iteration 7500 |
-| the paper's quadrupole and Weyl runs, late 10000-iteration stages | 10 or 11 of 40 (about every second redraw) |
-| `kerr_a06_r100_rs100_one` (redraw every block) | 16 of the last 30, then stopped as "stalled" |
+| Kerr, first training (several runs) | 7 to 16%, all after iteration 7500 |
+| static test problems, late 10000-iteration phases | 10 or 11 of 40, about every second redraw |
+| Kerr with a redraw every block | 16 of the last 30, then stopped as "stalled" |
 
-So every result in the paper was obtained with H discarded at about half of the late redraws.
+## 4. What that did
 
-## 4. Evidence: pairs of runs in which only the rule differs
+![training loss against iteration under the three rules](../aux/block_rule.png)
 
-All on Kerr with a/M = 0.6, shell 1 to 100, homogeneous outer condition, unless said. One run each.
-Errors are rms against the exact solution in the same chart.
+1. **It ended a descent that was going well** (right panel, blue). The second stage was falling by
+   a factor 1.2 to 1.5 per block. At block 24, after a redraw, the loss came out 0.3% above the
+   previous block's (5.045e-16 against 5.031e-16). H was dropped and the loss never fell again. A
+   repeat with a different initialisation of the correction did the same at the same block. With H
+   always carried (orange) the same stage went on to 1.6e-17.
+2. **It released a run that was stuck, by accident** (left and middle panels). Near 8e-12 the
+   first training enters a state in which every curvature pair is accepted, the line search never
+   accepts the unit step, and the loss moves by 1e-5 of itself per block. Under the old rule
+   (blue) this lasted two blocks: the next block, on new points, happened to end higher, H was
+   reset, and the descent resumed down to 2.1e-13. With H always carried (orange) nothing ever
+   resets it, and the run sat there until the plateau rule stopped it at 8.6e-12.
+3. **It made the redraw interval impossible to test.** With a redraw every block, three "failed"
+   blocks in a row are common, and the run was stopped as stalled at 12100 iterations.
 
-| problem | recipe's rule | same-sample rule | same-sample + restart of stuck blocks |
-|---|---|---|---|
-| **first stage** (`kerr_a06_r100`): loss | 2.1e-13 | 8.6e-12 | 5.9e-14 |
-| error in h | 2.2e-8 | 2.7e-7 | 1.35e-8 |
-| stopped at iteration | 31750 | 11250 | 38250 |
-| run | `kerr_a06_r100_one` | `kerr_a06_r100_hfix_one` | `kerr_a06_r100_hfix_stuck_one` |
-| **first stage, redraw every 100**: loss | 7.5e-12 (stalled at 12100) | 4.8e-12 (11700) | not run |
-| run | `kerr_a06_r100_rs100_one` | `kerr_a06_r100_hfix_rs100_one` | |
-| **first stage, Manko-Novikov** (`mn_b1`, shell 1 to 10, exact source): loss | 2.9e-12 | 8.2e-13 | not run |
-| error in h | 8.6e-8 | 4.2e-8 | |
-| run | `mn_b1_one` | `mn_b1_hfix_one` | |
-| **second stage** on `kerr_a06_r100_one`: loss | 6.1e-16 and 7.8e-16 | 1.6e-17 | not run |
-| error in h | 4.4e-9 and 5.6e-9 | 2.4e-10 | |
-| stopped at iteration | 10000 | 14250 | |
-| run | `kerr_a06_r100_st2`, `kerr_a06_r100_st2_rnd` | `kerr_a06_r100_st2_hfix` | |
+So the old rule did one useful thing, restarting a stuck run, but only by chance, and paid for it
+by discarding a good H at random.
 
-Yardstick for "significant": two seeds of the same first-stage run (`kerr_a06`, recipe's rule)
-differ by 13 in loss and 5 in error. Against that:
+## 5. The new rule
 
-1. significant: same-sample rule in the first stage, 40 times worse in loss, 12 in error;
-2. significant: same-sample rule in the second stage, 38 times better in loss, 18 in error;
-3. not significant: everything else in the table (factors 1.6 to 3.6).
+1. A block is judged against **its own starting loss, on its own points**. When the points have
+   just been redrawn this costs one extra evaluation of the loss.
+2. With a line search that only accepts decreases, a block always ends below its own start. So
+   "did it lower the loss" is never false, and judged that way alone H would never be reset. That
+   is the orange curves: good in the second stage, stuck in the first training.
+3. The rule therefore asks **by how much**: if the block lowered its loss by less than a fraction
+   (0.1% over 250 iterations), the next block starts from the identity. Three such blocks in a row
+   still end the phase as stalled.
+4. In the first training under this rule (green) about one block in ten was restarted (8 of the
+   76 blocks that ran on unchanged points, where the log allows the count). That is as often as
+   under the old rule, but each time because the block had gained almost nothing. The run passes
+   the place where the others got stuck without a pause and ends at 5.9e-14.
 
-## 5. The three examples
+## 6. Results so far
 
-![loss against iteration under the three rules](../aux/block_rule.png)
+One run each; errors are rms against exact Kerr (or exact Manko-Novikov) in the same chart.
 
-Figure made by `Paper/fig_block_rule.py` from `Paper/aux/block_rule_runs.json`.
+| problem | | old rule | never restart | restart rule (0.1%) |
+|---|---|---|---|---|
+| Kerr, first training | loss | 2.1e-13 | 8.6e-12 | 5.9e-14 |
+| | error in h | 2.2e-8 | 2.7e-7 | 1.4e-8 |
+| | iterations | 31750 | 11250 | 38250 |
+| Kerr, second stage | loss | 6.1e-16 | 1.6e-17 | in progress |
+| | error in h | 4.4e-9 | 2.4e-10 | |
+| | iterations | 10000 | 14250 | |
+| Kerr, second stage, residual-selected points | loss | not run | 1.6e-19 | in progress |
+| | error in h | | 2.5e-11 | |
+| Kerr plus quadrupole (Manko-Novikov), shell 1 to 10 | loss | 2.9e-12 | 8.2e-13 | in progress |
+| | error in h | 8.6e-8 | 4.2e-8 | |
+| the same, shell 1 to 100 | loss | 3.3e-11 | 1.4e-11 | in progress |
+| | error in h | 2.6e-7 | 1.7e-7 | |
 
-1. **A run gets stuck, and only a restart releases it** (left and middle panels). Near 8e-12 both
-   first-stage runs enter a state in which every update is accepted, the line search never accepts
-   the full step, and the loss moves by 1e-5 of itself per block (8.669616e-12 to 8.669273e-12).
-   - Under the recipe's rule this lasted two blocks: the next block, on new points, happened to end
-     higher, H was replaced by the identity, and the descent resumed down to 2.1e-13.
-   - Under the same-sample rule nothing ever replaces H, and the run sat there for the 4000
-     iterations the plateau rule needs before stopping.
-   - With the restart of stuck blocks the run passes the same place without a pause.
-2. **A good H is thrown away, and the descent ends** (right panel, blue). The second stage was
-   falling by a factor 1.2 to 1.5 per block. At block 24, a redraw block, the loss came out 0.3%
-   higher than the previous one; H was dropped, and the loss stayed between 5e-16 and 6e-16 from
-   then on. The random-start control did exactly the same at the same block. The same stage under
-   the same-sample rule (orange) kept descending to 1.6e-17.
-3. **Redraw every block makes the recipe's rule pure noise.** With one redraw per block, three
-   blocks in a row ending "higher" is common, and `kerr_a06_r100_rs100_one` was stopped as stalled
-   at 12100 iterations with loss 7.5e-12. Under the recipe's rule the redraw interval cannot be
-   tested at all.
+The yardstick for "significant": two seeds of the same Kerr run differ by 13 in loss and by 5 in
+error. Against that:
 
-A fourth thing the right panel shows is not about the rule. At 1e-17 the standard sampling stops
-representing the loss: one redraw gave 60 times the loss on the same parameters (orange spike). The
-yellow run, with half the points selected by the residual and redrawn every 100, has no such jumps
-and reached 1.6e-19, error in h 2.5e-11. It differs from the orange one in its sampling only.
+1. significant: never restarting in the first Kerr training is worse (40 in loss, 12 in error);
+2. significant: the old rule in the second stage is worse (38 in loss, 18 in error);
+3. not significant: all other differences in the table (factors 1.6 to 3.6), including the
+   advantage of the restart rule over the old one in the first training.
 
-## 6. What is and is not established
+A remark that is not about the rule. At a loss of 1e-17 the uniform sampling no longer represents
+the loss: one redraw gave 60 times the loss at the same parameters (the spike in the orange curve
+of the right panel). Selecting half of the points by their residual, redrawn every 100 iterations
+(yellow), removes those jumps; that run reached an error of 2.5e-11 in h.
 
-1. Established: the recipe's rule drops H at random in the slow part of every run.
-2. Established: never restarting is worse in a first stage; a stuck state exists and an identity
-   restart releases it. Seen in three runs (`kerr_a06_r100_hfix_one`, `kerr_a06_r100_hfix_rs100_one`,
-   and the end of `mn_b1_hfix_one`).
-3. Established: in the second stage the random restarts are what ended the descent (two runs under
-   the recipe's rule against one under the same-sample rule).
-4. Not established: that the restart of stuck blocks beats the recipe's rule in a first stage. One
-   run, a factor 3.6 in loss and 1.6 in error, inside the seed spread.
-5. Not established: that the plateaus of the paper's runs are caused by the dropped H. Their late
-   stages lost it at every second redraw, but no paper run has been repeated.
-6. Not known: whether the floor of the best second stage (1.6e-19, with a few updates refused per
-   block from iteration 20000) is the stuck state or double precision.
+## 7. What is established, and the runs in progress
 
-## 7. Recommendation and the runs that would settle it
+Established:
 
-Adopt the same-sample rule with restart of stuck blocks (0.1%) as the single rule for both stages.
-It removes the chance element and keeps the restart that helps; in the one problem where all three
-rules were run it gave the lowest loss. Before changing the recipe, five runs:
+1. the old rule drops H at random in the slow part of every run;
+2. in a second stage those drops end the descent (two runs against one);
+3. a stuck state exists in the first training, and a restart from the identity releases it.
 
-1. `kerr_a06_r100`, seeds 1 and 2, under the recipe's rule and under the new rule (4 runs, about
-   1 hour each). This decides item 6.4.
-2. The second stage on `kerr_a06_r100_one` under the new rule, with the residual-selected sampling
-   (1 run, about 2.5 hours). This decides item 6.6 and checks the new rule where it has not run.
+Not yet established, and the runs that decide it (submitted 2026-12-09):
 
-If you agree, the redraw interval and the residual selection can then be tested cleanly, one at a
-time, which the recipe's rule did not allow.
+4. that the restart rule is at least as good as the old one in a first training: the Kerr run with
+   two more seeds under each of the three rules (6 runs), and the three Manko-Novikov runs under
+   the restart rule;
+5. that the restart rule does no harm in a second stage, where it has not run: the Kerr second
+   stage with residual-selected points under it. In the second stage with H always carried no
+   block gained less than 7% on unchanged points, so the rule should simply never trigger there
+   until the run goes flat;
+6. whether the flat end of the best second stage (1.6e-19) is the stuck state or double precision:
+   the same run decides it.
 
-## 8. Where things are
+## 8. What we would pass on
 
-1. Code: `stationary/train.py`, `ssbroyden_phase` (`qn_like_for_like`, `qn_stuck_tol`); tests in
-   `tests/test_qn_merged.py`.
-2. Recipe phases: `Paper/hub_recipe.sh`, phases a, d, e (the rule), S (redraw interval), U, V, W
-   (second stage), Q (`mn_b1`).
-3. Full record with all gradings: `Paper/NOTES.md`, sections "The inverse Hessian was dropped at the
-   redraws" and "A second stage on kerr_a06_r100_one".
+1. If the points are redrawn during a quasi-Newton phase, never judge a block against a loss
+   measured on other points. Evaluate the starting loss on the new points.
+2. Carry H across redraws. In our runs it survives a redraw without trouble.
+3. Restart on stagnation, with an explicit threshold, and print each block's gain so that the
+   restarts can be seen in the log.
+4. Check how often H is being reset before interpreting a plateau.
+
+## 9. For reproduction
+
+1. Code: `stationary/train.py`, `ssbroyden_phase`. Defaults since 2026-12-09: the restart rule with
+   `--qn-stuck-tol 1e-3`; `--qn-stuck-tol 0` never restarts; `--qn-old-block-rule` is the old rule.
+   Tests: `tests/test_qn_merged.py`. Each block's log line ends with `[gain ..., restart]`.
+2. Counting the resets of the old rule from a log: `scripts/count_h_resets.py`.
+3. Runs (recipe `Paper/hub_recipe.sh`):
+
+   | in this report | run |
+   |---|---|
+   | Kerr first training: old rule, never restart, restart rule | `kerr_a06_r100_one`, `kerr_a06_r100_hfix_one`, `kerr_a06_r100_hfix_stuck_one` |
+   | Kerr second stage: old rule (and its repeat), never restart | `kerr_a06_r100_st2`, `kerr_a06_r100_st2_rnd`, `kerr_a06_r100_st2_hfix` |
+   | Kerr second stage, residual-selected points, never restart | `kerr_a06_r100_st2_rar` |
+   | Kerr with a redraw every block, old rule | `kerr_a06_r100_rs100_one` |
+   | Manko-Novikov shell 1 to 10: old rule, never restart | `mn_b1_one`, `mn_b1_hfix_one` |
+   | Manko-Novikov shell 1 to 100: old rule, never restart | `mn_b1_r100_one`, `mn_b1_r100_hfix_one` |
+   | in progress: Kerr seeds 1, 2 under the three rules | `kerr_a06_r100_{old,keep,restart}_s{1,2}_one` |
+   | in progress: Manko-Novikov under the restart rule | `mn_b1_restart_one`, `mn_b1_r100_restart_one`, `mn_b1_r100_src_restart_one` |
+   | in progress: Kerr second stage under the restart rule | `kerr_a06_r100_st2_rar_restart` |
+
+4. Figure: `Paper/fig_block_rule.py` from `Paper/aux/block_rule_runs.json`.
+5. Full record: `Paper/NOTES.md`, sections "The inverse Hessian was dropped at the redraws", "A
+   second stage on kerr_a06_r100_one" and "A second stage on every paper run".

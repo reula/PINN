@@ -138,7 +138,8 @@ STATIC = ["--arch", "axisym_hybrid", "--depth", "2", "--width", "6", "--n-coll",
           "--lam0", "0.33333333333333337", "--lam-inf", "1.0", "--ref-solution", "--ref-asymptotic", "1.0",
           "--com-pin", "1,1.5,3,10,30,100", "--lam-bc-S2", "-0.08333333333333333", "--seed", "3"]
 STAGE = ["--stage-eps", str(EPS), "--stage-first-scale", "3", "--width", "8", "--n-coll", "96",
-         "--steps", "0", "--resample-every", "100", "--rar-frac", "0.5", "--qn-like-for-like"]
+         "--steps", "0", "--resample-every", "100", "--rar-frac", "0.5", "--qn-like-for-like",
+         "--qn-stuck-tol", "0"]
 
 
 def _save_base(root, flags):
@@ -171,7 +172,7 @@ def test_config_from_gives_the_first_stages_problem_and_the_stages_flags(tmp_pat
         d = dataclasses.asdict(bcfg)
         differ = {k for k in a if json.dumps(a[k]) != json.dumps(d[k])}
         assert differ == {"outdir", "stage_base", "stage_eps", "stage_first_scale", "width", "n_coll",
-                          "steps", "resample_every", "rar_frac", "qn_like_for_like"}
+                          "steps", "resample_every", "rar_frac", "qn_stuck_tol"}
 
 
 def test_a_static_second_stage_starts_exactly_at_its_first_stage(tmp_path):
