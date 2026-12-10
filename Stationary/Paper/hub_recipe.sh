@@ -713,7 +713,10 @@ if [[ $PHASES == *k* ]]; then
 fi
 if [[ $PHASES == *m* ]]; then
     stage2 kerr_a06_r100_st2_rar_restart "${ST_RS[@]}" "${RULE_RESTART[@]}"
-    note m "kerr_a06_r100_st2_rar_restart (second stage, restart rule) done"
+    # 2026-12-10: and the plain second stage (uniform points, redrawn every 500) under the restart
+    # rule, the partner of kerr_a06_r100_st2 (old rule) and kerr_a06_r100_st2_hfix (never restart)
+    stage2 kerr_a06_r100_st2_restart "${RULE_RESTART[@]}"
+    note m "kerr_a06_r100_st2_rar_restart, kerr_a06_r100_st2_restart (second stages, restart rule) done"
 fi
 # ----------------------------------------------------------------- n: Manko-Novikov in the weighted gauge
 # Author, 2026-12-10: "a run with the new harmonic condition and the corresponding center of mass ...
