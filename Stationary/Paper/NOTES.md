@@ -1360,7 +1360,9 @@ g. The paper (Sec. on training) says "a dense inverse Hessian carried between bl
    | run | iterations | loss | rms dh | rms dV | rms dpsi | mass, rho = 10, 32, 100 |
    |---|---|---|---|---|---|---|
    | `mn_b1_rot45_r100_s1_one` (tilted, source-free, seed 1) | 21250 | 2.7e-10 (fresh 1.00) | 4.2e-7 | 3.9e-8 | 3.6e-8 | 7.2e-8, 7.0e-8, 7.3e-8 |
-   | `mn_b1_rot45_r100_one` (the same, seed 0) | 23250 | 3.1e-10 | 8.0e-7 | 5.7e-8 | 3.8e-8 | largest 6.0e-8 |
+   | `mn_b1_rot45_r100_src_s1_one` (tilted, exact source, seed 1) | 22750 | 1.9e-10 (fresh 1.03) | 4.3e-7 | 3.5e-8 | 2.7e-8 | -1.0e-7, -9.1e-8, -8.6e-8 |
+   | `mn_b1_rot45_r100_one` (tilted, source-free, seed 0) | 23250 | 3.1e-10 | 8.0e-7 | 5.7e-8 | 3.8e-8 | -5.6e-8, -4.8e-8, -4.4e-8 |
+   | `mn_b1_rot45_r100_src_one` (tilted, exact source, seed 0) | 23000 | 2.6e-10 | 5.4e-7 | 3.3e-8 | 2.8e-8 | +4.3e-9, -2.8e-9, -4.4e-9 |
    | `mn_b1_r100_s2_one` (aligned, source-free, seed 2) | 20500 | 1.15e-11 (fresh 0.94) | 1.2e-7 | 5.6e-9 | 7.8e-9 | -6.0e-9, -5.9e-9, -5.4e-9 |
    | `mn_b1_r100_src_s2_one` (aligned, exact source, seed 2) | 19500 | 9.7e-12 (fresh 1.17) | 9.6e-8 | 5.3e-9 | 7.6e-9 | -1.3e-9, -9.7e-9, -1.05e-8 |
    | `mn_b1_r100_one` (aligned, source-free, seed 0) | 16750 | 3.3e-11 | 2.6e-7 | 1.3e-8 | 9.5e-9 | +6.0e-8, +6.0e-8, +5.9e-8 |
@@ -1372,6 +1374,13 @@ g. The paper (Sec. on training) says "a dense inverse Hessian carried between bl
       6e-9 without and 1e-8 with.  So with seed 2 the source-free run is the better one beyond
       rho = 10 by a factor 2, where with seed 0 the run with the source was better by 4 to 7: the
       difference of item 9b in the aligned pair is the spread between seeds, not the source.
+   c. **Tilted pair, seed 1 (jobs 1194688, 1194689): not reproduced either.**  dV by region: 7.6e-8 /
+      1.4e-8 / 2.8e-9 / 8.1e-10 without the source, 6.7e-8 / 1.7e-8 / 6.8e-9 / 3.5e-9 with it; mass
+      beyond rho = 10: 7e-8 without, 9 to 10e-8 with.  The run with the source is the worse one in
+      V beyond rho = 10 (2.5 and 4 times), where with seed 0 it was the better one (6 and 3 times),
+      and its mass is no better (seed 0: 5e-8 -> 4e-9).  In dh, dpsi and the loss the two are
+      equal within 1.5.  With a and this, item 9b is withdrawn: one run of each showed a
+      difference that the next seed reverses.
    b. Seed 2 against seed 0, same configuration: 2.6 to 2.9 times lower in loss, 2.2 to 2.6 in dh,
       with or without the source.  Inside the spread measured on Kerr (13 in loss, 5 in error).
 14. **A second stage for the tilted runs** (author, 2026-12-09: "we need to make second stages to
