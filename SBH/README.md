@@ -3434,3 +3434,37 @@ in t, unchanged digit for digit (mini check, 200 iterations). Checks on the mini
 One-window test: `1d_T025_rinB_cluster_hw_keepH_tdeg5` = window 0 of the cluster-settings run + `--keep_H
 --tpl_tdeg 5` (Mendieta short, job 1194769, one A30, 4 chunks, seed 7, 4000 iterations), against window 0 of the
 full run keeping the matrix with the cubic table (`1d_T8_tplzz60_con_rinB_cluster_hw_keepH`: held 5.4e-11).
+
+**Result of the one-window test with `--tpl_tdeg 5` (2026-12-09; plots/2026-12-09/loss_keepH_tdeg5.png,
+residual_where_w0_tdeg5.png, table_residual_w0_tdeg5.png).** `1d_T025_rinB_cluster_hw_keepH_tdeg5` (matrix kept,
+table at degree 5 in t; job 1194770, ivb12; the first submission, 1194769, died at start because ivb10's GPU did
+not initialise: `cuInit(0) failed: CUDA_ERROR_UNKNOWN`, resubmitted with `--exclude=ivb10`) against window 0 of
+`1d_T8_tplzz60_con_rinB_cluster_hw_keepH` (matrix kept, table cubic in t); flags, points, seed as above.
+
+| | held, it 500 | 1000 | 2000 | 3000 | 4000 | einstein | end term | bc | seconds |
+|---|---|---|---|---|---|---|---|---|---|
+| table cubic in t | 6.3e-7 | 2.2e-8 | 2.4e-10 | 6.6e-11 | 5.4e-11 | 2.0e-11 | 2.9e-11 | 4.0e-12 | 1346 |
+| table degree 5 in t | 1.8e-5 | 4.1e-8 | 5.0e-10 | 6.1e-11 | 4.7e-11 | 1.2e-11 | 3.0e-11 | 4.3e-12 | 1426 |
+
+1. The interior loss falls as the re-evaluation of the old network predicted (on 100000 base points 1.2e-11 from
+   2.6e-11); the end term does not move. The shell r = 0.225 - 0.3 gives 2.2e-12 instead of 1.5e-11, r = 0.3 - 0.5
+   0.9e-12 instead of 2.5e-12, and the peak at t < 0.025 is gone (8% of the interior loss in the first tenth of the
+   window instead of 47%; largest q / mean 120 instead of 1200). The start is slower (iteration 500: 1.8e-5 against
+   6.3e-7) and level from 3000.
+2. Errors at t = 0.25 against the 1D reference: unchanged within the spread of the runs keeping the matrix (Khat
+   2.1e-7 / 1.7e-7 / 1.3e-7 in r = 0.225-0.5 / 0.5-1 / 1-3; B 3.2e-7 / 6.8e-8 / 6.5e-8; mass 7e-8 / 2e-7 / 3e-6).
+3. What is left in the shell is the table's cubic spline in r. The table alone, evaluated through the code's own
+   interpolation (`--r_in 2.9`, so that the exact core covers r < 2.9; degree 5 in t), has in r = 0.225 - 0.3 a
+   window mean of q of 3.4e-11 and in r = 0.3 - 0.5 5.5e-12; the trained network has 3.7e-11 and 6.3e-12, the same
+   point by point (t = 0.2: 7.3e-10, 1.0e-10, 5.8e-11 at r = 0.20, 0.24, 0.29 against the table's 7.3e-10, 1.1e-10,
+   6.0e-11). The same nodes at degree 5 in r give 1.1e-11 and 1.5e-13, and on the end slice t = 0.25 3.0e-11 and
+   1.6e-13 against the spline's 1.2e-10 and 3.4e-11. The end term's 78% in r = 0.225 - 0.5 is therefore the spline
+   in r (dr = 0.005), which the time interpolation could not change.
+4. In r = 0.20 - 0.25 part of the residual is in the nodes themselves: a feature of the 1D solution that moves
+   outwards (q = 7e-10 at r = 0.20, t = 0.2; 1e-10 at r = 0.24, t = 0.2 - 0.24, with any interpolation). It reaches
+   the edge of the exact core at the end of window 0, so it will be inside the trained region in the next windows.
+   Not followed further.
+5. Now the outer zone leads the interior loss: r = 20 - 24 gives 52% (6.4e-12) and r = 10 - 20 17%, the chi
+   equation 32%.
+NEXT, not done: the table at degree 5 in r as well (a quintic spline of each snapshot, so that the second
+derivatives stay continuous); then the outer zone.

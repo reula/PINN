@@ -436,3 +436,11 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    (`--keep_H --tpl_tdeg 5`), Mendieta short, job 1194769; grade against window 0 of the full run keeping the matrix
    (held 5.4e-11): held loss per iteration, errors at t = 0.25, and the residual map again
    (`--eval_tr` + `tools/plot_residual_where.py`) to see what is left in the shell and at the end slice.
+42. 2026-12-09: RESULT of `1d_T025_rinB_cluster_hw_keepH_tdeg5` (job 1194770; 1194769 died on ivb10, GPU not
+   initialised: exclude a node that does that): held 4.7e-11 against 5.4e-11; interior 1.2e-11 from 2.0e-11, END
+   TERM UNCHANGED (3.0e-11). The shell's residual that is left equals the table's own through the code's cubic
+   spline in r (same values point by point); the nodes at degree 5 in r give 3 - 40x less in the window mean and
+   4 - 200x less on the end slice. Errors against the 1D reference unchanged. A feature of the 1D solution's own
+   nodes moves outwards and reaches r = 0.225 at t ~ 0.23 (README item 4 of the result). The outer zone r = 10 - 24
+   is now 69% of the interior loss. NEXT (the user's decision): quintic spline in r for the table (`--tpl_rdeg 5`,
+   not built), then the outer zone. Trick to see the table alone through the code: `--r_in 2.9 --eval_tr PKL`.
