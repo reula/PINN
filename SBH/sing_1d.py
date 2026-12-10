@@ -50,6 +50,12 @@ REF = os.path.join(HERE, "reference_1d")
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", required=True)
 ap.add_argument("--template_file", default=None)
+ap.add_argument("--tpl_tdeg", type=int, default=3,
+                help="(2026-12-09) interpolation of the template table in TIME: 3 = cubic spline (every run before this "
+                     "date); 5 = the Lagrange polynomial through the 6 snapshots around t (cubic spline in r as before). "
+                     "With the table's dt = 0.02 the cubic's d_t leaves a residual in the Ghat equation next to the exact "
+                     "core that the network cannot remove (its factor vanishes there): it is most of the loss of a "
+                     "window trained with --keep_H; the same snapshots at degree 5 give 40 - 170x less")
 ap.add_argument("--r_c", type=float, default=0.2)
 ap.add_argument("--w_power", type=float, default=4.0, help="W = exp(-(r/r_c)^w_power)")
 ap.add_argument("--rho_power", type=float, default=2.0)
@@ -325,7 +331,7 @@ if a.no_template and not a.hard_ic:
     raise SystemExit("--no_template needs --hard_ic")
 tfile = a.template_file or os.path.join(REF, "sing_bl_m0.5_dense.npz")
 R_TPL = 3.0 * a.r_c
-tab = stpl.load_table(tfile, "bl", R_TPL)
+tab = stpl.load_table(tfile, "bl", R_TPL, t_degree=a.tpl_tdeg)
 MASS = tab["mass"]
 ns = load(["--n_stars", "1", "--BL_masses", repr(MASS), "--BL_momenta", "0", "--BL_momenta_y", "0",
            "--chi_bg_mode", "physical", "--bh_center_mode", "fixed"] + rest, outdir=tempfile.mkdtemp(prefix="sing1d_"))
@@ -1216,6 +1222,8 @@ if a.keep_H:
     SET["keep_H"] = True
 if a.rw_frac > 0:
     SET.update(rw_frac=a.rw_frac, rw_pool=a.rw_pool, rw_c=a.rw_c)
+if a.tpl_tdeg != 3:
+    SET["tpl_tdeg"] = a.tpl_tdeg
 print(f"settings: {a.settings}" + (f" NON-STANDARD ({', '.join(NONSTD)})" if NONSTD else "")
       + f" | points per draw: interior {a.n_int}, end slice {a.n_end}, hand-off slice {a.n_ic}, outer boundary "
         f"{max(a.n_end // 2, 8)} | held {a.n_held} | {a.iters} iterations per window, new draw every {a.n_change} | "

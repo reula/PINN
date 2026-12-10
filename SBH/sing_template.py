@@ -30,13 +30,18 @@ def _mirror(r, U, n_mirror):
     return np.concatenate([rm, r]), np.concatenate([Um, U], axis=-1)
 
 
-def load_table(path, kind, r_max, t_snap=None, n_mirror=8):
+def load_table(path, kind, r_max, t_snap=None, n_mirror=8, t_degree=3):
     """Spline coefficients of the reference table in `path`.
 
     Returns a dict with the jnp-ready numpy arrays:
       kind 'bl':      C (4, n_t-1, 4, n_r-1, 10), t0, dt, r0, dr
       kind 'trumpet': C (4, n_r-1, 10), r0, dr, and t_s
-    plus the run parameters (mass, eta, ...) stored in the npz."""
+    plus the run parameters (mass, eta, ...) stored in the npz.
+    t_degree (kind 'bl'; 2026-12-09): 3 = the cubic spline in t above. An odd degree D > 3 instead keeps the cubic
+    spline in r of every snapshot, Cr (4, n_r-1, n_t, 10), and make_radial interpolates in t by the Lagrange
+    polynomial through the D + 1 snapshots around t (continuous in t, with jumps of order dt^D in d_t at the
+    snapshots). Why: with dt = 0.02 the cubic's d_t leaves a residual in the Ghat equation 40 - 170x above what the
+    same snapshots give at degree 5 (README, "The residual next to the core...")."""
     D = np.load(path)
     r, t, U = D["r"], D["t"], D["U"]                       # U: (n_t, 10, n_r)
     keep = r <= r_max + 4 * (r[1] - r[0])
@@ -51,16 +56,19 @@ def load_table(path, kind, r_max, t_snap=None, n_mirror=8):
         return dict(kind=kind, C=C, r0=float(re[0]), dr=float(re[1] - re[0]), n_r=len(re), t_s=float(t[j]), **meta)
     re, Ue = _mirror(r, U, n_mirror)                       # (n_t, 10, n)
     cr = CubicSpline(re, Ue, axis=2).c                     # (4, n_r-1, n_t, 10)
-    ct = CubicSpline(t, cr, axis=2).c                      # (4, n_t-1, 4, n_r-1, 10)
     dt = np.diff(t)
     assert np.allclose(dt, dt[0], rtol=1e-6), "template times must be uniform"
+    if t_degree != 3:
+        assert t_degree % 2 == 1 and 3 < t_degree < len(t), "t_degree: 3 (spline) or an odd degree above it"
+        return dict(kind=kind, Cr=cr, t_degree=int(t_degree), t0=float(t[0]), dt=float(dt[0]), n_t=len(t),
+                    r0=float(re[0]), dr=float(re[1] - re[0]), n_r=len(re), t_end=float(t[-1]), **meta)
+    ct = CubicSpline(t, cr, axis=2).c                      # (4, n_t-1, 4, n_r-1, 10)
     return dict(kind=kind, C=ct, t0=float(t[0]), dt=float(dt[0]), n_t=len(t), r0=float(re[0]),
                 dr=float(re[1] - re[0]), n_r=len(re), t_end=float(t[-1]), **meta)
 
 
 def make_radial(jnp, jax, tab):
     """radial(t, r) -> (10,) template radial functions at one point (scalars in, jnp)."""
-    C = jnp.asarray(tab["C"])
     r0, dr, n_r = tab["r0"], tab["dr"], tab["n_r"]
 
     def horner(c, h):                                      # scipy's c[k] multiplies h^(3-k); no 0^0 in autodiff
@@ -70,6 +78,28 @@ def make_radial(jnp, jax, tab):
         k = jax.lax.stop_gradient(jnp.clip(jnp.floor((r - r0) / dr), 0, n_r - 2)).astype(int)
         return k, r - (r0 + k * dr)
 
+    if tab.get("t_degree", 3) != 3:                        # Lagrange of degree D in t, cubic spline in r
+        D = tab["t_degree"]
+        Cr = jnp.asarray(tab["Cr"])                        # (4, n_r-1, n_t, 10)
+        t0, dt, n_t = tab["t0"], tab["dt"], tab["n_t"]
+        den = [float(np.prod([j - m for m in range(D + 1) if m != j])) for j in range(D + 1)]
+
+        def radial(t, r):
+            k, h = r_cell(r)
+            i0 = jax.lax.stop_gradient(jnp.clip(jnp.floor((t - t0) / dt) - (D - 1) // 2, 0, n_t - D - 1)).astype(int)
+            vals = horner(jax.lax.dynamic_slice(Cr, (0, k, i0, 0), (4, 1, D + 1, 10))[:, 0], h)   # (D + 1, 10)
+            x = (t - (t0 + i0 * dt)) / dt                  # the D + 1 snapshots sit at x = 0 .. D
+            out = 0.0
+            for j in range(D + 1):                         # plain products: autodiff-safe where a factor is 0
+                w = 1.0 / den[j]
+                for m in range(D + 1):
+                    if m != j:
+                        w = w * (x - m)
+                out = out + w * vals[j]
+            return out
+        return radial
+
+    C = jnp.asarray(tab["C"])
     if tab["kind"] == "trumpet":
         def radial(t, r):
             k, h = r_cell(r)
