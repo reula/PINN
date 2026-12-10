@@ -1325,6 +1325,9 @@ for k in range(k0, a.N_window):
         e0 = np.asarray(jax.vmap(lambda r: rad_fn(P, win, 0.0, r) - U0_rad(r))(jnp.asarray(REP_R)))
         print(f"window 0: max |u(0) - U0| over the radial functions {np.abs(e0).max():.2e}", flush=True)
     print(f"window {k}: t in [{t0:g}, {t1:g}], {w.size} parameters", flush=True)
+    hp0 = {n: float(v) for n, v in parts_jit(unr(w), win, held).items()}     # 2026-12-10: the yardstick of sing_ax.py
+    print(f"  held before training {sum(hp0.values()):.6e} (" + " ".join(f"{n} {v:.6e}" for n, v in hp0.items()) + ")",
+          flush=True)
     t_start, it = time.time(), 0
     n_iters = a.iters0 if (k == 0 and a.iters0 > 0) else a.iters
     if a.loss_orders > 0:                                      # held loss before training: the experiment's L0

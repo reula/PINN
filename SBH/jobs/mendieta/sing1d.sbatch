@@ -16,6 +16,8 @@
 # Quick checks (2026-11-19, the user): Mendieta's `short` partition (1 h limit, higher priority, the same nodes):
 #   sbatch -p short -t 0-00:40:00 --gres=gpu:1 --mem=31G -J NAME --export=ALL,OUTDIR=NAME,BASE="... --N_window 1 --iters 500",... 
 # Probe there (memory, seconds per iteration, a new flag on a real GPU) BEFORE queueing a full run in multi.
+# 2026-12-10: SCRIPT=sing_ax.py in --export runs the axisymmetric twin instead (one GPU: --gres=gpu:1; it has no
+# --n_gpus). Default sing_1d.py.
 # ---------------------------------------------------------------------------
 #SBATCH -p multi
 #SBATCH -A ifeg
@@ -31,8 +33,8 @@ export JAX_COMPILATION_CACHE_DIR=$HOME/.cache/jax_sing1d
 PY=../Stationary/.venv/bin/python
 BASE=${BASE:---hard_ic --no_template --N_window 32 --tfinal 8}
 echo "=== $(hostname) $(nvidia-smi -L | tr '\n' ' ') $OUTDIR  HEAD $(git rev-parse --short HEAD)  $(date -u '+%F %T UTC')"
-echo "ARGS: $BASE $SING_ARGS"
+echo "SCRIPT: ${SCRIPT:-sing_1d.py}  ARGS: $BASE $SING_ARGS"
 "$PY" -c "import jax; d = jax.devices(); print('jax', jax.__version__, d); raise SystemExit(d[0].platform != 'gpu')" \
     || { echo "ERROR: JAX does not see a GPU" >&2; exit 1; }
-"$PY" -u sing_1d.py --out "runs/$OUTDIR" --resume --settings cluster $BASE $SING_ARGS
+"$PY" -u "${SCRIPT:-sing_1d.py}" --out "runs/$OUTDIR" --resume --settings cluster $BASE $SING_ARGS
 echo "=== done $(date -u '+%F %T UTC')"

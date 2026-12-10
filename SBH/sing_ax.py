@@ -1,0 +1,648 @@
+"""Axisymmetric twin of sing_1d.py: one puncture on the z axis, the network a function of (t, rho, z). (2026-12-10)
+
+Why: the step from the radial problem towards a head-on collision. A head-on collision of non-spinning holes is
+axisymmetric and has no twist, so its 22 CCZ4 fields are 16 functions of (t, rho, z). This script trains those 16
+functions for ONE hole, where the answer is known (the radial solution, reference_1d/), with the ansatz, the loss, the
+point distribution and the optimiser of the 1D base run. It is the check of the machinery before two holes.
+
+What is the same as sing_1d.py (its base flags are accepted unchanged):
+  the template B of the single hole (the table of the 1D solution, blended to flat space by W(r)), the exact core
+  r < r_in where the network is switched off (rho(r) = 0), chi and alpha multiplicative, the hard initial condition,
+  Theta = 0 and Ghat = Gamma~(gt) (--zero_z), the 3D residual of the baseline (EEccz4_BH_puncture.py's
+  _ccz4_residual_one) by autodiff, the per-point weights (--res_rin, --con_r0), the windows, the SSBroyden/Wolfe
+  optimiser with --keep_H / --keep_best / --chunks, the radial distribution of the points, the two settings.
+
+What is new:
+  1. The network is N(t, r, z) -> 16, r = |x - c| the distance to the puncture c = (0, 0, z_c). (r, z) are smooth
+     axisymmetric functions away from the puncture and rho^2 = r^2 - (z - z_c)^2, so every smooth axisymmetric
+     function is a smooth function of them; no condition has to be imposed on the axis. With the z weights at zero
+     the network is the 1D one.
+  2. The 16 functions, with n = (x - c)/r and zh the unit vector along z:
+        gt = a delta + b nn + e1 (n zh + zh n) + f1 zh zh,   At = c delta + d nn + e2 (n zh + zh n) + f2 zh zh,
+        Ghat = g n + h1 zh,   beta = B n + h2 zh,   chi, Khat, Theta, alpha.
+     The first ten are the radial functions of sing_1d.py; the six extra ones (e1, f1, e2, f2, h1, h2) vanish for a
+     spherical solution. {delta, nn, n zh + zh n, zh zh} spans the twist-free axisymmetric symmetric tensors away
+     from the puncture, and the network acts only outside the core. Composition: u = lift(B + rho N[:10] + h) +
+     rho N[10:] (the six extra terms), times (t - t0)/(t1 - t0) in window 0.
+  3. --zero_z: Ghat^i = -(1/sqrt g) d_j(sqrt g gt^ij) by autodiff of the 3D metric (the 1D code uses the radial formula).
+  4. Points: r from the same clouds as sing_1d.py (radii()), cos(theta) uniform in (-1, 1), at (t, r sin, 0, z_c + r cos):
+     the half-plane y = 0, x >= 0 with the 3D measure. The same point counts as the 1D run of the same settings.
+  5. The outer condition (Sommerfeld at |x| = R) and the hand-off between windows act on the 22 Cartesian fields
+     (the 1D code: on the 10 radial functions), so these two terms are normalised differently from the 1D ones.
+  6. Report at the end of every window: the ten radial functions read off along five rays (theta = 0, 45, 90, 135,
+     180 degrees) against the 1D reference, the Misner-Sharp mass along each ray, and the non-spherical parts.
+
+Controls and checks:
+  --spherical      the 1D ansatz on the half-plane points (no z input, no extra functions): separates the effect of the
+                   angular points from the effect of the extra freedom.
+  --theta_fixed D  all points at one polar angle (90: the points of sing_1d.py, same keys; the Einstein, gauge and
+                   end terms before training then equal sing_1d.py's).
+  --self_check     no training: axisymmetry of the residual under a rotation about z, sphericity of the --spherical
+                   ansatz, regularity on the axis, the initial condition.
+  --z_c            the puncture off the origin (the outer sphere stays centred at the origin).
+
+    JAX_ENABLE_X64=1 ../Stationary/.venv/bin/python sing_ax.py --out runs/ax_test --settings mini --N_window 1 \
+        --tfinal 0.25 --hard_ic --zero_z --w_constraint 0 --res_rin 0.1 --keep_best --r_c 1 --w_power 2 --hidden 60 \
+        --con_r0 1 --con_q 2 --template_file reference_1d/sing_bl_m0.5_dense_r3_t8.npz --r_in 0.225 --r_in_shift \
+        --inner_hw 0.15 --keep_H
+"""
+import argparse
+import csv
+import os
+import json
+import pickle
+import shutil
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "tools"))
+from load_defs import load
+import sing_template as stpl
+
+REF = os.path.join(HERE, "reference_1d")
+ap = argparse.ArgumentParser()
+ap.add_argument("--out", required=True)
+ap.add_argument("--template_file", default=None)
+ap.add_argument("--tpl_tdeg", type=int, default=3, help="as sing_1d.py: 3 = cubic spline in t; 5 = Lagrange of degree 5")
+ap.add_argument("--r_c", type=float, default=0.2)
+ap.add_argument("--w_power", type=float, default=4.0, help="W = exp(-(r/r_c)^w_power)")
+ap.add_argument("--rho_power", type=float, default=2.0)
+ap.add_argument("--x_scale", type=float, default=24.0, help="the network sees r / x_scale and z / x_scale")
+ap.add_argument("--hard_ic", action="store_true", help="required (the base ansatz)")
+ap.add_argument("--hidden", type=int, default=40)
+ap.add_argument("--layers", type=int, default=6)
+ap.add_argument("--tfinal", type=float, default=0.5)
+ap.add_argument("--N_window", type=int, default=2)
+ap.add_argument("--settings", choices=["auto", "mini", "cluster"], default="auto",
+                help="the point counts of sing_1d.py's two settings (mini 2000/250/400, cluster 20000/5000/8000)")
+ap.add_argument("--n_int", type=int, default=None)
+ap.add_argument("--n_end", type=int, default=None)
+ap.add_argument("--n_ic", type=int, default=None)
+ap.add_argument("--n_held", type=int, default=2000)
+ap.add_argument("--inner_frac", type=float, default=0.125)
+ap.add_argument("--inner_sigma", type=float, default=0.05)
+ap.add_argument("--inner_hw", type=float, default=0.0, help="inner cloud: half-Gaussian of this width from the core edge")
+ap.add_argument("--core_frac", type=float, default=0.375)
+ap.add_argument("--core_sigma", type=float, default=0.5)
+ap.add_argument("--focus_frac", type=float, default=0.25)
+ap.add_argument("--focus_sigma", type=float, default=2.0)
+ap.add_argument("--r_in", type=float, default=0.0, help="exact core: the network is off inside this distance to the puncture")
+ap.add_argument("--r_in_shift", action="store_true", help="rho = sh^p/(sh^p + r_c^p), sh = max(r - r_in, 0)")
+ap.add_argument("--r_min", type=float, default=0.0, help="no points inside (default: --r_in)")
+ap.add_argument("--chunks", type=int, default=None, help="default: mini 1, cluster 4")
+ap.add_argument("--iters", type=int, default=4000)
+ap.add_argument("--n_change", type=int, default=250)
+ap.add_argument("--keep_best", action="store_true")
+ap.add_argument("--keep_H", action="store_true", help="carry the inverse Hessian across the redraws of a window")
+ap.add_argument("--zero_z", action="store_true", help="Theta = 0 and Ghat = Gamma~(gt)")
+ap.add_argument("--w_constraint", type=float, default=10.0, help="only 0 is implemented (with --zero_z the term is 0)")
+ap.add_argument("--res_r0", type=float, default=0.0)
+ap.add_argument("--res_q", type=float, default=2.0)
+ap.add_argument("--res_rin", type=float, default=0.0)
+ap.add_argument("--con_r0", type=float, default=0.0)
+ap.add_argument("--con_q", type=float, default=2.0)
+ap.add_argument("--w_gauge", type=float, default=1.0)
+ap.add_argument("--seed", type=int, default=7)
+ap.add_argument("--resume", action="store_true")
+ap.add_argument("--z_c", type=float, default=0.0, help="the puncture sits at (0, 0, z_c)")
+ap.add_argument("--spherical", action="store_true", help="control: the 1D ansatz (no z input, no extra functions)")
+ap.add_argument("--theta_fixed", type=float, default=None, help="check: all points at this polar angle (degrees)")
+ap.add_argument("--self_check", action="store_true", help="no training: symmetry and regularity checks of the ansatz")
+argv = sys.argv[1:]
+rest = argv[argv.index("--") + 1:] if "--" in argv else []
+a = ap.parse_args(argv[:argv.index("--")] if "--" in argv else argv)
+os.makedirs(a.out, exist_ok=True)
+SETTINGS = {"mini": dict(n_int=2000, n_end=250, n_ic=400), "cluster": dict(n_int=20000, n_end=5000, n_ic=8000)}
+if a.settings == "auto":
+    a.settings = "cluster" if shutil.which("nvidia-smi") else "mini"
+NONSTD = [f"{k_}={getattr(a, k_)}" for k_, v_ in SETTINGS[a.settings].items() if getattr(a, k_) not in (None, v_)]
+for k_, v_ in SETTINGS[a.settings].items():
+    if getattr(a, k_) is None:
+        setattr(a, k_, v_)
+if not a.hard_ic:
+    raise SystemExit("sing_ax.py implements the base ansatz only: --hard_ic is required")
+if a.w_constraint != 0:
+    raise SystemExit("sing_ax.py: only --w_constraint 0")
+if a.r_in > 0 and not a.r_in_shift:
+    raise SystemExit("sing_ax.py: --r_in needs --r_in_shift (the base)")
+if a.r_in > 0 and a.r_min <= 0:
+    a.r_min = a.r_in
+if a.inner_hw > 0 and a.r_min <= 0:
+    raise SystemExit("--inner_hw needs --r_min (or --r_in)")
+tfile = a.template_file or os.path.join(REF, "sing_bl_m0.5_dense.npz")
+R_TPL = 3.0 * a.r_c
+tab = stpl.load_table(tfile, "bl", R_TPL, t_degree=a.tpl_tdeg)
+MASS = tab["mass"]
+ns = load(["--n_stars", "1", "--BL_masses", repr(MASS), "--BL_momenta", "0", "--BL_momenta_y", "0",
+           "--chi_bg_mode", "physical", "--bh_center_mode", "fixed"] + rest, outdir=tempfile.mkdtemp(prefix="singax_"))
+jax, jnp, np = ns["jax"], ns["jnp"], ns["np"]
+ON_GPU = jax.devices()[0].platform == "gpu"
+if a.chunks is None:
+    a.chunks = 4 if a.settings == "cluster" else 1
+
+
+class _OptsOnce(dict):
+    """As sing_1d.py: 'initial_H' is handed to the optimiser once, so the starting matrix is freed at its first update."""
+    def get(self, k, d=None):
+        return self.pop(k, d) if k == "initial_H" else super().get(k, d)
+
+
+def qn_segment(mb, fl, fvg, w, opts, box):
+    """One quasi-Newton segment on one draw of points (sing_1d.py's qn_segment): box holds the inverse Hessian to
+    start from (None: the scaled identity); with --keep_H the final matrix waits there, in host memory."""
+    o = _OptsOnce(opts)
+    if box[0] is not None:
+        o["initial_H"], box[0] = jnp.asarray(box[0]), None
+    res = mb.minimize(fl, fvg, w, o)
+    assert "initial_H" not in o, "the optimiser did not take the carried inverse Hessian"
+    st = dict(getattr(res, "stats", None) or {})
+    x = res.x
+    if a.keep_H:
+        Hn = np.array(res.hess_inv)
+        del res
+        Hn += Hn.T
+        Hn *= 0.5
+        if np.isfinite(np.trace(Hn)) and bool(jnp.all(jnp.isfinite(x))):
+            box[0] = Hn
+        else:
+            st["n_reset"] = st.get("n_reset", 0) + 1
+    return x, st
+
+
+GT, AT, CHI, TH, GH, AL = ns["GT_SLICE"], ns["AT_SLICE"], ns["CHI_IDX"], ns["THETA_IDX"], ns["GHAT_SLICE"], ns["ALPHA_IDX"]
+BETA = ns["BETA_SLICE"]
+DD = np.asarray(ns["_DD_OUTPUT_IDXS"])
+assert not set(DD.tolist()) & set(range(22)[GH]), "second derivatives of Ghat are not expected"
+R = float(ns["R_domain"])
+FLAT = ns["_FLAT_CCZ4_VEC"]
+pack, unpack = ns["pack_sym3"], ns["unpack_sym3"]
+radial = stpl.make_radial(jnp, jax, tab)
+FLAT_RAD = jnp.asarray(stpl.FLAT)
+I_CHI, I_AL = stpl.I_CHI, stpl.I_ALPHA
+LOG_EPS = 1e-10
+NF = 16                                                    # the 10 radial functions, then e1, f1, e2, f2, h1, h2
+FIELDS = tuple(stpl.FIELDS)
+EXTRA = ("e1", "f1", "e2", "f2", "h1", "h2")
+CEN = jnp.array([0.0, 0.0, a.z_c])
+ZH = jnp.array([0.0, 0.0, 1.0])
+REF_D = np.load(os.path.join(REF, "ref_single_m0.5_dr0.005_t20.npz"))
+REF_R, REF_T, REF_U = REF_D["r"], REF_D["t"], REF_D["U"]              # U (n_t, 10, n_r)
+
+
+def _pos(v):
+    return 0.5 * (v + jnp.sqrt(v * v + 4.0 * LOG_EPS ** 2))
+
+
+# ---- ansatz ----------------------------------------------------------------------------------------
+def mlp_value(net, t, r, z, ws, we):
+    mp = net["params"]["MLP"]
+    h = jnp.stack([2.0 * (t - ws) / (we - ws) - 1.0, r / a.x_scale, (0.0 if a.spherical else 1.0) * z / a.x_scale])
+    for i in range(len(mp) - 1):
+        h = jnp.tanh(h @ mp[f"Dense_{i}"]["kernel"] + mp[f"Dense_{i}"]["bias"])
+    L = mp[f"Dense_{len(mp) - 1}"]
+    return h @ L["kernel"] + L["bias"]
+
+
+def init_net(key):
+    sizes = [3] + [a.hidden] * a.layers + [NF]
+    mlp = {}
+    for i in range(len(sizes) - 1):
+        key, k = jax.random.split(key)
+        kern = jax.nn.initializers.glorot_normal()(k, (sizes[i], sizes[i + 1]), jnp.float64)
+        mlp[f"Dense_{i}"] = {"kernel": jnp.zeros_like(kern) if i == len(sizes) - 2 else kern,
+                             "bias": jnp.zeros((sizes[i + 1],), jnp.float64)}
+    return {"params": {"MLP": mlp}}
+
+
+def U0_rad(r):
+    psi = 1.0 + MASS / (2.0 * r)
+    return FLAT_RAD.at[I_CHI].set(psi ** -4).at[I_AL].set(1.0 / psi)
+
+
+def bg_rad(t, r):
+    """Template part B (10,) and rho at distance r to the puncture (sing_1d.py's bg_rad, base variant)."""
+    T = radial(t, jnp.minimum(r, R_TPL))
+    w = jnp.exp(-(jnp.maximum(r - a.r_in, 0.0) / a.r_c) ** a.w_power)
+    B = FLAT_RAD + w * (T - FLAT_RAD)
+    B = B.at[I_CHI].set(jnp.exp(w * jnp.log(_pos(T[I_CHI])))).at[I_AL].set(jnp.exp(w * jnp.log(_pos(T[I_AL]))))
+    sh = jnp.maximum(r - a.r_in, 0.0)
+    return B, sh ** a.rho_power / (sh ** a.rho_power + a.r_c ** a.rho_power)
+
+
+def hard_h(r):
+    U0, B0 = U0_rad(r), bg_rad(0.0, r)[0]
+    h = U0 - B0
+    return h.at[I_CHI].set(jnp.log(_pos(U0[I_CHI])) - jnp.log(B0[I_CHI])).at[I_AL].set(jnp.log(_pos(U0[I_AL])) - jnp.log(B0[I_AL]))
+
+
+def fields_raw(P, win, q):
+    """The 22 Cartesian fields at q = (t, x, y, z), all 16 functions from the network (Theta, Ghat included)."""
+    t0, t1 = win[0], win[1]
+    t, xi = q[0], q[1:4] - CEN
+    r = jnp.sqrt(jnp.sum(xi ** 2))
+    B, rho = bg_rad(t, r)
+    N = mlp_value(P["net"], t, r, q[3], t0, t1) * jnp.where(t0 == 0.0, (t - t0) / (t1 - t0), 1.0)
+    phi = rho * N
+    f = B + phi[:10]
+    f = f.at[I_CHI].set(B[I_CHI] * jnp.exp(phi[I_CHI])).at[I_AL].set(B[I_AL] * jnp.exp(phi[I_AL]))
+    h = hard_h(r)
+    f = (f + h).at[I_CHI].set(f[I_CHI] * jnp.exp(h[I_CHI])).at[I_AL].set(f[I_AL] * jnp.exp(h[I_AL]))
+    U = stpl.lift(jnp, pack, f, xi)
+    if a.spherical:
+        return U
+    n = xi / r
+    nz, zz, e = jnp.outer(n, ZH) + jnp.outer(ZH, n), jnp.outer(ZH, ZH), phi[10:]
+    return U + jnp.concatenate([pack((e[0] * nz + e[1] * zz)[None])[0], pack((e[2] * nz + e[3] * zz)[None])[0],
+                                jnp.zeros(3), e[4] * ZH, jnp.zeros(1), e[5] * ZH])
+
+
+def gamma_hat(P, win, q):
+    """Gamma~^i = -(1/sqrt g) d_j(sqrt g gt^ij) of the conformal metric at q, by autodiff in x."""
+    def dens(X):
+        g = unpack(fields_raw(P, win, jnp.concatenate([q[:1], X]))[GT][None])[0]
+        s = jnp.sqrt(jnp.abs(jnp.linalg.det(g)))
+        return s * jnp.linalg.inv(g), s
+    J, s = jax.jacfwd(dens, has_aux=True)(q[1:4])          # J[i, j, k] = d_k (sqrt g gt^ij)
+    return -jnp.einsum("ijj->i", J) / s
+
+
+def u_point(P, win, q):
+    """The 22 Cartesian fields of u at q = (t, x, y, z); with --zero_z, Theta = 0 and Ghat = Gamma~(gt)."""
+    U = fields_raw(P, win, q)
+    if a.zero_z:
+        U = U.at[TH].set(0.0).at[GH].set(gamma_hat(P, win, q))
+    return U
+
+
+E_T = jnp.array([1.0, 0.0, 0.0, 0.0])
+
+
+def stacks(P, win, Q):
+    """(val (n,22), d_t, d_xyz (n,22,3), d_xyz d_xyz of the DD fields (n,11,3,3)) at Q (n,4) by autodiff. The DD
+    fields (none of them Theta or Ghat) are differentiated twice from fields_raw, without the nested Gamma~."""
+    def one(q):
+        f = lambda qq: u_point(P, win, qq)
+        v, vt = jax.jvp(f, (q,), (E_T,))
+        g = lambda X: f(jnp.concatenate([q[:1], X]))
+        graw = lambda X: fields_raw(P, win, jnp.concatenate([q[:1], X]))[DD]
+        return v, vt, jax.jacfwd(g)(q[1:]), jax.jacfwd(jax.jacfwd(graw))(q[1:])
+    return jax.vmap(one)(Q)
+
+
+def residual(D):
+    return jax.vmap(ns["_ccz4_residual_one"])(*D)
+
+
+def r_punc(Q):
+    return jnp.sqrt(jnp.sum((Q[:, 1:4] - CEN) ** 2, axis=1))
+
+
+def outer_boost(r, r0, q):
+    return 1.0 + (r / r0) ** q if r0 > 0 else jnp.ones_like(r)
+
+
+def res_weight(r):
+    w = outer_boost(r, a.res_r0, a.res_q)
+    if a.res_rin > 0:
+        w = w * r ** 2 / (a.res_rin ** 2 + r ** 2)
+    return w
+
+
+def ein_gauge_points(res, r):
+    """Per-point summand of einstein + gauge."""
+    wr = res_weight(r)[:, None]
+    e2 = wr * res[:, :18] ** 2
+    if a.con_r0 > 0:
+        e2 = e2.at[:, 14:18].multiply(outer_boost(r, a.con_r0, a.con_q)[:, None])
+    return ns["lam_einstein"] * jnp.mean(e2, axis=1) + ns["lam_gauge"] * a.w_gauge * jnp.mean(wr * res[:, 18:22] ** 2, axis=1)
+
+
+def ein_gauge(res, r):
+    wr = res_weight(r)[:, None]
+    e2 = wr * res[:, :18] ** 2
+    if a.con_r0 > 0:                                  # rows 14 (Theta), 15-17 (Ghat^i) of the 18 Einstein rows
+        e2 = e2.at[:, 14:18].multiply(outer_boost(r, a.con_r0, a.con_q)[:, None])
+    return ns["lam_einstein"] * jnp.mean(e2), ns["lam_gauge"] * a.w_gauge * jnp.mean(wr * res[:, 18:22] ** 2)
+
+
+def sommerfeld(P, win, q):
+    """d_t u + c d_r u + c (u - flat)/R of the 22 fields at a point q of the outer sphere |x| = R."""
+    f = lambda qq: u_point(P, win, qq)
+    v, vt = jax.jvp(f, (q,), (E_T,))
+    vr = jax.jvp(f, (q,), (jnp.concatenate([jnp.zeros(1), q[1:4] / R]),))[1]
+    return vt + ns["c"] * vr + ns["c"] * (v - FLAT) / R
+
+
+def parts(P, win, batch):
+    Qi, Qe, Qb, Qc, Uic = batch
+    e_i, g_i = ein_gauge(residual(stacks(P, win, Qi)), r_punc(Qi))
+    e_e, g_e = ein_gauge(residual(stacks(P, win, Qe)), r_punc(Qe))
+    som = jax.vmap(lambda q: sommerfeld(P, win, q))(Qb)
+    d = jax.vmap(lambda q: u_point(P, win, q))(Qc) - Uic
+    return dict(einstein=e_i, gauge=g_i, end=ns["lam_tapa"] * (e_e + g_e), bc=ns["lam_bc"] * jnp.mean(som ** 2),
+                ic=ns["lamg0"] * jnp.mean(d ** 2))
+
+
+def total(p):
+    return sum(p.values())
+
+
+# ---- points: sing_1d.py's radii around the puncture, cos(theta) uniform --------------------------------
+def radii(key, n):
+    sizes = [2 * int(f * n / 2) for f in (a.inner_frac, a.core_frac, a.focus_frac)]
+    keys = jax.random.split(key, 5)
+    rs = [s * jnp.linalg.norm(jax.random.normal(k, (m, 3)), axis=1)
+          for k, m, s in zip(keys[:3], sizes, (a.inner_sigma, a.core_sigma, a.focus_sigma))]
+    if a.inner_hw > 0:
+        rs[0] = a.r_min + a.inner_hw * jnp.abs(jax.random.normal(keys[0], (sizes[0],)))
+    rs.append(R * jax.random.uniform(keys[3], (n - sum(sizes),)) ** (1 / 3))
+    r = jnp.minimum(jnp.concatenate(rs), R)
+    if a.r_min > 0:
+        kr = jax.random.fold_in(keys[4], 2)
+        r = jnp.where(r < a.r_min, a.r_min * (R / a.r_min) ** jax.random.uniform(kr, r.shape), r)
+    return r
+
+
+MU_FIXED = None if a.theta_fixed is None else float(np.round(np.cos(np.deg2rad(a.theta_fixed)), 15))
+
+
+def place(key, t, r):
+    """Points (t, x, 0, z) at distance r from the puncture, cos(theta) uniform; pulled back onto |x| <= R (--z_c)."""
+    mu = jax.random.uniform(key, r.shape, minval=-1.0, maxval=1.0) if MU_FIXED is None else jnp.full(r.shape, MU_FIXED)
+    X = jnp.stack([r * jnp.sqrt(1.0 - mu ** 2), jnp.zeros_like(r), a.z_c + r * mu], axis=1)
+    if a.z_c != 0.0:
+        X = X * jnp.minimum(1.0, R / jnp.linalg.norm(X, axis=1))[:, None]
+    return jnp.concatenate([t[:, None], X], axis=1)
+
+
+def draw(key, win, n_int, n_end, n_ic, Uic_fn):
+    """(interior, end slice, outer sphere, hand-off slice, hand-off target). The keys of t and r are sing_1d.py's."""
+    t0, t1 = float(win[0]), float(win[1])
+    k = jax.random.split(key, 6)
+    ka = jax.random.split(k[5], 4)
+    ri, re = radii(k[1], n_int), radii(k[2], n_end)
+    Qi = place(ka[0], t0 + (t1 - t0) * jax.random.uniform(k[0], ri.shape), ri)
+    Qe = place(ka[1], jnp.full(re.shape, t1), re)
+    tb = t0 + (t1 - t0) * jax.random.uniform(k[3], (max(n_end // 2, 8),))
+    mub = jax.random.uniform(ka[2], tb.shape, minval=-1.0, maxval=1.0) if MU_FIXED is None else jnp.full(tb.shape, MU_FIXED)
+    Qb = jnp.stack([tb, R * jnp.sqrt(1.0 - mub ** 2), jnp.zeros_like(tb), R * mub], axis=1)
+    ric = radii(k[4], n_ic)
+    Qc = place(ka[3], jnp.full(ric.shape, t0), ric)
+    return (Qi, Qe, Qb, Qc, Uic_fn(Qc))
+
+
+def U0_point(q):
+    xi = q[1:4] - CEN
+    return stpl.lift(jnp, pack, U0_rad(jnp.sqrt(jnp.sum(xi ** 2))), xi)
+
+
+# ---- report: the radial functions along rays against the 1D reference, the mass, the non-spherical parts ----
+REP_R = np.geomspace(0.03, 20.0, 240)
+REP_TH = np.array([0.0, 45.0, 90.0, 135.0, 180.0])
+REP_N = np.stack([np.sin(np.deg2rad(REP_TH)), np.zeros(5), np.round(np.cos(np.deg2rad(REP_TH)), 15)], axis=1)
+REP_N[[0, 4], 0] = 0.0                                    # exactly on the axis
+
+
+def read_off(U, n):
+    """22 fields at a point in the direction n from the puncture -> (the 10 radial functions, 4 non-spherical parts:
+    |gt - a delta - b nn|, |At - c delta - d nn| (Frobenius), |Ghat - g n|, |beta - B n|)."""
+    out, non = [], []
+    for sl in (GT, AT):
+        S = unpack(U[sl][None])[0]
+        nSn = n @ S @ n
+        p = 0.5 * (jnp.trace(S) - nSn)
+        out += [p, nSn - p]
+        non.append(jnp.sqrt(jnp.sum((S - p * jnp.eye(3) - (nSn - p) * jnp.outer(n, n)) ** 2)))
+    g, B = n @ U[GH], n @ U[BETA]
+    non += [jnp.sqrt(jnp.sum((U[GH] - g * n) ** 2)), jnp.sqrt(jnp.sum((U[BETA] - B * n) ** 2))]
+    return jnp.stack(out + [U[CHI], U[ns["KHAT_IDX"]], U[TH], g, U[AL], B]), jnp.stack(non)
+
+
+def ray_fn(P, win, t, r, n):
+    return read_off(u_point(P, win, jnp.concatenate([jnp.stack([t]), CEN + r * n])), n)
+
+
+def mass_ray(P, win, t, r, n):
+    """Misner-Sharp m/M - 1 by the spherical formula (sing_1d.py's mass_rad) from the functions read off along a ray."""
+    f = ray_fn(P, win, t, r, n)[0]
+    areal = lambda rr: rr * jnp.sqrt(ray_fn(P, win, t, rr, n)[0][0] / ray_fn(P, win, t, rr, n)[0][4])
+    Rar, dR = jax.jvp(areal, (r,), (1.0,))
+    g_rr = (f[0] + f[1]) / f[4]
+    K = f[5] + 2.0 * f[6]
+    ratio = (f[2] + f[0] * K / 3.0) / f[0]
+    return 0.5 * Rar * (1.0 - dR ** 2 / g_rr + Rar ** 2 * ratio ** 2) / MASS - 1.0
+
+
+def report(P, win, t):
+    """(err (5, n_r, 10) against the 1D reference, non-spherical parts (5, n_r, 4), m/M - 1 (5, n_r)) on the rays."""
+    j = int(np.argmin(np.abs(REF_T - t)))
+    assert abs(REF_T[j] - t) < 1e-6, f"no 1D reference snapshot at t = {t}"
+    tt, rr = jnp.asarray(float(t)), jnp.asarray(REP_R)
+    f, non = jax.vmap(lambda n: jax.vmap(lambda r: ray_fn(P, win, tt, r, n))(rr))(jnp.asarray(REP_N))
+    m = jax.vmap(lambda n: jax.vmap(lambda r: mass_ray(P, win, tt, r, n))(rr))(jnp.asarray(REP_N))
+    ref = np.stack([np.interp(REP_R, REF_R, REF_U[j, i]) for i in range(10)], axis=1)
+    return np.asarray(f) - ref[None], np.asarray(non), np.asarray(m)
+
+
+# ---- --self_check ------------------------------------------------------------------------------------
+def invariants(res):
+    """(n, 22) rows -> (n, 8) rotation invariants: |gt rows|, |At rows| (Frobenius), chi, Khat, Theta, |Ghat|, alpha, |beta|."""
+    fro = lambda v: jnp.sqrt(jnp.sum(unpack(v) ** 2, axis=(1, 2)))
+    nrm = lambda v: jnp.sqrt(jnp.sum(v ** 2, axis=1))
+    return jnp.stack([fro(res[:, 0:6]), fro(res[:, 6:12]), res[:, 12], res[:, 13], res[:, 14], nrm(res[:, 15:18]),
+                      res[:, 18], nrm(res[:, 19:22])], axis=1)
+
+
+if a.self_check:
+    win = (jnp.asarray(0.0), jnp.asarray(a.tfinal / a.N_window))
+    net = init_net(jax.random.PRNGKey(3))
+    last = f"Dense_{a.layers}"
+    net["params"]["MLP"][last]["kernel"] = 0.1 * jax.random.normal(jax.random.PRNGKey(4), (a.hidden, NF), jnp.float64)
+    P = {"net": net}
+    tm = 0.68 * float(win[1])
+    rs = np.array([0.26, 0.4, 0.9, 2.5, 7.0, 15.0])
+    ths = np.deg2rad([0.0, 20.0, 65.0, 90.0, 140.0, 180.0])
+    rr, tt = np.meshgrid(rs, ths, indexing="ij")
+    rr, tt = rr.ravel(), tt.ravel()
+    sin = np.where(np.isin(tt, [0.0, np.pi]), 0.0, np.sin(tt))
+
+    def pts(phi):
+        return jnp.asarray(np.stack([np.full_like(rr, tm), rr * sin * np.cos(phi), rr * sin * np.sin(phi),
+                                     a.z_c + rr * np.cos(tt)], axis=1))
+    res_j = jax.jit(lambda P, Q: residual(stacks(P, win, Q)))
+    rel = lambda x, y: float(jnp.max(jnp.abs(x - y) / (jnp.abs(y) + 1e-3 * jnp.max(jnp.abs(y), axis=0, keepdims=True) + 1e-300)))
+    r0 = res_j(P, pts(0.0))
+    print(f"self check at t = {tm:g}, {rr.size} points (r = {rs.tolist()}, theta = 0 .. 180), a random network"
+          + (" (--spherical)" if a.spherical else "") + f"; largest residual row {float(jnp.max(jnp.abs(r0))):.2e}")
+    assert bool(jnp.all(jnp.isfinite(r0))), "residual not finite (axis points included)"
+    for phi in (0.9, 2.3):
+        print(f"  1. axisymmetry: rotation by {phi} rad about z, largest relative change of the 8 invariants of the residual "
+              f"{rel(invariants(res_j(P, pts(phi))), invariants(r0)):.1e}")
+    if a.spherical:
+        I0 = np.asarray(invariants(r0)).reshape(len(rs), len(ths), 8)
+        print(f"  2. sphericity (--spherical): largest relative spread of the invariants over theta "
+              f"{float(np.max(np.abs(I0 - I0[:, 3:4]) / (np.abs(I0[:, 3:4]) + 1e-3 * np.abs(I0).max(axis=(0, 1))))):.1e}")
+    comp = [(i, j) for i, j in ns["CCZ4_METRIC3_COMPONENTS"]]          # packed order of a symmetric tensor
+    par = [(-1) ** ((i == 0) + (j == 0)) for i, j in comp]              # parity in x of the component, y = 0
+    sym_y = [(i == 1) != (j == 1) for i, j in comp]                    # components with one index y: zero at y = 0
+    even = np.array([p_ > 0 and not y_ for p_, y_ in zip(par, sym_y)] * 2 + [True] * 3 + [False, False, True, True, False, False, True])
+    odd = np.array([p_ < 0 and not y_ for p_, y_ in zip(par, sym_y)] * 2 + [False] * 3 + [True, False, False, False, True, False, False])
+    zero = ~(even | odd)
+    for th in (0.0, np.pi):
+        rax = np.array([0.3, 1.0, 5.0])
+        q0 = np.stack([np.full(3, tm), np.zeros(3), np.zeros(3), a.z_c + rax * np.cos(th)], axis=1)
+        ra = np.asarray(res_j(P, jnp.asarray(q0)))
+        line = []
+        for eps in (1e-1, 1e-2, 1e-3):
+            q = q0.copy()
+            q[:, 1] = eps
+            d = np.abs(np.asarray(res_j(P, jnp.asarray(q))) - ra)
+            line.append(f"rho {eps:g}: even rows {d[:, even].max():.1e}, odd rows {d[:, odd].max():.1e}")
+        print(f"  3. axis, theta = {np.rad2deg(th):g}: max |residual(rho) - residual(0)|, " + "; ".join(line)
+              + f"  (even rows fall as rho^2, odd rows as rho); rows that vanish at y = 0: {np.abs(ra[:, zero]).max():.1e}; "
+              f"odd rows on the axis: {np.abs(ra[:, odd]).max():.1e}")
+    q = pts(0.0).at[:, 0].set(0.0)
+    d0 = jax.vmap(lambda qq: u_point(P, win, qq) - U0_point(qq))(q)
+    print(f"  4. initial condition: max |u(0) - U0| over the 22 fields {float(jnp.max(jnp.abs(d0))):.1e}")
+    sys.exit(0)
+
+
+# ---- training ----------------------------------------------------------------------------------------
+edges = np.linspace(0.0, a.tfinal, a.N_window + 1)
+mb = ns["_minimize_mod"]
+opts = {"maxiter": a.n_change, "gtol": 0.0, "update_method": "ssbroyden2", "initial_scale": True,
+        "line_search": "wolfe", "c2": 0.9, "scale_invariant": True, "max_iter": 100, "alphamin": 1e-15}
+key = jax.random.PRNGKey(a.seed)
+P = {"net": init_net(jax.random.PRNGKey(a.seed + 1))}
+prev, k0 = None, 0
+REP = os.path.join(a.out, "report.npz")
+rep = {"t": [], "err_rays": [], "nonsph": [], "mass_rays": []}
+if a.resume:
+    done = sorted(f for f in os.listdir(a.out) if f.startswith("window_") and f.endswith(".pkl"))
+    if done:
+        S = pickle.load(open(os.path.join(a.out, done[-1]), "rb"))
+        P = jax.tree_util.tree_map(jnp.asarray, S["params"])
+        prev, k0, key = (P, tuple(jnp.asarray(v) for v in S["win"])), S["window"] + 1, jnp.asarray(S["key"])
+        z = np.load(REP)
+        rep = {k: list(z[k]) for k in rep}
+        print(f"resumed after window {S['window']}")
+if a.settings == "mini" and ON_GPU:
+    raise SystemExit("--settings mini on a GPU machine: use --settings cluster")
+if a.settings == "cluster" and not ON_GPU:
+    print("WARNING: --settings cluster without a GPU", flush=True)
+SET = dict(code="sing_ax", settings=a.settings, n_int=a.n_int, n_end=a.n_end, n_ic=a.n_ic, n_held=a.n_held, iters=a.iters,
+           n_change=a.n_change, nonstandard=NONSTD, keep_H=a.keep_H, z_c=a.z_c, spherical=a.spherical,
+           theta_fixed=a.theta_fixed, tpl_tdeg=a.tpl_tdeg)
+print(f"settings: {a.settings}" + (f" NON-STANDARD ({', '.join(NONSTD)})" if NONSTD else "")
+      + f" | points per draw: interior {a.n_int}, end slice {a.n_end}, hand-off slice {a.n_ic}, outer sphere "
+        f"{max(a.n_end // 2, 8)} | held {a.n_held} | {a.iters} iterations per window, new draw every {a.n_change} | "
+        f"{a.chunks} chunk(s) per batch | puncture at z = {a.z_c:g}" + (" | --spherical" if a.spherical else "")
+      + (f" | all points at theta = {a.theta_fixed:g}" if a.theta_fixed is not None else ""), flush=True)
+SET_F = os.path.join(a.out, "settings.json")
+if os.path.exists(SET_F):
+    old = json.load(open(SET_F))
+    diff = [f"{k_}: {old.get(k_)} -> {v_}" for k_, v_ in SET.items() if old.get(k_) != v_]
+    if diff:
+        raise SystemExit(f"{SET_F}: this run was started with other settings ({'; '.join(diff)}); settings are not mixed "
+                         "inside a run")
+json.dump(SET, open(SET_F, "w"), indent=1)
+
+
+def chunked(batch):
+    """--chunks K: every per-point array (n, ...) of a training batch -> (K, n / K, ...)."""
+    if a.chunks <= 1:
+        return batch
+    out = []
+    for x in batch:
+        x = jnp.asarray(x)
+        if x.shape[0] % a.chunks:
+            raise SystemExit(f"--chunks {a.chunks}: a batch array of {x.shape[0]} points is not divisible by it")
+        out.append(x.reshape((a.chunks, -1) + x.shape[1:]))
+    return tuple(out)
+
+
+if a.chunks > 1:                                           # mean over equal chunks = the mean over all the points
+    def _vg_chunks(w, unr, win, batch):
+        v, g = jax.lax.map(lambda b: jax.value_and_grad(lambda ww: total(parts(unr(ww), win, b)))(w), batch)
+        return jnp.mean(v), jnp.mean(g, axis=0)
+    loss_fn = jax.jit(lambda w, unr, win, batch: jnp.mean(jax.lax.map(lambda b: total(parts(unr(w), win, b)), batch)),
+                      static_argnums=1)
+    vg_fn = jax.jit(_vg_chunks, static_argnums=1)
+else:
+    loss_fn = jax.jit(lambda w, unr, win, batch: total(parts(unr(w), win, batch)), static_argnums=1)
+    vg_fn = jax.jit(jax.value_and_grad(lambda w, unr, win, batch: total(parts(unr(w), win, batch))), static_argnums=1)
+parts_jit = jax.jit(parts)
+report_jit = report
+hist = os.path.join(a.out, "history.csv")
+PART_NAMES = ("einstein", "gauge", "end", "bc", "ic")
+for k in range(k0, a.N_window):
+    t0, t1 = float(edges[k]), float(edges[k + 1])
+    win = (jnp.asarray(t0), jnp.asarray(t1))
+    if prev is None:
+        Uic_fn = jax.jit(jax.vmap(U0_point))
+    else:
+        Pp, wp = prev
+        Uic_fn = jax.jit(jax.vmap(lambda q, Pp=Pp, wp=wp: u_point(Pp, wp, q.at[0].set(wp[1]))))
+    w, unr = ns["flatten_util"].ravel_pytree(P)
+    key, kh = jax.random.split(key)
+    held = draw(kh, win, a.n_held, a.n_held // 8, a.n_held // 4, Uic_fn)
+    hp = {n: float(v) for n, v in parts_jit(unr(w), win, held).items()}
+    print(f"window {k}: t in [{t0:g}, {t1:g}], {w.size} parameters; held before training {sum(hp.values()):.6e} ("
+          + " ".join(f"{n} {hp[n]:.6e}" for n in PART_NAMES) + ")", flush=True)
+    t_start, it = time.time(), 0
+    kb_h, kb_w, kb_it = np.inf, None, 0                           # --keep_best: lowest held loss so far
+    Hq = [None]                                                   # --keep_H: the inverse Hessian, rebuilt in every window
+    while it < a.iters:
+        key, kd = jax.random.split(key)
+        batch = chunked(draw(kd, win, a.n_int, a.n_end, a.n_ic, Uic_fn))
+        w, qst = qn_segment(mb, lambda v: loss_fn(v, unr, win, batch), lambda v: vg_fn(v, unr, win, batch), w, opts, Hq)
+        it += a.n_change
+        hp = {n: float(v) for n, v in parts_jit(unr(w), win, held).items()}
+        row = dict(window=k, iteration=it, seconds=round(time.time() - t_start, 1),
+                   train=float(loss_fn(w, unr, win, batch)), held=sum(hp.values()), **{f"held_{n}": hp[n] for n in PART_NAMES})
+        if a.keep_H:
+            row.update(qn_update=qst.get("n_update", -1), qn_skip=qst.get("n_skip", -1), qn_reset=qst.get("n_reset", -1))
+        if a.keep_best and np.isfinite(row["held"]) and row["held"] < kb_h:
+            kb_h, kb_w, kb_it = row["held"], w, it
+        new = not os.path.exists(hist)
+        with open(hist, "a", newline="") as fh:
+            wr = csv.DictWriter(fh, fieldnames=list(row))
+            if new:
+                wr.writeheader()
+            wr.writerow(row)
+        st = jax.devices()[0].memory_stats()                     # None on the CPU
+        print(f"  it {it:6d} {row['seconds']:7.0f} s  train {row['train']:.3e}  held {row['held']:.3e} ("
+              + " ".join(f"{n} {hp[n]:.1e}" for n in PART_NAMES) + ")"
+              + f"  qn {qst.get('n_update', '?')}/{qst.get('n_skip', '?')}/{qst.get('n_reset', '?')}"
+              + (f"  peak mem {st['peak_bytes_in_use'] / 1e9:.2f} GB" if st and "peak_bytes_in_use" in st else ""),
+              flush=True)
+    Hq[0] = None
+    if a.keep_best and kb_w is not None:
+        print(f"  keep best: held {kb_h:.3e} at it {kb_it} (last it {it}: {row['held']:.3e})", flush=True)
+        w = kb_w
+    P = unr(w)
+    err, non, m = report(P, win, t1)
+    rep["t"].append(t1)
+    rep["err_rays"].append(err)
+    rep["nonsph"].append(non)
+    rep["mass_rays"].append(m)
+    E = np.array(rep["err_rays"])                                 # (n_t, 5, n_r, 10)
+    np.savez(REP, r=REP_R, theta=REP_TH, fields=np.array(FIELDS), nonsph_names=np.array(["gt", "At", "Ghat", "beta"]),
+             t=np.array(rep["t"]), err_rays=E, nonsph=np.array(rep["nonsph"]), mass_rays=np.array(rep["mass_rays"]),
+             err=np.sqrt((E ** 2).mean(axis=1)), mass=np.sqrt((np.array(rep["mass_rays"]) ** 2).mean(axis=1)),
+             config=np.array(str(vars(a))))                       # err, mass: rms over the rays (sing_1d.py's keys)
+    out_r = REP_R >= max(a.r_in, 0.2)
+    rms = lambda x: np.sqrt((x ** 2).mean())
+    print(f"  t = {t1:g}: rms vs the 1D reference over r >= {max(a.r_in, 0.2):g} and the 5 rays: alpha "
+          f"{rms(err[:, out_r, 8]):.2e}, chi {rms(err[:, out_r, 4]):.2e}, Khat {rms(err[:, out_r, 5]):.2e}, B "
+          f"{rms(err[:, out_r, 9]):.2e}; spread over the rays (max - min): alpha {np.ptp(err[:, out_r, 8], axis=0).max():.2e}, "
+          f"Khat {np.ptp(err[:, out_r, 5], axis=0).max():.2e}; non-spherical parts, max: gt {non[:, out_r, 0].max():.2e}, "
+          f"At {non[:, out_r, 1].max():.2e}, Ghat {non[:, out_r, 2].max():.2e}, beta {non[:, out_r, 3].max():.2e}; "
+          f"m/M - 1 at r = 1 on the rays: " + " ".join(f"{np.interp(1.0, REP_R, mm):+.1e}" for mm in m), flush=True)
+    S = {"params": jax.tree_util.tree_map(np.asarray, P), "win": [np.asarray(v) for v in win], "window": k,
+         "key": np.asarray(key), "config": vars(a)}
+    pickle.dump(S, open(os.path.join(a.out, f"window_{k:03d}.pkl"), "wb"))
+    prev = (P, win)
+print("done:", a.out)

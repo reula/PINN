@@ -3535,3 +3535,64 @@ r = 0.225 - 10 (matrix rebuilt -> kept):
    in r = 10 - 20 is 5e-3 at t = 8 as before (the outer zone, not the optimiser).
 8. Not done: `--keep_H` in `sing_pinn.py` and `stage2.py`. The 3D single-puncture runs were made with the matrix
    rebuilt too, so their level is not the method's.
+
+### Towards a head-on collision: the axisymmetric code `sing_ax.py`, checked with one hole (2026-12-10)
+
+The user, 10 Dec: "Could we make now a head on collision? Probably starting with an initial data which is not
+exact (superposition) but adjusting it during the first window", and then "superposed templates; yes, start the
+axisymmetric code with the one-hole check". The plan has three steps: (1) an axisymmetric code, checked with one
+hole against the 1D results; (2) two holes at rest for a short time, the two single-hole templates superposed and
+the network correcting them (Brill-Lindquist data at t = 0 are exact, the superposed templates at t > 0 are not);
+(3) cores that move. This section is step 1.
+
+1. What the code is. A head-on collision of non-spinning holes is axisymmetric without twist, so the 22 CCZ4
+   fields are 16 functions of (t, rho, z). `sing_ax.py` trains these 16 functions with everything else taken from
+   the 1D base run: the single-hole template with its exact core r < 0.225, chi and alpha multiplicative, the hard
+   initial condition, Theta = 0 and Ghat = Gamma~(gt), the baseline's 3D residual by autodiff, the per-point
+   weights, the windows, SSBroyden/Wolfe with the inverse Hessian kept, the radial distribution and the number of
+   points. It accepts the 1D base flags unchanged.
+2. The network is N(t, r, z) -> 16, with r the distance to the puncture at (0, 0, z_c). Away from the puncture r
+   and z are smooth axisymmetric functions and rho^2 = r^2 - (z - z_c)^2, so any smooth axisymmetric function is a
+   smooth function of them and nothing has to be imposed on the axis. With the z weights at zero it is the 1D
+   network.
+3. The 16 functions, with n = (x - c)/r and zh the unit vector along z:
+   gt = a delta + b nn + e1 (n zh + zh n) + f1 zh zh, At = c delta + d nn + e2 (n zh + zh n) + f2 zh zh,
+   Ghat = g n + h1 zh, beta = B n + h2 zh, and chi, Khat, Theta, alpha. The first ten are the 1D radial functions;
+   the six extra ones vanish for a spherical solution. The four tensors span the twist-free axisymmetric symmetric
+   tensors away from the puncture, and the network is switched off inside the core.
+4. Points: r from the same clouds as the 1D code, cos(theta) uniform, on the half-plane y = 0, x >= 0. That is the
+   3D measure with the 1D run's radial distribution and counts (cluster: 20000 interior, 5000 end-slice, 8000
+   hand-off points).
+5. Differences from the 1D loss: the outer condition and the hand-off between windows act on the 22 Cartesian
+   fields (1D: on the 10 radial functions), so those two terms have another normalisation; and the sum of squares
+   of the packed tensor rows is not rotation invariant (off-diagonal components count once), so for a spherical
+   field the Einstein term at a general angle differs from the 1D one by a factor of order one. At theta = 90
+   degrees the points and the rows are the 1D code's.
+6. Report per window: the ten radial functions read off along five rays (theta = 0, 45, 90, 135, 180 degrees)
+   against the 1D reference, the Misner-Sharp mass along each ray, and the non-spherical parts of gt, At, Ghat,
+   beta. `report.npz` keeps `err` and `mass` (rms over the rays) under the 1D code's names, so
+   `tools/plot_1d_err_r.py` and `tools/plot_1d_loss.py` read it; `tools/plot_ax_rays.py` shows the rays one by one.
+7. Controls: `--spherical` (the 1D ansatz on the half-plane points: no z input, no extra functions),
+   `--theta_fixed D` (all points at one angle), `--z_c` (the puncture off the origin), `--self_check`.
+   On Mendieta: `--export=ALL,SCRIPT=sing_ax.py,...` with `jobs/mendieta/sing1d.sbatch` (one GPU).
+
+Checks on the mini (`--self_check`, a random network, 36 points at r = 0.26 - 15 and theta = 0 - 180 degrees):
+
+1. Axisymmetry: rotating the points about z by 0.9 and 2.3 rad changes the rotation invariants of the 22 residual
+   rows by 1e-12 (relative). The fields on the half-plane are a genuine axisymmetric 3D field.
+2. `--spherical`: the invariants are the same at all angles to 1e-12.
+3. On the axis the residual is finite; moving off it by rho, the rows that are even in rho change as rho^2
+   (1.6e-2, 1.6e-4, 1.6e-6 at rho = 0.1, 0.01, 0.001) and the odd ones (x components) as rho, and vanish on it.
+4. Initial condition: u(0) equals the Brill-Lindquist data exactly (0.0).
+
+Comparison with `sing_1d.py` on the mini (mini settings, window 0, seed 7, the base flags + `--keep_H`, 500
+iterations; both codes now print the held loss before training):
+
+1. Before training, `sing_ax.py --theta_fixed 90 --spherical` and `sing_1d.py` give the same Einstein, gauge and end
+   terms to all 7 printed digits (1.046241e-04, 4.054068e-07, 3.181061e-04): the template lifted to the half-plane,
+   Gamma~ by autodiff of the 3D metric and the 3D residual reproduce the radial code. The outer term is 8.642e-11
+   against 1.901e-10, the factor 10/22 of item 5 above.
+2. After 500 iterations: 1D code held 6.6e-7 (187 s); `--theta_fixed 90 --spherical` 5.9e-7 (163 s, other random
+   network); the full axisymmetric ansatz on the half-plane points 7.1e-7 (172 s). The cost per iteration is the
+   1D code's. At that loss the non-spherical parts are 1e-4 and the errors at t = 0.25 are those of the 1D run
+   (alpha 4.9e-5 against 4.7e-5): the check proper is the 4000-iteration window at cluster settings.
