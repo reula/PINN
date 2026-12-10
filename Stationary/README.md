@@ -205,12 +205,19 @@ loss).  The report: `Paper/notes/block_rule_report.md` / `.pdf`; record: Paper/N
 Hessian was dropped at the redraws".  `Paper/hub_recipe.sh` writes the rule out in every call
 (`BLOCK_RULE=restart|keep|old`).  A block that comes back non-finite is rejected, retried
 on another sample, and its starting point and sample are written to `<run>/nonfinite_block<N>.npz`.
+Since 2026-12-10 a block that ends ABOVE its own starting loss on its own sample (a failed line
+search can hand back a worse point: a few blocks in most long runs, and the start of second stages)
+is rejected the same way; `--no-qn-reject-increase` keeps it.
 
 `scripts/grade_exact.py <run>` grades a `--kerr` or `--mn-beta` run, aligned or tilted
 (`--rotate-deg`), against its exact solution in the same chart (by region, surface mass,
 centre-of-mass and rotation fluxes); `scripts/geometry_stationary_runs.py <run>` does the 4-D
 curvature of a Manko-Novikov run against the exact solution through the same pipeline (a tilted run
-is turned back first).
+is turned back first). For Manko-Novikov runs `grade_exact.py` also prints chart-independent errors (the
+metric's invariants at the point where the exact solution has the network's Ernst potential,
+`MankoNovikov.match`), and `geometry_stationary_runs.py --match-ernst` takes the exact curvature
+at that point: the gradings to use for a run in another gauge than the exact solution's chart
+(`--gauge-source weighted`, recipe phase n), where pointwise differences measure the chart.
 
 `--stage-base <run> [--stage-eps 1e-4]` (2026-10-29) trains a **second-stage network**
 (`model.StagedNet`): the run's solution is frozen and a correction is trained on the same loss,
