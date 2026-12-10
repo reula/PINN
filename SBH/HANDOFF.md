@@ -444,3 +444,11 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    nodes moves outwards and reaches r = 0.225 at t ~ 0.23 (README item 4 of the result). The outer zone r = 10 - 24
    is now 69% of the interior loss. NEXT (the user's decision): quintic spline in r for the table (`--tpl_rdeg 5`,
    not built), then the outer zone. Trick to see the table alone through the code: `--r_in 2.9 --eval_tr PKL`.
+43. 2026-12-10: THE FULL RUN KEEPING THE MATRIX FINISHED (`1d_T8_tplzz60_con_rinB_cluster_hw_keepH`, 9 h 41 min,
+   34.7 GB of 40G). README "Result of the full run keeping the inverse Hessian", plots/2026-12-10/. Held loss lower
+   in all 32 windows (21x in window 0, 2 - 4x in windows 4 - 15, 7 - 215x in 16 - 31; the late rise mostly gone);
+   at t = 8 alpha 1.2e-4 (1.6e-3), Khat 1.2e-4 (7.8e-4), B 1.7e-5 (2.2e-4), mass inside r = 3 2e-5 (3e-4); hand-off
+   jumps 5 - 30x smaller; mass in r = 10 - 20 unchanged (4.6e-3). `--keep_H` IS THE BASE NOW: every new comparison
+   run carries it and is compared with this run. NOTHING RUNNING. Open, in the order found: `--tpl_tdeg 5` helps
+   window 0's interior only (item 42); quintic spline in r for the table not built; the outer zone r = 10 - 24; the
+   flag in `sing_pinn.py` / `stage2.py`; memory grows 0.6 GB per window (compiled functions kept, not confirmed).

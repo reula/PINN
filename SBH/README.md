@@ -3468,3 +3468,49 @@ not initialise: `cuInit(0) failed: CUDA_ERROR_UNKNOWN`, resubmitted with `--excl
    equation 32%.
 NEXT, not done: the table at degree 5 in r as well (a quintic spline of each snapshot, so that the second
 derivatives stay continuous); then the outer zone.
+
+**Result of the full run keeping the inverse Hessian (2026-12-10; plots/2026-12-10/loss_full_keepH.png,
+runs_t_full_keepH.png, err_r_t2_full_keepH.png, err_r_t8_full_keepH.png, seams_full_keepH.png).**
+`1d_T8_tplzz60_con_rinB_cluster_hw_keepH` (`--keep_H`; job 1194684, 4 chunks) against
+`1d_T8_tplzz60_con_rinB_cluster_hw` (the matrix rebuilt at every draw; 10 chunks); both 32 windows to t = 8,
+`--hard_ic --zero_z --w_constraint 0 --res_rin 0.1 --keep_best --r_c 1 --w_power 2 --hidden 60 --con_r0 1 --con_q 2
+--template_file reference_1d/sing_bl_m0.5_dense_r3_t8.npz --r_in 0.225 --r_in_shift --inner_hw 0.15`, cluster
+settings (20000 / 5000 / 8000 points), seed 7, 4000 iterations per window, the table cubic in t. It ran 9 h 41 min
+(11 h 03 min without the flag: the 4 chunks), host memory 34.7 GB of the 40G asked (it grows 0.6 GB per window, as
+without the flag; the first projection of 45 GB was too high).
+
+Best held loss of each window:
+
+| window | 0 | 1 | 2 | 3 | 4 | 8 | 12 | 16 | 20 | 22 | 24 | 26 | 28 | 30 | 31 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| matrix rebuilt | 1.14e-9 | 3.9e-10 | 3.5e-10 | 4.0e-10 | 4.2e-10 | 7.3e-10 | 1.0e-9 | 1.9e-9 | 1.0e-9 | 5.3e-9 | 2.0e-8 | 1.2e-8 | 9.0e-9 | 6.9e-8 | 1.7e-7 |
+| matrix kept | 5.4e-11 | 4.0e-11 | 8.6e-11 | 1.4e-10 | 2.4e-10 | 4.1e-10 | 2.4e-10 | 2.6e-10 | 1.1e-10 | 1.0e-10 | 1.0e-10 | 2.0e-10 | 1.7e-10 | 6.1e-10 | 1.4e-9 |
+
+Lower in all 32 windows: 21x in window 0, only 1.8 - 4.3x in windows 4 - 15 (2e-10 - 4e-10), 7 - 215x in windows
+16 - 31. The late rise of the held loss (from window 21 without the flag, to 1.7e-7) is mostly gone: 1e-10 - 2e-10
+up to window 29, then 6e-10 and 1.4e-9 in the last two.
+
+Errors of the network against the 1D reference, rms over r = 0.225 - 20, and the largest abs(m/M - 1) in
+r = 0.225 - 10 (matrix rebuilt -> kept):
+
+| t | alpha | Khat | B | mass, r < 10 |
+|---|---|---|---|---|
+| 0.25 | 2.8e-6 -> 2.6e-6 | 3.8e-6 -> 9.9e-7 | 3.5e-6 -> 1.7e-7 | 5.2e-5 -> 2.0e-5 |
+| 1.25 | 2.0e-5 -> 2.9e-6 | 1.8e-5 -> 1.4e-6 | 7.1e-6 -> 1.4e-6 | 2.7e-4 -> 1.9e-5 |
+| 2.25 | 8.0e-5 -> 5.4e-6 | 4.0e-5 -> 3.4e-6 | 1.0e-5 -> 1.7e-6 | 4.7e-4 -> 5.6e-5 |
+| 4.25 | 3.3e-4 -> 2.1e-5 | 9.8e-5 -> 8.3e-6 | 2.9e-5 -> 3.7e-6 | 5.2e-4 -> 1.3e-4 |
+| 6.25 | 8.4e-4 -> 6.3e-5 | 2.5e-4 -> 2.9e-5 | 1.1e-4 -> 7.5e-6 | 1.3e-3 -> 4.7e-4 |
+| 8 | 1.6e-3 -> 1.2e-4 | 7.8e-4 -> 1.2e-4 | 2.2e-4 -> 1.7e-5 | 1.5e-3 -> 9.1e-4 |
+
+1. alpha, Khat and B are 7 - 16x more accurate from t = 1 on, at every time. chi in r = 0.2 - 1 stays near 1e-6 up
+   to t = 8 (1e-4 without the flag). At t = 8, by band: alpha 6e-5 - 1.9e-4 in r = 0.5 - 20 (6e-4 - 2.4e-3); Khat
+   1.5e-5 - 2.9e-5 there (2.7e-4 - 4.1e-4), 2.8e-4 in r = 0.225 - 0.5 (1.7e-3).
+2. Mass: 2e-5 inside r = 3 at t = 8 (3e-4 without the flag), and no swings at r = 1 and 3 (they reached 1e-4
+   without the flag). In r = 3 - 10: 9e-4 (1.5e-3). In r = 10 - 20: 4.6e-3 (4.9e-3): NOT improved, the outer-zone
+   error is not the optimiser's.
+3. Hand-offs (`--eval_seams`): the jumps of alpha, B, Khat and chi between consecutive windows are 5 - 30x smaller
+   in most bands (alpha at t = 4: 2e-7 - 1e-6 against 2e-6 - 6e-6; B in r = 0.5 - 1 at t = 6: 3.6e-6 against
+   2.2e-4), least at the last hand-offs next to the core (B in r = 0.225 - 0.5 at t = 7.75: 5.9e-5 against 5.9e-4).
+4. What remains: the errors still grow with time (alpha 2.6e-6 at t = 0.25 to 1.2e-4 at t = 8, about 1.6x per unit
+   time); the held loss sits at 2e-10 - 4e-10 in windows 4 - 15 where the gain is smallest; the outer mass.
+`--keep_H` is part of the base from now on.
