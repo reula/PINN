@@ -1410,6 +1410,24 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
                 retry_rs = True
                 res = types.SimpleNamespace(x=x, fun=f_before, nit=0, status=1,
                                             hess_inv=jnp.eye(n, dtype=flat0.dtype), stats=r.stats)
+            elif (cfg.qn_like_for_like and getattr(cfg, "qn_reject_increase", True)
+                  and float(r.fun) > f_before * (1.0 + 1e-9)):
+                # A BLOCK THAT ENDS ABOVE ITS OWN START IS REJECTED TOO (2026-12-10).  f_before is
+                # this block's starting loss on this block's sample, so this is not sampling
+                # noise: the strong-Wolfe search, when it fails, can hand back a trial point with
+                # a HIGHER loss, and the block then ends there.  Seen in 1 to 3 blocks of most long
+                # runs (gains of -3 to -190, recovered within a block or two) and at the start of
+                # second stages, whose gradients are tiny next to the loss: wr_close4_st2_rar
+                # rose 2.5e4 times in its first block, kerr_a06_st2_rar 7e6 times in one block (both
+                # recovered), wr_prod_st2_rar went from 9e-15 to 9e3 and never came back.  Same
+                # treatment as a non-finite block: starting point kept, identity, another sample.
+                if verbose:
+                    print(f"[qn] block {b + 1}: ended ABOVE its starting loss on the same sample "
+                          f"({f_before:.6e} -> {float(r.fun):.6e}) -- rejected, the block's starting "
+                          f"point is kept", flush=True)
+                retry_rs = True
+                res = types.SimpleNamespace(x=x, fun=f_before, nit=0, status=1,
+                                            hess_inv=jnp.eye(n, dtype=flat0.dtype), stats=r.stats)
         elif getattr(cfg, "qn_reuse_objective", False):
             # one objective object per (sample, weights): Crunch's static-argument jit cache hits
             # on every later block instead of compiling (and keeping) a new line search
@@ -2234,6 +2252,11 @@ def parse_args(argv=None):
                    help="the restart rule's tolerance: a block that lowered its loss by less than "
                         "this fraction is stuck, and the next one restarts from the identity "
                         "(default 1e-3; 0 = never restart)")
+    p.add_argument("--no-qn-reject-increase", action="store_false", dest="qn_reject_increase", default=None,
+                   help="keep a quasi-Newton block that ended ABOVE its own starting loss on its own "
+                        "sample (the behaviour up to 2026-12-10).  By default such a block is rejected "
+                        "like a non-finite one: starting point kept, identity, another sample.  Not "
+                        "applied under --qn-old-block-rule, whose reference loss is another sample's")
     p.add_argument("--qn-old-block-rule", action="store_true",
                    help="the rule of the runs made up to 2026-12-09: a block's final loss against "
                         "the PREVIOUS block's, also across a redraw of the sample, which drops the "
@@ -2670,6 +2693,8 @@ def parse_args(argv=None):
         cfg.qn_like_for_like = False
     if a.qn_stuck_tol is not None:
         cfg.qn_stuck_tol = a.qn_stuck_tol
+    if a.qn_reject_increase is not None:
+        cfg.qn_reject_increase = bool(a.qn_reject_increase)
     if a.rar_frac is not None:
         cfg.rar_frac = a.rar_frac
     if a.rar_pool is not None:

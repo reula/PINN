@@ -136,6 +136,44 @@ def test_a_non_finite_block_is_rejected(tmp_path, monkeypatch):
     assert all(np.isfinite(r["loss"]) for r in hist), "a NaN loss reached the history"
 
 
+def _rising_run(tmp_path, monkeypatch, extra):
+    calls = []
+
+    def fake_minimize(fun_val, fun_val_grad, x0, options):
+        calls.append({"x": np.asarray(x0), "H": np.asarray(options["initial_H"]), "v": float(fun_val(x0))})
+        n = int(np.asarray(x0).size)
+        if len(calls) == 2:                                   # the second block ends far above its start
+            return types.SimpleNamespace(x=x0 * 1.5, fun=jnp.array(1e4 * calls[-1]["v"]),
+                                         nit=jnp.array(options["maxiter"]), hess_inv=MARK * jnp.eye(n),
+                                         stats={"n_update": 1, "n_skip": 0, "n_first": 0})
+        return types.SimpleNamespace(x=x0 * 0.999, fun=jnp.array(0.5 * calls[-1]["v"]),
+                                     nit=jnp.array(options["maxiter"]), hess_inv=MARK * jnp.eye(n),
+                                     stats={"n_update": 1, "n_skip": 0, "n_first": 0})
+
+    monkeypatch.setattr(T, "_crunch_minimize", lambda *a, **k: (fake_minimize, "test-fake"))
+    cfg = parse_args(TINY + ["--outdir", str(tmp_path / "run"), "--steps", "0",
+                            "--lbfgs-steps", "40", "--qn-block", "10", "--plateau-min-iters", "-1",
+                            "--resample-every", "1000"] + extra)
+    T.train(cfg, verbose=False)
+    return calls
+
+
+def test_a_block_that_ends_above_its_start_is_rejected(tmp_path, monkeypatch):
+    """wr_prod_st2_rar (2026-12-10): a failed strong-Wolfe search handed back a point 1e18 times
+    higher and the block was kept.  Such a block must leave the parameters where they were, give
+    the next block the identity and another sample."""
+    calls = _rising_run(tmp_path, monkeypatch, [])
+    assert np.allclose(calls[2]["x"], calls[1]["x"]), "the block that raised the loss was kept"
+    assert np.allclose(calls[2]["H"], np.eye(len(calls[2]["H"])))
+    assert calls[2]["v"] != calls[1]["v"], "the retry ran on the same sample"
+
+
+def test_the_rejection_can_be_switched_off(tmp_path, monkeypatch):
+    calls = _rising_run(tmp_path, monkeypatch, ["--no-qn-reject-increase"])
+    assert np.allclose(calls[2]["x"], 1.5 * calls[1]["x"])
+    assert np.allclose(calls[2]["H"], np.eye(len(calls[2]["H"]))), "a block that rose still restarts"
+
+
 def test_the_block_after_a_non_finite_one_runs_on_another_sample(tmp_path, monkeypatch):
     """kerr_a06_r100_st2_rar (2026-12-09): a rejected block does not advance the iteration
     counter, so the next block was handed the same sample, failed the same way, and three of them

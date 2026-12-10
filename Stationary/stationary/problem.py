@@ -153,6 +153,11 @@ class Config:
     # (Paper/notes/block_rule_report.md).
     qn_like_for_like: bool = True
     qn_stuck_tol: float = 1e-3
+    # A block that ends ABOVE its own starting loss on its own sample (the strong-Wolfe search can
+    # hand back a worse trial point when it fails) is rejected like a non-finite one: starting
+    # point kept, identity, another sample.  2026-12-10; --no-qn-reject-increase restores the
+    # earlier behaviour (the block was kept and the next one restarted from the identity).
+    qn_reject_increase: bool = True
     rar_frac: float = 0.0
     rar_pool: int = 4
     radial: str = "log"              # "uniform" | "log" | "volume" | "hybrid"
