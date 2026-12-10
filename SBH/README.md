@@ -3514,3 +3514,24 @@ r = 0.225 - 10 (matrix rebuilt -> kept):
 4. What remains: the errors still grow with time (alpha 2.6e-6 at t = 0.25 to 1.2e-4 at t = 8, about 1.6x per unit
    time); the held loss sits at 2e-10 - 4e-10 in windows 4 - 15 where the gain is smallest; the outer mass.
 `--keep_H` is part of the base from now on.
+
+**Take-home of 9 - 10 December 2026 (rows 71 - 75 of TRIES_1D.md and the two residual studies).**
+1. Every `sing_*` run before 9 December rebuilt the quasi-Newton inverse Hessian at each draw of the points.
+   Keeping it (`--keep_H`) is the largest gain of the study and costs nothing: over the full run to t = 8 the held
+   loss is lower in all 32 windows, the late rise is mostly gone, alpha, Khat and B are 7 - 16x more accurate from
+   t = 1 on, the mass inside r = 3 is 15x better at t = 8, the hand-off jumps 5 - 30x smaller. It is the base.
+2. The 70 earlier rows compared schemes while the optimiser was the limit. Their rankings (factors of 2 - 3 between
+   schemes) are not established with the matrix kept; none has been repeated.
+3. With the matrix kept, the interval between draws (100 or 250 iterations) makes no difference in window 0.
+4. Residual-weighted points give no gain in window 0 (slightly worse, one seed): what is left of the loss sits where
+   the network cannot act, and the weighting sends the points there.
+5. Where window 0's loss sits once the matrix is kept: 3% in the bulk r = 0.5 - 10; the rest next to the exact core
+   (the template table's interpolation) and in the outer zone r = 10 - 24.
+6. The table at degree 5 in time halves window 0's interior loss; the rest next to the core is the cubic spline in
+   r. These move a loss floor near 1e-11 and do NOT change the errors against the 1D reference (1e-7 - 1e-6 in
+   window 0): low priority.
+7. What limits the run now: the errors grow about 1.6x per unit time (alpha 2.6e-6 at t = 0.25, 1.2e-4 at t = 8);
+   the held loss of windows 4 - 15 stays at 2e-10 - 4e-10, where the gain is only 2 - 4x (not understood); the mass
+   in r = 10 - 20 is 5e-3 at t = 8 as before (the outer zone, not the optimiser).
+8. Not done: `--keep_H` in `sing_pinn.py` and `stage2.py`. The 3D single-puncture runs were made with the matrix
+   rebuilt too, so their level is not the method's.
