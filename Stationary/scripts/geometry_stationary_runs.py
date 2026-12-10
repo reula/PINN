@@ -5,6 +5,12 @@
     .venv/bin/python scripts/geometry_stationary_runs.py runs/<kerr run>     # a Kerr run
     .venv/bin/python scripts/geometry_stationary_runs.py runs/<mn run>       # a Manko-Novikov run,
                          aligned or tilted: against the exact solution through the same pipeline
+    .venv/bin/python scripts/geometry_stationary_runs.py runs/<mn run> --match-ernst
+                         the exact yardstick at the point of EQUAL ERNST POTENTIAL instead of the
+                         same chart point (MankoNovikov.match): chart independent, as the Kerr
+                         yardstick is.  Automatic for a run in another gauge than the exact
+                         solution's chart (--gauge-source weighted), where the same chart point is
+                         another physical point.  Output files get the suffix _matched.
     .venv/bin/python scripts/geometry_stationary_runs.py --exact-mn --out <dir> [--beta 1]
 
 The 4-metric g = -V(dt + omega)^2 + h/V is rebuilt from the network's (h, V, psi), omega = W dphi
@@ -147,10 +153,10 @@ def summary_against(q, qe, R):
     e = dict(K=np.abs(q["K"] / qe["K"] - 1), P=np.abs(q["P"] - qe["P"]) / absK,
              W=np.abs(q["W"] / qe["W"] - 1), S=np.abs(q["S"] - qe["S"]),
              ric=q["ric"] / np.sqrt(np.abs(q["K"])))
-    out = {k: dict(median=float(np.median(v)), max=float(np.max(v)),
-                   inner_rows_median=float(np.median(v.reshape(sh)[: max(1, sh[0] // 4)])))
+    out = {k: dict(median=float(np.nanmedian(v)), max=float(np.nanmax(v)),
+                   inner_rows_median=float(np.nanmedian(v.reshape(sh)[: max(1, sh[0] // 4)])))
            for k, v in e.items()}
-    out["S_exact_minus_1_max"] = float(np.max(np.abs(qe["S"] - 1)))
+    out["S_exact_minus_1_max"] = float(np.nanmax(np.abs(qe["S"] - 1)))
     return out
 
 
@@ -168,6 +174,9 @@ def main(argv=None):
     ap.add_argument("--out", default=None)
     ap.add_argument("--n-r", type=int, default=24)
     ap.add_argument("--n-th", type=int, default=37)
+    ap.add_argument("--match-ernst", action="store_true",
+                    help="Manko-Novikov runs: the exact yardstick at the point of equal Ernst "
+                         "potential (automatic when the run's gauge is not the cylindrical one)")
     a = ap.parse_args(argv)
 
     if a.check:
@@ -212,10 +221,37 @@ def main(argv=None):
     R, Z, xs = polar_grid(rin, rout, a.n_r, a.n_th)
     print(f"[geo] {label}: {len(xs)} points ...", flush=True)
     q = compute(pf, M, aa, xs)
+    sfx = ""
     if not a.exact_mn and beta is not None:
-        qe = compute(pf_exact, M, aa, xs)
+        matched = a.match_ernst or cfg.gauge_source != "cylindrical"
+        xe = xs
+        if matched:
+            # the exact solution's point with the network's E = V + i psi (grid points have y = 0)
+            mn = MankoNovikov(M, aa, beta)
+
+            def match(x):
+                f = pf(x)
+                s2, z = mn.match(f.lam, f.psi, x[0] ** 2 + x[1] ** 2, x[2])
+                return jnp.array([jnp.sqrt(jnp.maximum(s2, 0.0)), 0.0, z])
+            xe = np.array(jax.jit(jax.vmap(match))(jnp.asarray(xs)))
+            # a candidate whose psi exceeds the exact axis value has no exact point (rho^2 <= 0):
+            # next to the axis far out, where psi ~ rho^-2 is smaller than its error.  Left out.
+            bad = ~(xe[:, 0] > 1e-3 * np.abs(xs[:, 0]))
+            xe[bad] = xs[bad]
+            d = np.linalg.norm(xe - xs, axis=1)
+            if bad.all():
+                raise SystemExit("[geo] no grid point has a point of equal Ernst potential: not a trained run")
+            print(f"[geo]   chart point to matched point: median {np.median(d[~bad]):.2e}  max {d[~bad].max():.2e}"
+                  f"   ({bad.sum()} of {len(xs)} points without a matched point, left out)")
+            sfx = "_matched"
+            label += ", yardstick at equal Ernst potential"
+        qe = compute(pf_exact, M, aa, xe)
+        if matched and bad.any():
+            for k in ("K", "P", "W", "S"):
+                q[k] = np.where(bad, np.nan, q[k])
         s = summary_against(q, qe, R)
-        print(f"[geo]   against exact Manko-Novikov at the same chart points (its own |S - 1| reaches "
+        print(f"[geo]   against exact Manko-Novikov at the "
+              f"{'point of equal Ernst potential' if matched else 'same chart points'} (its own |S - 1| reaches "
               f"{s.pop('S_exact_minus_1_max'):.2f}):")
         # the figure's "Kerr" panels become "exact" panels
         q = dict(q, K_kerr=qe["K"], P_kerr=qe["P"], W_kerr=qe["W"], S=1 + (q["S"] - qe["S"]))
@@ -229,7 +265,7 @@ def main(argv=None):
     masses = [surface_mass(pf, r, 24, 4) for r in radii]
     print("[geo]   NUT profile W(r, pi): " + " ".join(f"{v:+.1e}" for v in nut))
     print("[geo]   surface mass / M - 1: " + " ".join(f"{v / M - 1:+.1e}" for v in masses))
-    slice_figure(q, R, Z, label, os.path.join(out, "geometry_slice.png"), exact_mn=a.exact_mn, rho_in=rin,
+    slice_figure(q, R, Z, label, os.path.join(out, f"geometry_slice{sfx}.png"), exact_mn=a.exact_mn, rho_in=rin,
                  yard="Kerr" if beta is None else "exact")
     import matplotlib
     matplotlib.use("Agg")
@@ -243,8 +279,8 @@ def main(argv=None):
         x_.set_xlabel("chart radius")
         x_.grid(True, color="#e6e6e6")
     fig.suptitle(label, fontsize=10)
-    fig.savefig(os.path.join(out, "geometry_profiles.png"), dpi=120)
-    with open(os.path.join(out, "geometry_stationary.json"), "w") as fh:
+    fig.savefig(os.path.join(out, f"geometry_profiles{sfx}.png"), dpi=120)
+    with open(os.path.join(out, f"geometry_stationary{sfx}.json"), "w") as fh:
         json.dump(dict(label=label, summary=s, radii=radii, nut=nut.tolist(), surface_mass=masses), fh, indent=1)
 
 

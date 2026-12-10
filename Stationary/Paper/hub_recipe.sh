@@ -715,5 +715,32 @@ if [[ $PHASES == *m* ]]; then
     stage2 kerr_a06_r100_st2_rar_restart "${ST_RS[@]}" "${RULE_RESTART[@]}"
     note m "kerr_a06_r100_st2_rar_restart (second stage, restart rule) done"
 fi
+# ----------------------------------------------------------------- n: Manko-Novikov in the weighted gauge
+# Author, 2026-12-10: "a run with the new harmonic condition and the corresponding center of mass ...
+# the same boundary data as MN but with the other gauge and then compare geometric quantities".
+#   mn_b1_r100_wgt[_s<n>]      mn_b1_r100 (source-free outer conditions, rho_out 100) with
+#                              --gauge-source weighted: div(a grad x^i) = 0, a = 1 + psi^2/V^2 (the
+#                              harmonic gauge of a^2 h), and its conserved centre-of-mass flux
+#                              (losses.com_flux: G/2 = ln|E|/2 with the weight a).  The inner data are
+#                              the same: V, psi and the induced metric of the Weyl-Papapetrou sphere.
+#   mn_b1_r100_restart[_s<n>]  its partner in the cylindrical gauge, same seed, same block rule (the
+#                              recipe's; seed 0 exists from phase k and is only graded again).
+# The exact solution is not known in the weighted chart, so both are graded by chart-independent
+# quantities: grade_exact.py (metric invariants at the point of equal Ernst potential, surface mass)
+# and geometry_stationary_runs.py --match-ernst (4-D curvature against the exact one at that point).
+# SEED=<n> for other seeds (kerr_a06_wgt was one run, 10x worse than its harmonic twin: inside the
+# spread between seeds or not?).
+if [[ $PHASES == *n* ]]; then
+    NS=""; NSF=()
+    if [ "${SEED:-0}" != "0" ]; then NS=_s$SEED; NSF=(--seed "$SEED"); fi
+    one mn_b1_r100_wgt$NS "${NUM[@]}" "${AX[@]}" "${MN[@]}" --no-robin-source --gauge-source weighted \
+        ${NSF[@]+"${NSF[@]}"}
+    one mn_b1_r100_restart$NS "${NUM[@]}" "${AX[@]}" "${MN[@]}" --no-robin-source ${NSF[@]+"${NSF[@]}"}
+    for r in mn_b1_r100_wgt${NS}_one mn_b1_r100_restart${NS}_one; do
+        "$PY" -u scripts/grade_exact.py $R/$r || echo "!!! grade_exact $r failed"
+        "$PY" -u scripts/geometry_stationary_runs.py $R/$r --match-ernst || echo "!!! geometry $r failed"
+    done
+    note n "Manko-Novikov in the weighted gauge and its cylindrical partner done (seed ${SEED:-0})"
+fi
 echo "=== hub_recipe $PHASES finished $(date -u '+%F %T UTC')"
 note done "phases $PHASES finished"

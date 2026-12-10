@@ -72,9 +72,13 @@ class MankoNovikov:
 
     # ------------------------------------------------------------------ Ernst potential
     def ernst(self, rho, z):
+        return self.ernst2(rho ** 2, z)
+
+    def ernst2(self, rho2, z):
+        """E as a function of rho^2 and z: analytic through the axis rho^2 = 0 (`match`)."""
         k, al, be = self.k, self.alpha, self.beta
-        Rp = jnp.sqrt(rho ** 2 + (z + k) ** 2)
-        Rm = jnp.sqrt(rho ** 2 + (z - k) ** 2)
+        Rp = jnp.sqrt(rho2 + (z + k) ** 2)
+        Rm = jnp.sqrt(rho2 + (z - k) ** 2)
         x = (Rp + Rm) / (2 * k)
         y = (Rp - Rm) / (2 * k)
         R = jnp.sqrt(x * x + y * y - 1)
@@ -123,9 +127,12 @@ class MankoNovikov:
 
     def gamma(self, rho, z):
         """gamma in closed form (module docstring); `gamma_quad` is the independent quadrature."""
+        return self.gamma2(rho ** 2, z)
+
+    def gamma2(self, rho2, z):
         k, al, be = self.k, self.alpha, self.beta
-        Rp = jnp.sqrt(rho ** 2 + (z + k) ** 2)
-        Rm = jnp.sqrt(rho ** 2 + (z - k) ** 2)
+        Rp = jnp.sqrt(rho2 + (z + k) ** 2)
+        Rm = jnp.sqrt(rho2 + (z - k) ** 2)
         x = (Rp + Rm) / (2 * k)
         y = (Rp - Rm) / (2 * k)
         R = jnp.sqrt(x * x + y * y - 1)
@@ -178,6 +185,44 @@ class MankoNovikov:
     def fields(self, x):
         V, psi = self.V_psi(x)
         return SFields(self.h(x), christoffel(self.h, x), V, psi)
+
+    # ------------------------------------------------------------------ chart-independent grading
+    def match(self, V, psi, rho2, z, iters: int = 30):
+        """The Weyl-Papapetrou point (rho^2, z) at which this solution has E = V + i psi.
+
+        Newton from the guess (rho2, z), in the variables (rho^2, z): E is analytic in rho^2 and
+        the map (rho^2, z) -> (V, psi) is regular on the axis, where (rho, z) -> (V, psi) is not
+        (psi is extremal there at fixed V; for Kerr rho^2 ~ 1 - cos^2 theta).  The result may
+        have rho^2 slightly negative for a candidate whose psi exceeds the exact axis value;
+        `invariants2` is analytic there too.  V and psi are scalars of the 4-geometry (norm and
+        twist potential of the Killing field), so the matched point is the same physical point
+        in ANY chart: what Boyer-Lindquist r - i a cos(theta) = 2M/(1 - E) is for Kerr.
+        """
+        def F(u):
+            E = self.ernst2(u[0], u[1])
+            return jnp.array([jnp.real(E) - V, jnp.imag(E) - psi])
+
+        def step(u, _):
+            return u - jnp.linalg.solve(jax.jacfwd(F)(u), F(u)), None
+
+        u, _ = jax.lax.scan(step, jnp.array([rho2, z]), None, length=iters)
+        return u[0], u[1]
+
+    def invariants2(self, rho2, z):
+        """(|dV|^2, |dpsi|^2, dV.dpsi) in h, and h(d_phi, d_phi) = rho^2, at (rho^2, z).
+
+        With V, psi as coordinates of the half-plane these are all the components of an
+        axisymmetric h: a chart-independent description of the 3-metric.  Written in rho^2
+        (grad f . grad g = e^{-2 gamma}(4 rho^2 f_s g_s + f_z g_z), s = rho^2), analytic through
+        the axis.
+        """
+        re = lambda s, zz: jnp.real(self.ernst2(s, zz))
+        im = lambda s, zz: jnp.imag(self.ernst2(s, zz))
+        Vs, Vz = jax.grad(re, 0)(rho2, z), jax.grad(re, 1)(rho2, z)
+        Ps, Pz = jax.grad(im, 0)(rho2, z), jax.grad(im, 1)(rho2, z)
+        e = jnp.exp(-2.0 * self.gamma2(rho2, z))
+        return jnp.array([e * (4 * rho2 * Vs * Vs + Vz * Vz), e * (4 * rho2 * Ps * Ps + Pz * Pz),
+                          e * (4 * rho2 * Vs * Ps + Vz * Pz), rho2])
 
     def min_V(self, radius, n=181):
         """min V on the chart sphere (it must stay > 0: the inner sphere outside the ergoregion)."""
