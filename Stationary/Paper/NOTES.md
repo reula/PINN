@@ -1361,6 +1361,19 @@ g. The paper (Sec. on training) says "a dense inverse Hessian carried between bl
    |---|---|---|---|---|---|---|
    | `mn_b1_rot45_r100_s1_one` (tilted, source-free, seed 1) | 21250 | 2.7e-10 (fresh 1.00) | 4.2e-7 | 3.9e-8 | 3.6e-8 | 7.2e-8, 7.0e-8, 7.3e-8 |
    | `mn_b1_rot45_r100_one` (the same, seed 0) | 23250 | 3.1e-10 | 8.0e-7 | 5.7e-8 | 3.8e-8 | largest 6.0e-8 |
+   | `mn_b1_r100_s2_one` (aligned, source-free, seed 2) | 20500 | 1.15e-11 (fresh 0.94) | 1.2e-7 | 5.6e-9 | 7.8e-9 | -6.0e-9, -5.9e-9, -5.4e-9 |
+   | `mn_b1_r100_src_s2_one` (aligned, exact source, seed 2) | 19500 | 9.7e-12 (fresh 1.17) | 9.6e-8 | 5.3e-9 | 7.6e-9 | -1.3e-9, -9.7e-9, -1.05e-8 |
+   | `mn_b1_r100_one` (aligned, source-free, seed 0) | 16750 | 3.3e-11 | 2.6e-7 | 1.3e-8 | 9.5e-9 | +6.0e-8, +6.0e-8, +5.9e-8 |
+   | `mn_b1_r100_src_one` (aligned, exact source, seed 0) | 17000 | 2.5e-11 | 2.5e-7 | 8.4e-9 | 8.5e-9 | -1.2e-8, -8.1e-9, -8.8e-9 |
+   a. **Aligned pair, seed 2 (job 1194690): the advantage of the outer source is not reproduced.**
+      dV by region (rho 1-3.16 / 3.16-10 / 10-31.6 / 31.6-100): 1.1e-8 / 1.4e-9 / 5.5e-10 / 3.6e-10
+      without the source, 1.0e-8 / 2.2e-9 / 1.1e-9 / 6.8e-10 with it (seed 0: 2.5e-8 / 7.8e-9 /
+      2.8e-9 / 6.4e-10 against 1.7e-8 / 2.5e-9 / 4.2e-10 / 1.2e-10).  The mass beyond rho = 10 is
+      6e-9 without and 1e-8 with.  So with seed 2 the source-free run is the better one beyond
+      rho = 10 by a factor 2, where with seed 0 the run with the source was better by 4 to 7: the
+      difference of item 9b in the aligned pair is the spread between seeds, not the source.
+   b. Seed 2 against seed 0, same configuration: 2.6 to 2.9 times lower in loss, 2.2 to 2.6 in dh,
+      with or without the source.  Inside the spread measured on Kerr (13 in loss, 5 in error).
 14. **A second stage for the tilted runs** (author, 2026-12-09: "we need to make second stages to
    the rotated cases").  Until now the 3-D network had only the static `StagedNet` of the October
    trial (no psi).  `model.StagedCorrection` now takes a `HybridNet` correction when the run is 3-D
