@@ -429,3 +429,10 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    `tools/plot_table_residual.py`, eval_data/table_residual/). FIX NOT DONE, the user's choice: (a) degree 5 in
    time in `sing_template.make_radial`, or (b) a table at a finer dt from `reference_1d/sph_reference.py`. After
    it the outer zone r = 10 - 24 (chi equation) is the next limit of window 0.
+41. 2026-12-09 (the user: "build the flag and send the test"): `sing_1d.py --tpl_tdeg 5` (degree-5 Lagrange in
+   time through 6 snapshots of the template table, cubic spline in r; `sing_template.py`; default 3 unchanged).
+   Mini checks in README (last paragraph): the trained window 0 re-evaluated with the flag has interior loss 1.4e-11
+   instead of 2.6e-11, end term unchanged (2.3e-11). One-window test `1d_T025_rinB_cluster_hw_keepH_tdeg5`
+   (`--keep_H --tpl_tdeg 5`), Mendieta short, job 1194769; grade against window 0 of the full run keeping the matrix
+   (held 5.4e-11): held loss per iteration, errors at t = 0.25, and the residual map again
+   (`--eval_tr` + `tools/plot_residual_where.py`) to see what is left in the shell and at the end slice.

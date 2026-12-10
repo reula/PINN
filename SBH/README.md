@@ -3416,3 +3416,21 @@ the table's time interpolation at degree 5 that part would be of order 1e-12, an
 (8e-12 interior) would be the next limit. Two ways to do it, NOT done: (a) degree-5 interpolation in time in
 `make_radial` (same table); (b) a table with a finer time step from `reference_1d/sph_reference.py` (the error of
 the cubic's time derivative goes as dt^3: dt = 0.005 would lower q about 4000x, with a table 4x larger).
+
+**`--tpl_tdeg 5`: the template table at degree 5 in time (2026-12-09, the user's go-ahead).** New flag of
+`sing_1d.py` (`sing_template.load_table(..., t_degree=5)`, `make_radial`): the table keeps the cubic spline in r of
+every snapshot and is interpolated in t by the Lagrange polynomial through the 6 snapshots around t (continuous in
+t; d_t jumps by order dt^5 at the snapshots; the equations are first order in time). Default 3 = the cubic spline
+in t, unchanged digit for digit (mini check, 200 iterations). Checks on the mini with the flag:
+1. the table's own residual inside the exact core (the trained window 0 of the run keeping the matrix, evaluated
+   with the flag): 6e-10 - 9e-9 at t = 0, r = 0.09 - 0.21 (cubic in t: 5e-8 - 2e-7), the same numbers as the nodes
+   interpolated at degree 5 in both variables for t <= 0.025; mean over the window in r = 0.09 - 0.225: 2.8e-10
+   (cubic in t: 4.4e-9). At t = 0.125 and 0.25 the cubic spline in r is what is left there (6e-10 at r = 0.11 with
+   either order in t; 2e-13 with degree 5 in r).
+2. the SAME trained network (trained with the cubic table) evaluated with the flag: einstein + gauge on base points
+   1.4e-11 (with the cubic table 2.6e-11), end term 2.3e-11 (unchanged). So half of the interior loss was the
+   time interpolation alone; the end term at t = 0.25 is not, and what a network trained with the new table does
+   there is the test's question.
+One-window test: `1d_T025_rinB_cluster_hw_keepH_tdeg5` = window 0 of the cluster-settings run + `--keep_H
+--tpl_tdeg 5` (Mendieta short, job 1194769, one A30, 4 chunks, seed 7, 4000 iterations), against window 0 of the
+full run keeping the matrix with the cubic table (`1d_T8_tplzz60_con_rinB_cluster_hw_keepH`: held 5.4e-11).
