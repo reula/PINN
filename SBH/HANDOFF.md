@@ -464,3 +464,14 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    the network correcting them; Brill-Lindquist data at t = 0), then step 3, moving cores. Not tested in
    `sing_ax.py`: several windows, `--z_c` off the origin. NOTHING RUNNING on Mendieta from SBH (the jobs there on
    11 Dec are the Stationary session's).
+45. 2026-12-11 (the user: "yes, run the off-centre test and build the two-hole version, and also send the two
+   holes"; then "now look at the runs in sbh project"): `sing_ax.py --d` (two holes at rest, superposed templates,
+   README "Two holes at rest"). RESULTS GRADED (rows 78 - 80 of TRIES_1D.md, README "Results at cluster settings:
+   the hole off the origin for two windows, and two holes at rest", plots/2026-12-11/): the hole at z = 1.5 for
+   two windows reproduces the one at the origin and hands off (7.5e-11, 6.2e-11; 1D 5.4e-11, 4.0e-11); two holes
+   d = 3 with the cores FROZEN fail (train stalls at 1e-5, the held end term runs away to 0.55: the superposition
+   is wrong at the core edges and the network cannot touch them); with `--open_core` the window converges to
+   3.6e-10 (one hole 7.2e-11), flat loss summand, constraints 1e-6 - 1e-5, reflection symmetric to 1e-6 without
+   being told. No yardstick for the two-hole error. NEXT (not launched): a second seed and a second window of the
+   open-core run (`--N_window 2 --tfinal 0.5`), then step 3, moving cores. Outputs in eval_data/<run>/ on the mini
+   (grid_w000.npz, report.npz, history.csv); the networks (window_*.pkl) stay on Mendieta under SBH/runs/.
