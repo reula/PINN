@@ -229,6 +229,11 @@ Manko-Novikov runs made in two gauges radius by radius, on chart-independent qua
 exact solution's point with the network's Ernst potential (the four invariant errors of
 `grade_exact.py`, the 4-D curvature, the surface mass): `plots/mn_gauges_profiles.png`.
 
+`scripts/plot_stages_vs_specref.py --pair <first stage> <second stage> <label> ...` (2026-12-11)
+puts the first and second stage of each amplitude on one plot, their error against the spectral
+reference radius by radius (from the profiles `stationary.specref` saves; `--reuse` makes them for a
+stage): `plots/stages_vs_specref.png`.
+
 `scripts/fresh_sample_loss.py <run> --ref <specref .npz>` (2026-12-11) puts a spectral reference
 through the run's own loss on the run's fresh samples: where its loss is above the network's, a
 distance between the two is the spectral reference's error, not the network's (found at S2 = -1/12

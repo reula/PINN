@@ -1988,5 +1988,16 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          two distances are the l <= 10 reference's errors; the width-20 network is 3.9e-8 in
          lambda and 7.8e-7 in h from the l <= 14 reference, and its mass agreement should be
          re-read against that reference too.  Open item 11.
+      6. **The two stages on one plot** (author: "put first and second stages on a unique
+         plot"): `scripts/plot_stages_vs_specref.py --pair <first> <second> <label> ...` (new)
+         draws the angular-rms error profiles saved by `stationary.specref` for both stages of
+         each amplitude, lambda and h, the first stage dashed and the second solid, the size of
+         the perturbation dotted: `plots/stages_vs_specref.png` (-1/24, -1/12, -1/6 against the
+         l <= 14 references; the stages' profiles were made with `stationary.specref <stage>
+         --nonlinear --tag l14 --reuse` after copying the first stage's `.npz` into the stage's
+         directory).  At -1/24 and -1/12 the second stage lies two to three orders below the
+         first at every radius; at -1/6 it flattens at 5e-9 in lambda and 8e-9 in h beyond
+         rho = 3, the reference's floor (item 2), while the first stage is 10 to 100 times
+         above it.
       5. l <= 20 at -1/4 (`ms_s2_025_w2`, tag `big_l20`, job 1196603): Newton 10 at 1.19e-12
          on its own points (`damp`, l <= 14: 2.1e-9), still running (2026-12-11).
