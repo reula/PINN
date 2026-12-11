@@ -1533,7 +1533,16 @@ g. The paper (Sec. on training) says "a dense inverse Hessian carried between bl
          cylindrical gauge (the exact chart is Weyl's, which is not harmonic for h).  The run that
          separates them is the plain harmonic twin, `mn_b1_r100_harm[_s<n>]`
          (`--gauge-source none`, the ordinary centre-of-mass flux), added to phase n; seeds 0, 1,
-         2: jobs 1196568, 1196569, 1196570.  Results: pending.
+         2: jobs 1196568, 1196569, 1196570.
+         Seed 0, `mn_b1_r100_harm_one`: loss 2.9e-12 (plateau stop at 37250, fresh ratio 1.07);
+         invariants in rho 1-3.16 2.8e-7 / 1.0e-7 / 1.2e-7 / 1.5e-7; K inner quarter 8.9e-7,
+         median 5.7e-8; surface mass beyond rho = 3 off by 1.2e-8; chart point to matched point
+         2.2e-2 next to the hole.  Against the same seed in the cylindrical gauge (4.4e-12; 1.8e-7
+         / 1.1e-7 / 1.7e-7 / 1.7e-7; 1.1e-6, 8.1e-8; 5e-9) it is level: lower in loss and
+         curvature, higher in e_VV and in the mass.  Against the weighted gauge (7.4e-12; 5.7e-7
+         / 1.5e-7 / 2.5e-7 / 1.4e-7; 2.1e-6, 1.8e-7; 2e-8) it is lower in everything but e_ff.
+         So in seed 0 it is the weight that costs, not the harmonic condition.  Seeds 1 and 2:
+         pending.
       4. During these runs the rejections of the block rule acted a few times (blocks that came
          back non-finite or above their start); all recovered.
       5. **Radius by radius** (author, 2026-12-11: "put numbers or plots"):
@@ -1648,7 +1657,7 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
    | `ab_none_st2_rar` (S2 = -1/12) | 1.2e-11 -> 1.8e-16 | 24500 | against the spectral reference: 1.45e-7 -> 1.7e-8 (dlambda 7.1e-9 -> 1.9e-9) | see c |
    | `ms_s2d_st2_rar` (S2 = -1/6) | 2.5e-10 -> 1.1e-14 | 26300 | against the spectral reference: 1.86e-6 -> 1.63e-6 (dlambda 2.2e-7 -> 2.3e-7) | see c; fresh loss 16 times |
    | `wr_unequal_st2_rar` | 1.1e-14 -> 1.2e-23 | 40000 (cap) | against the exact solution: rms dh 1.2e-8 -> 7.3e-13, dlambda 3.9e-10 -> 9.5e-14 | resumed (job 1195420) to the cap of 40000: loss 1.2e-23, fresh loss 17 times that |
-   | `wr_close4_st2_rar` | 1.7e-14 -> 3.7e-17 at 21800 | out of time | not graded yet | first block ROSE to 2.0e-9; resumed with the rule it started with (`ST_OLD=1`), job 1196559 |
+   | `wr_close4_st2_rar` | 1.7e-14 -> 6.9e-17 | 33400 (plateau) | against the exact solution: rms dh 7.6e-9 -> 3.3e-9, dlambda 4.4e-10 -> 2.4e-10 | first block ROSE to 2.0e-9; resumed with the rule it started with (`ST_OLD=1`), job 1196559; fresh samples 1.9e-16 to 1.5e-11, mean 4e4 times the training loss |
    | `wr_prod_st2_rar` | 5.6e-15 -> 9.1e3 | 200, stalled | failed | see a; redone, item 12 |
    | `wr_close35_st2_rar` | 8.0e-14 -> no step | 0, stalled | failed | see a; redone, item 12 |
    a. **The start of a stage can fail.**  With eps ~ 1e-9 the gradient with respect to the
@@ -1755,6 +1764,12 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
       stays at 3e-15 to 6e-15; of five fresh samples four are at 1 to 5 times the training
       loss and one at 5.4e-12, 1800 times.  The same behaviour as the Manko-Novikov stage of
       item 13, in another problem with the cylindrical gauge source.
+   f. **The Weyl stages and their fresh samples.**  All four Weyl tests use the cylindrical gauge
+      source, and all their stages show the heavy tail on fresh samples, more the closer the
+      inner sphere: `wr_unequal_st2_rar` mean fresh loss 17 times the training loss (error of h
+      1.6e4 times lower), `wr_close35_st2_rar` 360 times (8.6 times lower), `wr_close4_st2_rar`
+      4e4 times (2.3 times lower).  The stages in harmonic gauges: Kerr 2.4, quadrupole 0.7 to
+      16, 3-D Manko-Novikov 0.75.
 13. **Why `mn_b1_r100_st2_rar` does not descend: the cylindrical gauge source next to the axis
    (2026-12-11; author: "can we put some more points or distribute them better?").**
    a. `scripts/residual_where.py <run>` (new): the per-point interior loss on 131072 uniform
