@@ -223,6 +223,16 @@ is not exact there: `scripts/axis_residuals.py <run>` prints the residuals on th
 by radius and angle, the largest points; `--exact`: the rounding floor of the exact solution).
 Paper/NOTES.md, second-stage section, item 13.
 
+`scripts/compare_mn_gauges.py --pair <run in gauge 1> <run in gauge 2> ...` (2026-12-11) compares
+Manko-Novikov runs made in two gauges radius by radius, on chart-independent quantities taken at the
+exact solution's point with the network's Ernst potential (the four invariant errors of
+`grade_exact.py`, the 4-D curvature, the surface mass): `plots/mn_gauges_profiles.png`.
+
+`scripts/fresh_sample_loss.py <run> --ref <specref .npz>` (2026-12-11) puts a spectral reference
+through the run's own loss on the run's fresh samples: where its loss is above the network's, a
+distance between the two is the spectral reference's error, not the network's (found at S2 = -1/12
+with the l <= 10 reference, and at -1/6, -1/4; Paper/NOTES.md, second-stage section, item 14).
+
 `scripts/grade_exact.py <run>` grades a `--kerr` or `--mn-beta` run, aligned or tilted
 (`--rotate-deg`), against its exact solution in the same chart (by region, surface mass,
 centre-of-mass and rotation fluxes); `scripts/geometry_stationary_runs.py <run>` does the 4-D

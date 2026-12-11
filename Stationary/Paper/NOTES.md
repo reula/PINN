@@ -1529,6 +1529,25 @@ g. The paper (Sec. on training) says "a dense inverse Hessian carried between bl
          2: jobs 1196568, 1196569, 1196570.  Results: pending.
       4. During these runs the rejections of the block rule acted a few times (blocks that came
          back non-finite or above their start); all recovered.
+      5. **Radius by radius** (author, 2026-12-11: "put numbers or plots"):
+         `scripts/compare_mn_gauges.py` (new) evaluates the four invariant errors (rms over 24
+         directions), the curvature error (median) and the surface mass on 25 spheres, for the
+         six runs; `plots/mn_gauges_profiles.png` and `.json`.  Weighted over cylindrical, the
+         geometric mean of each profile over a band of chart radius, seeds 0 / 1 / 2:
+         | | rho 1-1.5 | rho 1.5-3.2 | rho 3.2-10 |
+         |---|---|---|---|
+         | e_VV | 2.5 / 3.4 / 2.4 | 1.3 / 4.5 / 2.3 | 3.1 / 2.9 / 2.6 |
+         | e_pp | 1.0 / 12.6 / 3.8 | 1.9 / 5.8 / 6.0 | 2.0 / 4.3 / 4.1 |
+         | e_Vp | 1.2 / 8.4 / 3.5 | 1.7 / 3.9 / 4.8 | 1.7 / 3.6 / 4.6 |
+         | e_ff | 0.7 / 8.3 / 3.6 | 1.7 / 8.4 / 2.9 | 1.1 / 3.5 / 4.5 |
+         | K | 1.6 / 2.7 / 3.2 | 1.3 / 4.4 / 3.0 | 1.6 / 5.6 / 2.0 |
+         | surface mass | 0.6 / 19.5 / 7.1 | 2.3 / 1.8 / 4.3 | 3.5 / 2.0 / 4.3 |
+         52 of the 54 ratios are above 1 (the two below are seed 0 at the hole: e_ff and the
+         mass).  Sizes in the cylindrical gauge, seed 0, the three bands: e_VV 4.2e-7, 8.4e-8,
+         1.8e-8; K 6.0e-6, 4.3e-7, 9.0e-8; mass 3.7e-8, 5.7e-9, 5.5e-9.  Both gauges have their
+         error at the hole and the same radial shape; the weighted gauge sits above by a factor
+         that does not depend much on the radius.  Beyond rho = 10 the invariant errors are
+         those of the matching (item b) and are shaded in the figure.
 ## A second stage on every paper run (2026-12-09, phases h, f, g)
 
 Author, 2026-12-09: "all of them. We can start with those that use the axisymmetric code, for that
@@ -1743,3 +1762,57 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
       to zero in the network the source is b rho_cyl^2 / r^2 times d ln rho_cyl, regular.  It needs
       a new first training (a stage cannot remove the a of its first stage) and applies to the
       aligned runs only.
+14. **The spectral references are the less accurate side of the comparison at S2 = -1/12 and
+   beyond (2026-12-11; author: "the spectral reference or something in between is not that
+   accurate for the comparison").**  Confirmed, three ways.
+   a. **A finer spectral reference at S2 = -1/12.**  `specref_nonlinear_l14` (l <= 14, 48
+      radial, 1824 unknowns; made 2026-11-07, VERIFICATION.md item C) differs from the
+      reference used for the gradings, `specref_nonlinear_fine` (l <= 10, 36 radial), by rms
+      dh 1.71e-8, dlambda 1.92e-9; by region 3.51e-8, 2.74e-9, 2.56e-9, 2.60e-9.  The stage
+      `ab_none_st2_rar` is at 1.73e-8, 1.89e-9 from the l <= 10 reference; by region 3.54e-8,
+      2.77e-9, 2.58e-9, 2.62e-9: the same numbers to 1%, in every region.  Against the l <= 14
+      reference the stage is at **rms dh 4.71e-10, dlambda 4.38e-11** (by region 9.7e-10,
+      8.2e-11, 2.3e-11, 2.4e-11), the first stage `ab_none_w2` at 1.44e-7, 5.75e-9.  So the
+      stage lowers the error of h 300 times at -1/12, as at -1/24 (330), and the 1.7e-8 of
+      item 10 was the error of the l <= 10 reference.
+   b. **The spectral reference through the network's own loss.**  `scripts/fresh_sample_loss.py
+      <run> --ref <npz>` (new option) evaluates the run's loss function on the spectral field,
+      on the run's fresh samples.  (The reference's own figure, `info.steps[-1].loss` of its
+      json, is the same loss on the 2500 to 4000 points it was fitted on.)
+      | S2 | spectral reference | its loss, own points | its loss, fresh samples | first stage, fresh | stage, fresh |
+      |---|---|---|---|---|---|
+      | -1/24 | `fine` (l <= 10, 36 radial) | 4.0e-17 | 4.6e-16 | 3.2e-12 (training) | 3.8e-17 |
+      | -1/12 | `fine` | 1.6e-13 | 5.0e-13 | 1.2e-11 | 1.2e-16 |
+      | -1/12 | `l14` (l <= 14, 48 radial) | 1.6e-18 | 2.1e-17 | | |
+      | -1/6 | `fine` | 1.4e-9 | 6.9e-9 | 2.5e-10 (training) | 1.9e-13 |
+      | -1/4 | `damp` (l <= 14, 48 radial) | 2.1e-9 | 2.9e-6 | 2.1e-10 | 6.0e-13 |
+      | -0.30 | `big_l20` (l <= 20, 48 radial) | 5.3e-9 | being computed | 1.7e-7 | 1.5e-10 |
+      At -1/12 the l <= 10 reference satisfies the equations 4000 times worse than the stage,
+      and the l <= 14 one 6 times better: the grading against l <= 14 is a grading of the
+      network.  At -1/6 the reference is 27 times worse than the FIRST stage and 4e4 times
+      worse than the stage; at -1/4, 1e4 and 5e6 times, and its loss on fresh points is 1400
+      times its loss on its own 4000 points: there the least-squares solution fits its
+      collocation points.  At -1/24 reference and stage are within a factor 12, the reference
+      the worse one.
+   c. **Two networks against each other** (`scripts/run_difference.py <first stage> <stage>`).
+      At -1/4 the first stage and its stage differ by rms dh 6.7e-7 over the shell and by
+      7.2e-8, 5.3e-9, 2.1e-9 in rho 3-10, 10-30, 30-100, where BOTH are 2.1e-6 to 2.3e-6 from
+      the spectral reference; in dlambda 2.4e-8 against 2.0e-7.  At -0.30: 4.5e-6 (3.8e-8 and
+      3.2e-8 in the two outer regions, against 2.9e-6 and 3.8e-6), dlambda 5.6e-7 against
+      1.3e-5.  At -1/6: 7.8e-7 against 1.86e-6 and 1.63e-6.  A stage is built on its first
+      stage, so a mode the loss does not see would be common to both; with a and b that is not
+      the reading needed here.
+   d. **Consequences.**  (1) The distances quoted so far at S2 = -1/6, -1/4 and -0.30 (first
+      stages and stages, in these notes and in the paper's hard-end paragraph: 1.9e-6, 3.3e-6,
+      1.6e-5 in h; 2.2e-7, 2.0e-7, 1.3e-5 in lambda) are errors of the spectral references, i.e.
+      upper bounds for the networks, not their errors.  (2) Item 10c's inference is confirmed
+      at -1/12 and its "probably" can go; item 11b likewise.  (3) By the difference of the two
+      networks (c), the first-stage errors are about 8e-7 (-1/6), 7e-7 (-1/4) and 4.5e-6
+      (-0.30) in h, if the stages are much better, which their losses say and no reference yet
+      shows.
+   e. **Finer spectral references queued** (Mendieta, `mendieta_specref.sbatch`, the settings
+      of the l <= 14 reference at -1/12: 4000 + 600 points, 14 Gauss-Newton steps): l <= 14, 48
+      radial at -1/6 (`ms_s2d_w2`, tag `l14`, job 1196601) and at -1/24 (`ms_s2h_w2`, 1196602);
+      l <= 20, 48 radial at -1/4 (`ms_s2_025_w2`, tag `big_l20`, 1196603).  Nothing queued at
+      -0.30, where l <= 20 already stalls at 5e-9 on its own points.  The l <= 14 reference
+      of -1/12 was copied from the hub's disk to the cluster.  Results: pending.
