@@ -2073,6 +2073,20 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          - -1/6 `big_l20` (1196806): started 21:50 UTC.  -1/4 `l20_r64` (1196805): cancelled at the
            author's word (2026-12-11), since it is the size that ran out of memory at -1/6; the
            l <= 20, 48-radial reference at -1/4 is `big_l20` of item 8 (job 1196603), already made.
+      9. **More collocation points for the reference?** (author, 2026-12-11: "would more
+         collocation points help? is it feasible?").  The references are least-squares fits
+         on 4000 interior + 600 boundary random points: at l <= 20, 48 radial that is 528
+         (radial x angular) modes per field, 7.6 points per mode, and their loss on fresh
+         points is far above their loss on their own points (item b: 30 times at -1/6 with
+         l <= 14, 1400 times at -1/4 with l <= 14), which is what too few points look like.
+         Feasible: the Jacobian is rows x unknowns doubles (60418 x 2544 = 1.2 GB now; host
+         memory of the least-squares step about 16 times that, GPU peak 5 GB); twice the
+         points is 2.5 GB, about 40 GB on the host of a 64 GB node and 10 GB on the card --
+         the size of the l <= 20, 64-radial job that failed, which had the default allocator.
+         Test queued: l <= 20, 48 radial with 8000 + 1200 points at -1/4, platform allocator,
+         58 GB (`big_l20_n8k` on `ms_s2_025_w2`, job 1196865; variables exported in the shell).
+         What it should show if points are the limit: a higher loss on its own points, a lower
+         one on fresh points, and the flat 2.3e-7 beyond rho = 3 going down.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
