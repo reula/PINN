@@ -2031,6 +2031,16 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          Queued (Mendieta, `mendieta_specref.sbatch` on `runs/ms_s2d_w2`, 2026-12-11 19:30
          UTC): l <= 20, 48 radial (tag `big_l20`, job 1196769); l <= 14, 64 radial (`l14_r64`,
          1196770); l <= 20, 64 radial with 6000 + 800 points (`l20_r64`, 1196771).
+         THOSE THREE WERE WRONG: passed as `sbatch --export=ALL,SPECREF_ARGS="--ls 0,2,...",...`,
+         and `--export` splits at the commas of the mode list, so the jobs ran with `--ls 0`, 32
+         radial, no tag settings (l = (0,), 96 unknowns, 12 min each, |r| stuck at 0.76) and
+         wrote `specref_nonlinear_{big_l20,l14_r64,l20_r64}.*` into `runs/ms_s2d_w2` (deleted
+         2026-12-11 20:55 UTC; one resubmission, 1196801, had already found the json and
+         skipped).  The same mistake at -1/4 (1196772, 1196773) was cancelled before it wrote.
+         Resubmitted with the variables exported in the shell, as the earlier reference jobs
+         were (`export SPECREF_ARGS=... SPECREF_TAG=...; sbatch -J ... mendieta_specref.sbatch
+         <run>`): -1/6 `l14_r64` 1196802, `l20_r64` 1196803, `big_l20` 1196806; -1/4 `l14_r64`
+         1196804, `l20_r64` 1196805.  A job's first `[specref] modes l = ...` line is the check.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
@@ -2051,7 +2061,8 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          7.0e-6 and 3.9e-7 at -1/4 are therefore bounds too; against this reference the
          width-20 network is at 6.6e-6, 3.8e-7 (unchanged, its own error dominates there).
          Author: "do the same for 1/4".  Queued on `runs/ms_s2_025_w2` (2026-12-11 19:40 UTC):
-         l <= 14, 64 radial (`l14_r64`, job 1196772) and l <= 20, 64 radial with 6000 + 800
-         points (`l20_r64`, 1196773); `big_l20` (48 radial) is the one above.
+         l <= 14, 64 radial (`l14_r64`) and l <= 20, 64 radial with 6000 + 800 points
+         (`l20_r64`); `big_l20` (48 radial) is the one above.  Jobs 1196772, 1196773 carried the
+         `--export` mistake of item 7 and were cancelled; the real ones are 1196804, 1196805.
       5. l <= 20 at -1/4 (`ms_s2_025_w2`, tag `big_l20`, job 1196603): Newton 10 at 1.19e-12
          on its own points (`damp`, l <= 14: 2.1e-9), still running (2026-12-11).
