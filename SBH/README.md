@@ -3675,3 +3675,70 @@ Mini smoke runs (mini settings, 500 iterations, window 0, d = 3): held loss befo
 loss summand sits at the cores: 8e-4 in r < 0.3 about each hole against 3e-6 beyond r = 2. As item 3 says, the
 superposition is wrong at the core edges at the 8% level and with frozen cores the network cannot repair it there.
 1.7 times the one-hole cost per iteration on the mini.
+
+### Results at cluster settings: the hole off the origin for two windows, and two holes at rest (2026-12-11)
+
+Three Mendieta runs (one A30 each, cluster settings, the base flags + `--keep_H`, seed 7; logs
+`runs/slurm_*.out`, outputs copied to `eval_data/`; plots in `plots/2026-12-11/`: `loss_ax_runs.png` (all five
+runs, held panel), `rays_ax_one_hole_zc15_t05.png` / `_t025.png`, `err_r_ax_one_hole_zc15_t05.png`,
+`two_holes_frozen_cores.png`, `two_holes_open_cores.png`).
+
+**One hole at z_c = 1.5, two windows to t = 0.5** (`ax_T05_rinB_cluster_hw_keepH_zc15`, job 1196547, 47 min):
+the two things the one-hole check had not tested, the puncture off the origin and the hand-off on the 22 Cartesian
+fields.
+
+| | 1D code | axisymmetric, hole at the origin (one window) | axisymmetric, hole at z = 1.5 |
+|---|---|---|---|
+| held loss, window 0 (4000 iterations) | 5.4e-11 | 7.2e-11 | 7.5e-11 |
+| held loss, window 1 | 4.0e-11 | | 6.2e-11 |
+| seconds, windows 0 / 1 | 1346 / 1067 | 1408 | 1410 / 1160 |
+| alpha at t = 0.5, rms r = 0.225-0.5 / 0.5-1 / 1-3 | 5.9e-6 / 1.4e-6 / 2.3e-7 | | 5.8e-6 / 1.3e-6 / 5.1e-7 |
+| chi, the same bands | 1.3e-6 / 9.5e-7 / 4.5e-7 | | 1.3e-6 / 9.4e-7 / 5.6e-7 |
+| Khat, the same bands | 4.5e-7 / 2.3e-7 / 2.2e-7 | | 1.0e-6 / 9.3e-7 / 7.1e-7 |
+| B, the same bands | 1.5e-6 / 3.2e-7 / 9.0e-8 | | 1.5e-6 / 4.4e-7 / 5.3e-7 |
+| max abs(m/M - 1) at t = 0.5, r = 0.225-0.5 / 0.5-1 / 1-3 / 3-10 | 5.8e-8 / 1.9e-7 / 2.9e-6 / 2.4e-5 | | 2.4e-7 / 4.1e-7 / 2.9e-6 / 1.3e-4 |
+
+1. Window 0 is the run at the origin again (7.5e-11 against 7.2e-11; errors at t = 0.25 within 10% of that run's):
+   the position of the puncture costs nothing, r and z about the puncture do their job.
+2. The hand-off works: window 1 starts from the Cartesian fields of window 0 and ends at 6.2e-11 (the 1D code's
+   window 1: 4.0e-11), the same ratio as in window 0. At t = 0.5 alpha and chi have the 1D run's errors; Khat and B
+   are 2 - 6 times higher in r = 0.5 - 3 (7e-7 - 9e-7 against 2e-7 - 3e-7), as in window 0 but a little more. The
+   non-spherical parts stay at 1e-7 - 1e-6 everywhere; the spread between the five rays is 1e-7 inside r = 1 and
+   grows outward (1e-6 at r = 3 - 10), i.e. the axisymmetric freedom is used most in the outer zone.
+3. The mass: the 1D run's inside r = 3, 5 times worse in r = 3 - 10 (1.3e-4 against 2.4e-5) and 3 times at
+   r = 10 - 20 (1.6e-3 against 5.5e-4): the outer zone, where the ray spread is largest.
+
+**Two holes at rest, d = 3, window 0** (`ax2_T025_d3_rinB_cluster_hw_keepH`, job 1196577, and `_opencore`,
+1196578; 37 min each, 13.0 GB on the GPU, 19576 parameters; held loss before training 7.9e-4 in both, the one-hole
+run's 3.8e-4):
+
+| | cores frozen | cores open (`--open_core`) |
+|---|---|---|
+| held loss at iteration 1000 / 2000 / 4000 | 6.9e-5 / 3.4e-5 / 5.5e-1 | 4.3e-7 / 7.5e-9 / **3.6e-10** |
+| best held (kept) | 1.9e-5 at iteration 1750 | 3.6e-10 at 4000 |
+| train loss at 4000 | 6.9e-6 | 3.3e-10 |
+| loss summand on the grid at t = 0.25, mean / max | 1.6e-7 / 4.0e-5 | 2.5e-11 / 2.2e-10 |
+| summand in r < 0.3 / 0.3-0.5 / 0.5-1 / 1-2 / 2-4 / 4-12 of the nearest puncture | 2.1e-5 / 3.1e-6 / 3.5e-7 / 3.5e-7 / 1.1e-7 / 9.3e-8 | 5.0e-11 / 4.5e-11 / 3.0e-11 / 3.5e-11 / 2.6e-11 / 2.3e-11 |
+| rms chi H in the same bands | 4.3e-4 / 3.6e-4 / 2.8e-4 / 2.9e-4 / 8.8e-5 / 1.0e-5 | 2.0e-6 / 2.7e-6 / 2.9e-6 / 3.1e-6 / 2.8e-6 / 9.3e-7 |
+| rms chi M in the same bands | 1.5e-2 / 8.5e-4 / 4.1e-4 / 4.7e-4 / 2.2e-4 / 7.7e-5 | 2.3e-5 / 1.1e-5 / 1.1e-5 / 1.0e-5 / 5.8e-6 / 1.7e-6 |
+| reflection z -> -z, max over the grid: alpha / chi / Khat / beta^z | 8.0e-5 / 1.6e-4 / 3.4e-4 / 5.1e-4 | 1.3e-6 / 1.8e-6 / 4.8e-6 / 1.1e-5 |
+
+1. With the cores frozen the run fails as the mini smoke run foresaw: the loss summand sits at the core edges
+   (2e-5 inside r = 0.3 against 1e-7 beyond r = 2), the training loss stalls at 1e-5, and from iteration 2000
+   the held END term runs away (3e-5, 2e-4, 3e-3, 2e-2, ..., 0.55 at 4000) while the training loss keeps
+   falling: the network fits the end-slice draw it is given and not the end slice. The kept state (1.9e-5)
+   is not a solution either: chi H 3e-4, chi M 1e-2 next to the holes, the reflection symmetry broken at 1e-4.
+2. With the cores open the window converges: held 3.6e-10 at 4000 iterations and still falling 10% per 250
+   (the one-hole run: 7.2e-11), the training and held losses equal, no runaway. The loss summand is flat over
+   the plane (2e-11 to 5e-11 in every band, max 2.2e-10: no excess at the cores), the constraints chi H 2e-6
+   to 3e-6 and chi M 1e-5 everywhere inside r = 4, and the solution is reflection symmetric to 1e-6 (alpha,
+   chi), 5e-6 (Khat) and 1e-5 (beta^z) without being told. Fields on the axis: alpha 0.48 at the core edges and
+   0.73 between the holes, chi 0.054 and 0.31. The companion's imprint is what the superposition lacks: the
+   network corrects the fields at the core edges, which the frozen-core run could not.
+3. So the two-hole problem is solved to 4e-10 in one window by the network correcting superposed templates, 5
+   times above the one-hole loss. What is not known is the error: there is no yardstick. The next check is
+   self-consistency: a second seed (the spread between seeds), a second window (the hand-off with two holes),
+   and the symmetry and constraints as above. Then the holes have to move (step 3).
+
+Plots: `plots/2026-12-11/two_holes_open_cores.png` (fields, loss summand, constraints, symmetry), `two_holes_frozen_cores.png`,
+`loss_ax_runs.png`.
