@@ -107,8 +107,8 @@ Kerr plus quadrupole & loss & $2.9\e{-12}$ & $8.2\e{-13}$ & $2.1\e{-14}$\\
 the same, shell 1 to 100 & loss & $3.3\e{-11}$ & $1.4\e{-11}$ & $4.4\e{-12}$\\
  & error in $h$ & $2.6\e{-7}$ & $1.7\e{-7}$ & $7.6\e{-8}$\\
 \addlinespace
-Kerr, second stage & loss & $6.1\e{-16}$ & $1.6\e{-17}$ & queued\\
- & error in $h$ & $4.4\e{-9}$ & $2.4\e{-10}$ & \\
+Kerr, second stage & loss & $6.1\e{-16}$ & $1.6\e{-17}$ & $2.7\e{-20}$\\
+ & error in $h$ & $4.4\e{-9}$ & $2.4\e{-10}$ & $5.9\e{-12}$\\
 \addlinespace
 Kerr, second stage, & loss & not run & $1.6\e{-19}$ & $3.2\e{-19}$\\
 \quad residual-selected points & error in $h$ & & $2.5\e{-11}$ & $2.8\e{-11}$\\
@@ -119,7 +119,7 @@ Kerr, second stage, & loss & not run & $1.6\e{-19}$ & $3.2\e{-19}$\\
 \item \textbf{First training, restart rule against the old rule.} Lower in all three seeds: 3.6, 12 and 3.2 times in loss, 1.6, 2.4 and 2.0 times in error. On the quadrupole problems, 140 times in loss and 14 in error (shell 1 to 10), 7.5 and 3.4 (shell 1 to 100).
 \item \textbf{Against never restarting.} Lower in seeds 0 and 1 (150 and 20 times in loss), equal in seed 2, where the run that never restarts did not get stuck. On the quadrupole problems 40 and 3 times lower in loss.
 \item \textbf{Reproducibility.} Over the three seeds the restart rule's loss spans a factor 2.6 and its error 1.3. The old rule: 4 and 2. Never restarting: 57 and 18.
-\item \textbf{Second stage.} The restart rule gives what never restarting gave, within a factor 2 in loss and 1.1 in error. It triggered once in 213 blocks, and that restart did not move the flat end of the run. So it does no harm there, and the flat end near $2\e{-19}$ is not a stuck state that a restart releases. Second stages on other problems have since gone flat at $10^{-20}$ to $10^{-22}$, so the level depends on the problem.
+\item \textbf{Second stage.} The restart rule gives what never restarting gave, within a factor 2 in loss and 1.1 in error. It triggered once in 213 blocks, and that restart did not move the flat end of the run. So it does no harm there, and the flat end near $2\e{-19}$ is not a stuck state that a restart releases. Second stages on other problems have since gone flat at $10^{-20}$ to $10^{-22}$, so the level depends on the problem. The plain second stage (uniform points) under the restart rule ended at $2.7\e{-20}$ in loss and $5.9\e{-12}$ in error, at the limit of 40000 iterations: 600 times below the run that never restarts. That difference is not the rule's. The rule restarted twice in 160 blocks, first at iteration 14750, and up to iteration 10000 the two runs agree ($2.4\e{-17}$ and $2.0\e{-17}$). There the run that never restarts drew a sample on which its loss was 60 times higher (the remark below), needed 15 blocks to come back, and was stopped by the plateau rule at 14250; the new run met no such sample and went on.
 \item \textbf{Cost.} Under the restart rule the first training does not stop by itself: four of the five runs ran into the cap and the fifth stopped at 38250 iterations, where the old rule stopped at 21500 to 31750. At the cap the loss was still falling, by about 6\% per 3000 iterations.
 \end{enumerate}
 A remark that is not about the rule. At a loss of $10^{-17}$ the uniform sampling no longer represents the loss: one redraw gave 60 times the loss at the same parameters (the spike in the orange curve of the bottom panel). Selecting half of the points by their residual, redrawn every 100 iterations (yellow), removes those jumps; that run reached an error of $2.5\e{-11}$ in $h$.
@@ -131,13 +131,13 @@ Established:
 \item in a second stage those drops end the descent (two runs against one);
 \item a stuck state exists in the first training, and a restart from the identity releases it; a run that never restarts may or may not enter it (two seeds of three did);
 \item in a first training the restart rule is better than the old one (three seeds and two other problems, all in the same direction) and at least as good as never restarting;
-\item in a second stage the restart rule does no harm.
+\item in a second stage the restart rule does no harm (two pairs of runs);
+\item a second stage can be ended by one bad sample: with uniform points, the two plain stages differ 600 times in loss for that reason and not for the rule.
 \end{enumerate}
 Open:
 \begin{enumerate}[resume]
-\item the plain second stage under the restart rule (the one empty cell of the table) is queued;
 \item whether a higher cap on the iterations still pays in the first training;
-\item the start of a second stage can fail on other problems. The correction is scaled by the first stage's error ($10^{-9}$), so its gradient is tiny next to the loss, a first step from the identity changes the loss by less than its rounding, and the line search either leaves the region where the network is finite or hands back a far worse point. Two of thirteen stages failed that way and two more recovered from a block that raised the loss by $10^{4}$ to $10^{7}$. This does not depend on the rule between blocks. Rejecting the block that rises (Section~\ref{sec:pass}, item 5) limits the damage; the scaling of the first step is not fixed yet.
+\item the start of a second stage can fail on other problems. The correction is scaled by the first stage's error ($10^{-9}$), so its gradient is tiny next to the loss, a first step from the identity changes the loss by less than its rounding, and the line search either leaves the region where the network is finite or hands back a far worse point. Two of thirteen stages failed that way and two more recovered from a block that raised the loss by $10^{4}$ to $10^{7}$. This does not depend on the rule between blocks. Rejecting the block that rises (Section~\ref{sec:pass}, item 5) limits the damage. Since then the first step of a block that starts from the identity is scaled: $H_0 = (f/|g|^2)\,I$, with $f$ the loss and $g$ its gradient at the block's start, so that the first trial step is the one that would bring a linear model of the loss to zero. With it the two failed stages start to descend ($5.6\e{-15}$ to $6.4\e{-17}$ in 4000 iterations, and $8.0\e{-14}$ to $1.2\e{-14}$ in 3400; both still running).
 \end{enumerate}
 
 \section{What we would pass on}\label{sec:pass}
@@ -150,7 +150,7 @@ Open:
 \end{enumerate}
 
 \section{For reproduction}
-Code: \code{stationary/train.py}, function \code{ssbroyden\_phase}. Defaults since 9 December 2026: the restart rule with \code{-{}-qn-stuck-tol 1e-3}; \code{-{}-qn-stuck-tol 0} never restarts; \code{-{}-qn-old-block-rule} is the old rule. Since 10 December a block that raised the loss is rejected (\code{-{}-no-qn-reject-increase} keeps it); the runs of this report were made before that. Each block's log line ends with its gain and whether it caused a restart. The resets of the old rule are counted from a log by \code{scripts/count\_h\_resets.py}; the figure is made by \code{Paper/fig\_block\_rule.py}.
+Code: \code{stationary/train.py}, function \code{ssbroyden\_phase}. Defaults since 9 December 2026: the restart rule with \code{-{}-qn-stuck-tol 1e-3}; \code{-{}-qn-stuck-tol 0} never restarts; \code{-{}-qn-old-block-rule} is the old rule. Since 10 December a block that raised the loss is rejected (\code{-{}-no-qn-reject-increase} keeps it); the runs of this report were made before that, except the plain second stage under the restart rule. Each block's log line ends with its gain and whether it caused a restart. The resets of the old rule are counted from a log by \code{scripts/count\_h\_resets.py}; the figure is made by \code{Paper/fig\_block\_rule.py}.
 \begin{center}\small
 \begin{tabular}{p{0.44\textwidth}p{0.5\textwidth}}
 \toprule
@@ -165,7 +165,7 @@ Manko--Novikov, shell 1 to 100: old rule, never restart & \code{mn\_b1\_r100\_on
 Kerr seeds 1, 2 under the three rules & \code{kerr\_a06\_r100\_\{old,keep,restart\}\_s\{1,2\}\_one}\\
 Manko--Novikov under the restart rule & \code{mn\_b1\_restart\_one}, \code{mn\_b1\_r100\_restart\_one}\\
 Kerr second stage, residual-selected points, restart rule & \code{kerr\_a06\_r100\_st2\_rar\_restart}\\
-queued: Kerr second stage, restart rule & \code{kerr\_a06\_r100\_st2\_restart}\\
+Kerr second stage, restart rule & \code{kerr\_a06\_r100\_st2\_restart}\\
 \bottomrule
 \end{tabular}
 \end{center}

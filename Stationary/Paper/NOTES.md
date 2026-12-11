@@ -1249,8 +1249,15 @@ e. Confirmation runs, submitted 2026-12-09: phase j (jobs 1194720, 1194721: `ker
       2.8e-12, rms dh 8.4e-8 (old rule, `mn_b1_r100_src_one`: 2.5e-11 and 2.5e-7; source-free
       under the restart rule: 4.4e-12 and 7.6e-8).  The plain
       Kerr second stage under the restart rule, the missing cell of the report's table
-      (`kerr_a06_r100_st2_restart`, added to phase m): job 1195419, 9.5e-20 at 30250 iterations
-      on 2026-12-11 and still falling (never restart 1.6e-17, old rule 6.1e-16).
+      (`kerr_a06_r100_st2_restart`, added to phase m): job 1195419, ended at the cap (39750):
+      loss 2.7e-20 (fresh 6.5e-20), rms dh 5.9e-12, dV 3.5e-12, dpsi 2.8e-13 (never restart
+      1.6e-17 and 2.4e-10, old rule 6.1e-16 and 4.4e-9).  The 600 times are NOT the rule's: it
+      restarted twice in 160 blocks (blocks 59 and 149; one block rejected for rising, 149), and
+      up to 10000 iterations the two runs agree (2.4e-17 against 2.0e-17).  At block 42 the
+      never-restart stage `kerr_a06_r100_st2_hfix` drew the sample that gave 60 times the loss
+      (1.5e-17 -> 8.9e-16), needed 15 blocks to come back and was stopped by the plateau rule at
+      14250; the new run met no such sample.  The report's table, its items and its PDF are
+      updated (2026-12-11).
    5. **Correction to item 8 of the second-stage section and to the report's first version: the
       same-sample test is not vacuous.**  A block CAN end above its own starting loss on its own
       sample: the strong-Wolfe search, when it fails, can hand back a trial point with a higher
@@ -1640,7 +1647,7 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
    | `ms_s2h_st2_rar` (S2 = -1/24) | 3.1e-12 -> 5.0e-17 | 16500 | against the spectral reference: 1.0e-7 -> 3.1e-10 (dlambda 2.7e-9 -> 1.0e-10) | |
    | `ab_none_st2_rar` (S2 = -1/12) | 1.2e-11 -> 1.8e-16 | 24500 | against the spectral reference: 1.45e-7 -> 1.7e-8 (dlambda 7.1e-9 -> 1.9e-9) | see c |
    | `ms_s2d_st2_rar` (S2 = -1/6) | 2.5e-10 -> 1.1e-14 | 26300 | against the spectral reference: 1.86e-6 -> 1.63e-6 (dlambda 2.2e-7 -> 2.3e-7) | see c; fresh loss 16 times |
-   | `wr_unequal_st2_rar` | 1.1e-14 -> 1.2e-22 at 22000 | out of time (6 h) | not graded yet | flat from 20000; resumed, job 1195420 (5.0e-23 at 30300) |
+   | `wr_unequal_st2_rar` | 1.1e-14 -> 1.2e-23 | 40000 (cap) | against the exact solution: rms dh 1.2e-8 -> 7.3e-13, dlambda 3.9e-10 -> 9.5e-14 | resumed (job 1195420) to the cap of 40000: loss 1.2e-23, fresh loss 17 times that |
    | `wr_close4_st2_rar` | 1.7e-14 -> 3.7e-17 at 21800 | out of time | not graded yet | first block ROSE to 2.0e-9; resumed with the rule it started with (`ST_OLD=1`), job 1196559 |
    | `wr_prod_st2_rar` | 5.6e-15 -> 9.1e3 | 200, stalled | failed | see a; redone, item 12 |
    | `wr_close35_st2_rar` | 8.0e-14 -> no step | 0, stalled | failed | see a; redone, item 12 |

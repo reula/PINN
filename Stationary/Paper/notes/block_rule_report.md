@@ -121,8 +121,8 @@ Other problems, one run each:
 | | error in h | 8.6e-8 | 4.2e-8 | 6.3e-9 |
 | the same, shell 1 to 100 | loss | 3.3e-11 | 1.4e-11 | 4.4e-12 |
 | | error in h | 2.6e-7 | 1.7e-7 | 7.6e-8 |
-| Kerr, second stage | loss | 6.1e-16 | 1.6e-17 | queued |
-| | error in h | 4.4e-9 | 2.4e-10 | |
+| Kerr, second stage | loss | 6.1e-16 | 1.6e-17 | 2.7e-20 |
+| | error in h | 4.4e-9 | 2.4e-10 | 5.9e-12 |
 | Kerr, second stage, residual-selected points | loss | not run | 1.6e-19 | 3.2e-19 |
 | | error in h | | 2.5e-11 | 2.8e-11 |
 
@@ -139,6 +139,13 @@ Other problems, one run each:
    flat end of the run. So it does no harm there, and the flat end near 2e-19 is not a stuck
    state that a restart releases. Second stages on other problems have since gone flat at 1e-20
    to 1e-22, so the level depends on the problem.
+   The plain second stage (uniform points) under the restart rule ended at 2.7e-20 in loss and
+   5.9e-12 in error, at the limit of 40000 iterations: 600 times below the run that never
+   restarts. That difference is not the rule's. The rule restarted twice in 160 blocks, first
+   at iteration 14750, and up to iteration 10000 the two runs agree (2.4e-17 and 2.0e-17).
+   There the run that never restarts drew a sample on which its loss was 60 times higher (the
+   remark below), needed 15 blocks to come back, and was stopped by the plateau rule at 14250;
+   the new run met no such sample and went on.
 5. **Cost.** Under the restart rule the first training does not stop by itself: four of the five
    runs ran into the cap and the fifth stopped at 38250 iterations, where the old rule stopped at
    21500 to 31750. At the cap the loss was still falling, by about 6% per 3000 iterations.
@@ -158,11 +165,12 @@ Established:
    that never restarts may or may not enter it (two seeds of three did);
 4. in a first training the restart rule is better than the old one (three seeds and two other
    problems, all in the same direction) and at least as good as never restarting;
-5. in a second stage the restart rule does no harm.
+5. in a second stage the restart rule does no harm (two pairs of runs);
+6. a second stage can be ended by one bad sample: with uniform points, the two plain stages
+   differ 600 times in loss for that reason and not for the rule.
 
 Open:
 
-6. the plain second stage under the restart rule (the one empty cell of the table) is queued;
 7. whether a higher cap on the iterations still pays in the first training;
 8. the start of a second stage can fail on other problems. The correction is scaled by the
    first stage's error (1e-9), so its gradient is tiny next to the loss, a first step from the
@@ -170,7 +178,11 @@ Open:
    region where the network is finite or hands back a far worse point. Two of thirteen stages
    failed that way and two more recovered from a block that raised the loss by 1e4 to 1e7. This
    does not depend on the rule between blocks. Rejecting the block that rises (section 8,
-   item 5) limits the damage; the scaling of the first step is not fixed yet.
+   item 5) limits the damage. Since then the first step of a block that starts from the
+   identity is scaled: H0 = (f/|g|^2) I, with f the loss and g its gradient at the block's start,
+   so that the first trial step is the one that would bring a linear model of the loss to zero.
+   With it the two failed stages start to descend (5.6e-15 to 6.4e-17 in 4000 iterations, and
+   8.0e-14 to 1.2e-14 in 3400; both still running).
 
 ## 8. What we would pass on
 
@@ -189,7 +201,7 @@ Open:
 1. Code: `stationary/train.py`, `ssbroyden_phase`. Defaults since 2026-12-09: the restart rule with
    `--qn-stuck-tol 1e-3`; `--qn-stuck-tol 0` never restarts; `--qn-old-block-rule` is the old rule.
    Since 2026-12-10 a block that raised the loss is rejected (`--no-qn-reject-increase` keeps it);
-   the runs of this report were made before that.
+   the runs of this report were made before that, except the plain second stage under the restart rule.
    Tests: `tests/test_qn_merged.py`. Each block's log line ends with `[gain ..., restart]`.
 2. Counting the resets of the old rule from a log: `scripts/count_h_resets.py`.
 3. Runs (recipe `Paper/hub_recipe.sh`):
@@ -205,7 +217,7 @@ Open:
    | Kerr seeds 1, 2 under the three rules | `kerr_a06_r100_{old,keep,restart}_s{1,2}_one` |
    | Manko-Novikov under the restart rule | `mn_b1_restart_one`, `mn_b1_r100_restart_one` |
    | Kerr second stage, residual-selected points, restart rule | `kerr_a06_r100_st2_rar_restart` |
-   | queued: Kerr second stage, restart rule | `kerr_a06_r100_st2_restart` |
+   | Kerr second stage, restart rule | `kerr_a06_r100_st2_restart` |
 
 4. Figure: `Paper/fig_block_rule.py` from `Paper/aux/block_rule_runs.json`.
 5. Full record: `Paper/NOTES.md`, sections "The inverse Hessian was dropped at the redraws", "A
