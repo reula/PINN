@@ -1842,14 +1842,20 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
       | -1/12 | `l14` (l <= 14, 48 radial) | 1.6e-18 | 2.1e-17 | | |
       | -1/6 | `fine` | 1.4e-9 | 6.9e-9 | 2.5e-10 (training) | 1.9e-13 |
       | -1/4 | `damp` (l <= 14, 48 radial) | 2.1e-9 | 2.9e-6 | 2.1e-10 | 6.0e-13 |
-      | -0.30 | `big_l20` (l <= 20, 48 radial) | 5.3e-9 | being computed | 1.7e-7 | 1.5e-10 |
+      | -0.30 | `big_l20` (l <= 20, 48 radial) | 5.3e-9 | 0.26 (three samples: 7.2e-4, 0.45, 0.32) | 1.7e-7 | 1.5e-10 |
       At -1/12 the l <= 10 reference satisfies the equations 4000 times worse than the stage,
       and the l <= 14 one 6 times better: the grading against l <= 14 is a grading of the
       network.  At -1/6 the reference is 27 times worse than the FIRST stage and 4e4 times
       worse than the stage; at -1/4, 1e4 and 5e6 times, and its loss on fresh points is 1400
       times its loss on its own 4000 points: there the least-squares solution fits its
       collocation points.  At -1/24 reference and stage are within a factor 12, the reference
-      the worse one.
+      the worse one.  At -0.30 the l <= 20 reference, 5.3e-9 on its own 4000 points, has a
+      loss of order 0.1 on samples of 65536 points, with a spread of 600 between three
+      samples: a few points carry it.  Its fields are within 1.6e-5 of the network's, so this
+      is not a wrong solution but one that oscillates between its collocation points at the
+      scale of its highest modes, which two derivatives and the rho^4 weights magnify; as a
+      solution of the equations it is not usable at that level, as a yardstick only to about
+      the 1e-5 it shows.
    c. **Two networks against each other** (`scripts/run_difference.py <first stage> <stage>`).
       At -1/4 the first stage and its stage differ by rms dh 6.7e-7 over the shell and by
       7.2e-8, 5.3e-9, 2.1e-9 in rho 3-10, 10-30, 30-100, where BOTH are 2.1e-6 to 2.3e-6 from
