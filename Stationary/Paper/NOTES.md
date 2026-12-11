@@ -61,6 +61,11 @@ nothing was recomputed for the paper.
    network. For consistency with the paper's recommendation, a run with `--arch hybrid` would be
    worth adding.
 10. **Round 28** (merged-Crunch Wolfe on the rotated quadrupole) is still running and not in the draft.
+11. **The hard-end numbers at S2 = -1/6 are the l <= 10 spectral reference's errors** (2026-12-11,
+   second-stage section item 14e): the paper's "2.5e-10, 2.2e-7 and 1.9e-6 at -1/6" should read
+   3.9e-8 in lambda and 7.8e-7 in h against the l <= 14 reference (and the mass agreement at -1/6
+   re-read against it); the -1/4 and -0.30 distances (7.0e-6, and the next paragraph) are bounds
+   set by the references, not network errors, until the l <= 20 reference at -1/4 is graded.
 
 ## Conflicts between sources, and the choice made
 
@@ -1541,8 +1546,37 @@ g. The paper (Sec. on training) says "a dense inverse Hessian carried between bl
          / 1.1e-7 / 1.7e-7 / 1.7e-7; 1.1e-6, 8.1e-8; 5e-9) it is level: lower in loss and
          curvature, higher in e_VV and in the mass.  Against the weighted gauge (7.4e-12; 5.7e-7
          / 1.5e-7 / 2.5e-7 / 1.4e-7; 2.1e-6, 1.8e-7; 2e-8) it is lower in everything but e_ff.
-         So in seed 0 it is the weight that costs, not the harmonic condition.  Seeds 1 and 2:
-         pending.
+         So in seed 0 it is the weight that costs, not the harmonic condition.
+         **Seeds 1 and 2 (jobs 1196569, 1196570; 1.3 h each):**
+         | seed | gauge | loss | iterations | e_VV / e_pp / e_Vp / e_ff, rho 1-3.16 | K, inner quarter | K, median | mass beyond rho 3 |
+         |---|---|---|---|---|---|---|---|
+         | 1 | harmonic | 6.7e-12 | 36750 (plateau) | 5.2e-7 / 2.2e-7 / 2.2e-7 / 2.8e-7 | 8.9e-7 | 8.3e-8 | 7e-9 |
+         | 1 | cylindrical | 1.5e-12 | 39250 (cap) | 1.6e-7 / 4.0e-8 / 6.8e-8 / 5.4e-8 | 5.5e-7 | 2.9e-8 | 5e-9 |
+         | 1 | weighted | 3.9e-11 | 29000 (plateau) | 9.3e-7 / 3.5e-7 / 5.5e-7 / 4.5e-7 | 2.2e-6 | 2.2e-7 | 2e-8 |
+         | 2 | harmonic | 2.9e-12 | 38750 (plateau) | 2.8e-7 / 1.2e-7 / 1.6e-7 / 1.7e-7 | 1.0e-6 | 9.7e-8 | 9e-9 |
+         | 2 | cylindrical | 1.7e-12 | 39250 (cap) | 3.3e-7 / 5.9e-8 / 9.7e-8 / 8.1e-8 | 5.5e-7 | 4.2e-8 | 5e-9 |
+         | 2 | weighted | 2.0e-11 | 34250 (plateau) | 6.1e-7 / 2.2e-7 / 3.6e-7 / 2.6e-7 | 2.4e-6 | 2.6e-7 | 2e-8 |
+         Fresh ratios 1.07, 1.11; four and one rejected blocks (non-finite, all recovered).
+         Radius by radius (`compare_mn_gauges.py --labels "harmonic gauge" "cylindrical gauge"`,
+         `plots/mn_gauges_harm_profiles.png` / `.json`), harmonic over cylindrical, geometric
+         mean per band, seeds 0 / 1 / 2:
+         | | rho 1-1.5 | rho 1.5-3.2 | rho 3.2-10 |
+         |---|---|---|---|
+         | e_VV | 1.3 / 1.7 / 0.9 | 0.7 / 1.3 / 0.9 | 1.5 / 2.0 / 1.0 |
+         | e_pp | 0.8 / 5.0 / 1.8 | 1.7 / 3.6 / 1.4 | 1.2 / 3.3 / 1.1 |
+         | e_Vp | 1.0 / 2.8 / 1.5 | 1.7 / 2.6 / 1.4 | 1.3 / 2.5 / 1.7 |
+         | e_ff | 0.7 / 5.1 / 2.1 | 2.0 / 5.0 / 1.2 | 2.0 / 1.5 / 2.2 |
+         | K | 1.0 / 2.5 / 1.3 | 0.6 / 1.7 / 2.1 | 0.9 / 2.2 / 1.8 |
+         | surface mass | 0.2 / 11.6 / 3.1 | 1.1 / 2.3 / 2.7 | 1.8 / 0.5 / 2.0 |
+         42 of the 54 ratios are above 1, 9 below, 3 at 1.0 (the weighted gauge: 52 above).
+         Reading, three seeds: the harmonic gauge is level with the cylindrical one in seeds 0
+         and 2 (within a factor 2 either way, both curves interleaved in the figure) and 1.3 to
+         5 times worse in seed 1; the weighted gauge is 2 to 13 times worse than the
+         cylindrical one in every seed.  So both things cost -- the harmonic condition a
+         little (a factor 1 to 2, inside the seed spread), the weight a (the chart it picks)
+         clearly more -- and the exact solution's own chart is the best of the three for this
+         problem.  Loss and error agree: harmonic 2.9e-12, 6.7e-12, 2.9e-12 against
+         cylindrical 4.4e-12, 1.5e-12, 1.7e-12 and weighted 7.4e-12, 3.9e-11, 2.0e-11.
       4. During these runs the rejections of the block rule acted a few times (blocks that came
          back non-finite or above their start); all recovered.
       5. **Radius by radius** (author, 2026-12-11: "put numbers or plots"):
@@ -1772,6 +1806,18 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
       16.  One stage with the cylindrical source does not show it: the tilted 3-D
       Manko-Novikov stage at width 40, ratio 0.75, at a loss of 2e-12 -- a hundred to a million
       times above the losses of the stages listed here, where the tail may not yet show.
+   g. **Phase p, `wr_prod_st2_rar` (job 1196561): the lowest loss of the project.**  The stage
+      that failed with the plain identity (item 10a: no step in 99 tries, then 9e3) now goes
+      from 5.6e-15 to **2.1e-21** (2.7e6 times), stopped by the plateau rule at 24400 iterations
+      (4.6 h).  Five fresh samples 1.5e-21 to 9.9e-21, mean 2.27 times the training loss: of
+      the four Weyl stages (f) this one, with the inner sphere farthest from the rod, shows
+      the heavy tail least.  Against the exact solution rms dh 5.7e-9 -> **3.2e-12** (1800 times;
+      max 1.6e-7 -> 9.7e-11), dlambda 2.4e-10 -> 6.8e-13 (360 times); residuals rms 3e-8 ->
+      3e-11.  Geroch-Hansen M2 5.925927e-3 against the exact 5.925926e-3 (window spread
+      2e-8), M1 2e-14, M3 3e-11.  One block rejected (209, ended above its start: 5.5e-21 ->
+      1.0e-17) and recovered; no restart.  With `wr_unequal` (error 1.6e4 times lower) this is
+      the second Weyl stage that goes orders below its first stage; the two close pairs gain
+      2 to 9 times.
 13. **Why `mn_b1_r100_st2_rar` does not descend: the cylindrical gauge source next to the axis
    (2026-12-11; author: "can we put some more points or distribute them better?").**
    a. `scripts/residual_where.py <run>` (new): the per-point interior loss on 131072 uniform
@@ -1829,14 +1875,22 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          checkpoint with the platform allocator, as phases f, g, i use
          (`XLA_PYTHON_CLIENT_ALLOCATOR=platform`, job 1196622).  Not fixed in the code: a run
          of this size on one card should be given the platform allocator from the start.
-      2. The three residual-selected variants are still running (2026-12-11) and all descend
-         further than the stage of item 10 did (3.0e-13 at its best, block 100, then back up to
-         4.2e-12): at 15000 iterations the stage as the recipe now makes it is at 5.5e-14 and
-         the one with the axis floor at 5.6e-14; with twice the points 1.0e-13 at 10000 (the
-         other two: 9.1e-13 and 6.8e-13 there).  No restart and no rejected block in any of
-         them.  These are losses on the selected samples; the verdict is the fresh loss and the
-         error at their end.  If the first of them ends well, what item 10b saw was the old
-         stage settings (a block that rises was kept, plain identity) and not the axis.
+      2. `mn_b1_r100_st2_rar_v2` (the stage as the recipe now makes it, no floor; job
+         1196564): stopped by the plateau rule at 20900 iterations (2.6 h), loss 3.4e-11 ->
+         7.8e-14; five fresh samples 6.1e-14 to 1.3e-13, mean 0.98 of the training loss: no
+         heavy tail (the floor variant had 7.2, the uniform one the 99%-per-block behaviour).
+         rms dh 2.6e-7 -> 1.38e-8 (19 times; 2.7e-8 in rho 1-3.16, 4.1e-9, 2.5e-10, 7.9e-11
+         beyond), dV 8.0e-10, dpsi 9.7e-10; invariants in rho 1-3.16 6.5e-8 / 1.9e-8 / 3.0e-8 /
+         2.8e-8; surface mass right to 5e-9 at the hole and 1e-9 to 5e-9 beyond.  No restart,
+         no rejected block.  **Verdict: level with the axis-floor variant** (1.8e-8 in h at
+         5.0e-14; the floor is 5 times better in dV and dpsi and in rho 3-10, 3 times worse
+         beyond rho 30, 2 times better in the invariants): what item 10b saw (3.0e-13 at best,
+         then 4.2e-12) was the old stage settings -- plain identity, a block that rises kept --
+         and not the axis.  The floor stays an option (`--axis-floor`) and is not part of the
+         recipe.  Item c's analysis stands (the gauge residual ~ delta / rho_cyl at the axis);
+         at these losses it does not show on 65536-point samples.
+         Twice the points (`mn_b1_r100_st2_rar_n65k`, resumed as job 1196622): at 14500
+         iterations 3.3e-14 to 4.9e-14 on its selected samples, still running (2026-12-11).
    e. A cure at the root, not made: in the ansatz
       h_ij = (1 + a) delta_ij + b n_i n_j + c (n_i z_j + z_i n_j) + d z_i z_j one has
       h_phiphi = (1 + a) rho_cyl^2 and h_rhorho - 1 = a + b sin^2(angle), while the chart of the
@@ -1903,4 +1957,32 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
       radial at -1/6 (`ms_s2d_w2`, tag `l14`, job 1196601) and at -1/24 (`ms_s2h_w2`, 1196602);
       l <= 20, 48 radial at -1/4 (`ms_s2_025_w2`, tag `big_l20`, 1196603).  Nothing queued at
       -0.30, where l <= 20 already stalls at 5e-9 on its own points.  The l <= 14 reference
-      of -1/12 was copied from the hub's disk to the cluster.  Results: pending.
+      of -1/12 was copied from the hub's disk to the cluster.
+      **Results (2026-12-11), l <= 14 at -1/24 and -1/6** (`specref_nonlinear_l14.npz` in
+      `ms_s2h_w2`, `ms_s2d_w2`; 37 and 41 min on one A30; copied to the mini and graded there
+      with `grade_rotated.py --tag l14` and `compare_refs.py --out fine_vs_l14`):
+      | S2 | reference, its loss on its own points | l <= 10 minus l <= 14, dh / dlambda | first stage: to l <= 10 -> to l <= 14 | stage: to l <= 10 -> to l <= 14 |
+      |---|---|---|---|---|
+      | -1/24 | `l14` 3.4e-23 (`fine` 4.0e-17) | 2.90e-10 / 1.09e-10 | 1.0e-7, 2.7e-9 -> 1.04e-7, 2.64e-9 | 3.12e-10, 1.00e-10 -> **1.88e-10, 2.66e-11** |
+      | -1/12 (item a) | `l14` 1.6e-18 (`fine` 1.6e-13) | 1.71e-8 / 1.92e-9 | 1.45e-7, 7.1e-9 -> 1.44e-7, 5.8e-9 | 1.73e-8, 1.89e-9 -> **4.71e-10, 4.38e-11** |
+      | -1/6 | `l14` 2.3e-13 (`fine` 1.4e-9) | 1.63e-6 / 2.28e-7 | 1.9e-6, 2.2e-7 -> **7.77e-7, 3.87e-8** | 1.63e-6, 2.27e-7 -> **3.00e-8, 4.06e-9** |
+      1. At both amplitudes the stage's distance to the l <= 10 reference equals, to three
+         digits, the difference between the two references (1.629e-6 against 1.63e-6 at -1/6;
+         3.12e-10 against 2.90e-10 at -1/24): those distances were the l <= 10 reference's
+         truncation error, as item 10c inferred and item a found at -1/12.
+      2. Against the l <= 14 reference the stage lowers the error of h 550 times at -1/24
+         (dlambda 100 times), 300 at -1/12, 26 at -1/6 (dlambda 10 times).  By region at
+         -1/24: dh 3.8e-10, 6.4e-11, 1.3e-11, 9.0e-12 (rho 1-3, 3-10, 10-30, 30-100); at -1/6:
+         6.0e-8, 8.1e-9, 8.1e-9, 8.5e-9 -- flat beyond rho = 3 where the first stage is 7.3e-8,
+         1.2e-8, 1.0e-8, and the l <= 14 reference's own loss (2.3e-13) is level with the
+         stage's fresh loss (1.9e-13): at -1/6 the 3e-8 is still a bound set by the reference,
+         not the network's error.  At -1/24 the reference is 1e6 times below the stage in loss
+         and the 1.9e-10 is the network's.
+      3. The first-stage error at -1/6 predicted from the difference of the two networks (d.3,
+         "about 8e-7") is 7.8e-7 against the l <= 14 reference.
+      4. **For the paper** (hard-end paragraph, "2.5e-10, 2.2e-7 and 1.9e-6 at -1/6"): the
+         two distances are the l <= 10 reference's errors; the width-20 network is 3.9e-8 in
+         lambda and 7.8e-7 in h from the l <= 14 reference, and its mass agreement should be
+         re-read against that reference too.  Open item 11.
+      5. l <= 20 at -1/4 (`ms_s2_025_w2`, tag `big_l20`, job 1196603): Newton 10 at 1.19e-12
+         on its own points (`damp`, l <= 14: 2.1e-9), still running (2026-12-11).
