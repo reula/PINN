@@ -2046,5 +2046,8 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          the reference resolve the stages apart (1.44e-6 -> 3.59e-7, 4 times).  The paper's
          7.0e-6 and 3.9e-7 at -1/4 are therefore bounds too; against this reference the
          width-20 network is at 6.6e-6, 3.8e-7 (unchanged, its own error dominates there).
+         Author: "do the same for 1/4".  Queued on `runs/ms_s2_025_w2` (2026-12-11 19:40 UTC):
+         l <= 14, 64 radial (`l14_r64`, job 1196772) and l <= 20, 64 radial with 6000 + 800
+         points (`l20_r64`, 1196773); `big_l20` (48 radial) is the one above.
       5. l <= 20 at -1/4 (`ms_s2_025_w2`, tag `big_l20`, job 1196603): Newton 10 at 1.19e-12
          on its own points (`damp`, l <= 14: 2.1e-9), still running (2026-12-11).
