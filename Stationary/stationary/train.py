@@ -1359,13 +1359,34 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
                                 # same I and the same unscaled first step that failed.
                                 "update_method": "ssbroyden2",
                                 "initial_scale": (b == 0 or reweighted or fail_streak > 0)}
+        ident_c = None
+        if merged and getattr(cfg, "qn_identity_scale", "one") == "loss":
+            # THE FIRST STEP FROM THE IDENTITY, SCALED BY THE LOSS (2026-12-11).  From H = I the
+            # first trial step is -g, which lowers the loss by about |g|^2.  In a second stage the
+            # parameters act through eps ~ 1e-9, so |g|^2 ~ 1e-30 next to a loss of 1e-14: below
+            # the rounding of the loss, the line search sees nothing and either leaves the region
+            # where the network is finite or hands back a far worse point (wr_prod_st2_rar,
+            # wr_close35_st2_rar, 2026-12-10).  Here H = c I with c = f/|g|^2, so that the first
+            # trial step is predicted to lower the loss by the loss itself (the loss is a sum of
+            # squares bounded below by 0) -- the same statement at every loss scale and for every
+            # scaling of the parameters.  After the first curvature pair the optimizer rescales
+            # c I to (y.s/y.y) I as it does for the plain identity (rescale_carried).
+            _n = H.shape[0]
+            if (abs(float(jnp.trace(H)) - _n) <= 1e-9 * _n
+                    and abs(float(jnp.vdot(H, H)) - _n) <= 1e-9 * _n):
+                _f0, _g0 = fun_vg(x, batch, weights)
+                _f0, _gg = float(_f0), float(jnp.vdot(_g0, _g0))
+                if np.isfinite(_f0) and np.isfinite(_gg) and _f0 > 0.0 and _gg > 0.0:
+                    ident_c = _f0 / _gg
         if merged:
-            mopts = {"maxiter": block, "gtol": cfg.qn_gtol, "initial_H": H,
+            mopts = {"maxiter": block, "gtol": cfg.qn_gtol,
+                     "initial_H": H if ident_c is None else ident_c * H,
                      "update_method": "ssbroyden2", "initial_scale": opts["initial_scale"],
                      "line_search": getattr(cfg, "qn_linesearch", "armijo"),
                      "alphamin": 1e-15, "max_iter": int(getattr(cfg, "qn_ls_max", 100)),
                      "scale_invariant": bool(getattr(cfg, "qn_scale_invariant", True)),
-                     "rescale_carried": bool(getattr(cfg, "qn_rescale_carried", False))}
+                     "rescale_carried": bool(getattr(cfg, "qn_rescale_carried", False))
+                                        or ident_c is not None}
             r = minimize(lambda w, _b=batch, _w=weights: fun(w, _b, _w),
                          lambda w, _b=batch, _w=weights: fun_vg(w, _b, _w), x, mopts)
             # No status in the merged result: its loop leaves early only when |g| <= gtol, and its
@@ -1558,7 +1579,8 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
                      f"first {qstats['n_first']}]" if qstats else "")
                   # the fraction this block gained on its own sample, and what the rule did with it
                   + (f"  [gain {gain:.1e}{'' if lowered else ', restart'}]"
-                     if merged and cfg.qn_like_for_like else ""),
+                     if merged and cfg.qn_like_for_like else "")
+                  + (f"  [H0 = {ident_c:.1e} I]" if ident_c is not None else ""),
                   flush=True)
         pat = int(cfg.plateau_patience)
         # A PHASE THAT CANNOT MOVE MUST SAY SO AND STOP, and this is NOT gated by
@@ -2252,6 +2274,12 @@ def parse_args(argv=None):
                    help="the restart rule's tolerance: a block that lowered its loss by less than "
                         "this fraction is stuck, and the next one restarts from the identity "
                         "(default 1e-3; 0 = never restart)")
+    p.add_argument("--qn-identity-scale", choices=("one", "loss"), default=None,
+                   help="what a quasi-Newton block that starts from the identity starts from: 'one' "
+                        "(default) H = I, first trial step -g; 'loss' H = (f/|g|^2) I, first trial "
+                        "step predicted to lower the loss by the loss itself.  'loss' is what a "
+                        "second stage needs: its gradient is ~1e-15 and a step -g changes the loss "
+                        "by less than its rounding")
     p.add_argument("--no-qn-reject-increase", action="store_false", dest="qn_reject_increase", default=None,
                    help="keep a quasi-Newton block that ended ABOVE its own starting loss on its own "
                         "sample (the behaviour up to 2026-12-10).  By default such a block is rejected "
@@ -2363,6 +2391,10 @@ def parse_args(argv=None):
     p.add_argument("--radial-log-frac", type=float, default=None, dest="radial_log_frac",
                    help="fraction of the collocation points drawn log-uniformly when "
                         "--radial hybrid (default 0.5); the rest are uniform in volume")
+    p.add_argument("--axis-floor", type=float, default=None, dest="axis_floor",
+                   help="no collocation point closer to the symmetry axis than sin(polar angle) = "
+                        "this (points drawn inside the cone are moved onto it); for the cylindrical "
+                        "gauge, whose residual grows like 1/rho_cyl next to the axis.  Default 0")
     p.add_argument("--scale-ref", type=float, default=None)
     p.add_argument("--scale-ref-rho-in", action="store_true")
     p.add_argument("--scale-exps", type=str, default=None)
@@ -2695,6 +2727,8 @@ def parse_args(argv=None):
         cfg.qn_stuck_tol = a.qn_stuck_tol
     if a.qn_reject_increase is not None:
         cfg.qn_reject_increase = bool(a.qn_reject_increase)
+    if a.qn_identity_scale is not None:
+        cfg.qn_identity_scale = a.qn_identity_scale
     if a.rar_frac is not None:
         cfg.rar_frac = a.rar_frac
     if a.rar_pool is not None:
@@ -2718,6 +2752,8 @@ def parse_args(argv=None):
         cfg.radial = a.radial
     if a.radial_log_frac is not None:
         cfg.radial_log_frac = float(a.radial_log_frac)
+    if a.axis_floor is not None:
+        cfg.axis_floor = float(a.axis_floor)
     if a.w_outer is not None:
         cfg.w_outer = a.w_outer
     if a.w_inner is not None:

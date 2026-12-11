@@ -158,6 +158,11 @@ class Config:
     # point kept, identity, another sample.  2026-12-10; --no-qn-reject-increase restores the
     # earlier behaviour (the block was kept and the next one restarted from the identity).
     qn_reject_increase: bool = True
+    # A block that starts from the identity: "one" = H = I (first trial step -g), "loss" =
+    # H = (f/|g|^2) I (first trial step predicted to lower the loss by the loss itself; scale
+    # free).  "loss" is needed in a second stage, where |g|^2 is below the rounding of the loss
+    # (train.ssbroyden_phase); 2026-12-11.
+    qn_identity_scale: str = "one"
     rar_frac: float = 0.0
     rar_pool: int = 4
     radial: str = "log"              # "uniform" | "log" | "volume" | "hybrid"
@@ -167,6 +172,15 @@ class Config:
     # dense per unit volume but puts 0.19 of 27768 points inside rho = 2 (measured on the
     # pq_c100_vacC_volpts run, whose inner boundary layer was therefore unresolved).
     radial_log_frac: float = 0.5
+    # No collocation point closer to the symmetry axis than sin(polar angle) = axis_floor (points
+    # drawn inside that cone are moved onto it).  For the CYLINDRICAL gauge: its source is
+    # (h_rhorho - 1) grad ln(rho_cyl), bounded only if h_rhorho = 1 on the axis, which a network
+    # satisfies up to its error delta -- so the gauge residual is delta/rho_cyl, its square is not
+    # integrable over directions (log divergence), and a sample's loss has no finite variance: a
+    # few points next to the axis carry it (scripts/residual_where.py; mn_b1_r100_st2_rar,
+    # 2026-12-11).  With the floor the integrand is bounded and the cone left out has a fraction
+    # floor^2/2 of the solid angle.  0 = off.
+    axis_floor: float = 0.0
 
     # --------------------------------------------------- weights / scaling
     ricci_lam_source: float = 1.0     # THE correct source: Ricci_ab = d_a lam d_b lam / 2 lam^2.
@@ -785,7 +799,20 @@ def sample_shell(key, n: int, cfg: Config) -> jnp.ndarray:
         rho = _rho_volume(k1, n, cfg)
     else:
         rho = _rho_uniform(k1, n, cfg)
-    return rho[:, None] * sphere_directions(k2, n)
+    dirs = sphere_directions(k2, n)
+    floor = float(getattr(cfg, "axis_floor", 0.0) or 0.0)
+    if floor > 0.0:
+        # No collocation point closer to the symmetry axis than sin(angle) = floor: a point inside
+        # that cone is moved onto it, along its own azimuth (see Config.axis_floor).
+        t = jnp.deg2rad(float(getattr(cfg, "weyl_rotate_deg", 0.0) or 0.0))
+        ax = jnp.array([jnp.sin(t), 0.0, jnp.cos(t)])
+        c = dirs @ ax
+        perp = dirs - c[:, None] * ax
+        sn = jnp.linalg.norm(perp, axis=1)
+        moved = (floor * perp / jnp.maximum(sn, 1e-300)[:, None]
+                 + jnp.where(c >= 0, 1.0, -1.0)[:, None] * jnp.sqrt(1.0 - floor ** 2) * ax)
+        dirs = jnp.where((sn < floor)[:, None], moved, dirs)
+    return rho[:, None] * dirs
 
 
 def sample_sphere(key, n: int, radius: float) -> jnp.ndarray:

@@ -267,3 +267,41 @@ def test_a_stuck_block_restarts_from_the_identity(tmp_path, monkeypatch):
     assert len(calls) == 3, "three stuck blocks in a row are a stall"
     for c in calls[1:]:
         assert np.allclose(c["H"], np.eye(len(c["H"])))
+
+
+def test_the_identity_scaled_by_the_loss(tmp_path, monkeypatch):
+    """wr_prod_st2_rar (2026-12-10): in a second stage a step -g changes the loss by less than its
+    rounding.  With --qn-identity-scale loss a block that starts from the identity is handed
+    H = (f/|g|^2) I and the optimizer's rescaling at the first curvature pair; a block that carries
+    its inverse Hessian is not touched."""
+    calls = []
+
+    def fake_minimize(fun_val, fun_val_grad, x0, options):
+        f, g = fun_val_grad(x0)
+        calls.append({"H": np.asarray(options["initial_H"]), "f": float(f), "gg": float(jnp.vdot(g, g)),
+                      "rescale": options["rescale_carried"]})
+        n = int(np.asarray(x0).size)
+        return types.SimpleNamespace(x=x0 * 0.999, fun=jnp.array(0.5 * float(f)),
+                                     nit=jnp.array(options["maxiter"]), hess_inv=MARK * jnp.eye(n),
+                                     stats={"n_update": 1, "n_skip": 0, "n_first": 0})
+
+    monkeypatch.setattr(T, "_crunch_minimize", lambda *a, **k: (fake_minimize, "test-fake"))
+    cfg = parse_args(TINY + ["--outdir", str(tmp_path / "run"), "--steps", "0",
+                            "--lbfgs-steps", "20", "--qn-block", "10", "--plateau-min-iters", "-1",
+                            "--resample-every", "0", "--qn-identity-scale", "loss"])
+    T.train(cfg, verbose=False)
+    n = len(calls[0]["H"])
+    c = calls[0]["f"] / calls[0]["gg"]
+    assert np.allclose(calls[0]["H"], c * np.eye(n), rtol=1e-12) and calls[0]["rescale"] is True
+    assert np.allclose(calls[1]["H"], MARK * np.eye(n)) and calls[1]["rescale"] is False
+
+
+def test_the_real_optimizer_descends_from_the_scaled_identity(tmp_path):
+    cfg = parse_args(TINY + ["--outdir", str(tmp_path / "run"), "--steps", "0", "--qn-method", "ssbroyden",
+                            "--qn-linesearch", "wolfe", "--lbfgs-steps", "30", "--qn-block", "10",
+                            "--plateau-min-iters", "-1", "--resample-every", "0",
+                            "--qn-identity-scale", "loss"])
+    T.train(cfg, verbose=False)
+    import json
+    hist = json.load(open(tmp_path / "run" / "history.json"))
+    assert hist[-1]["loss"] < 0.5 * hist[0]["loss"]

@@ -593,10 +593,16 @@ RULE=("${RULE_SAVED[@]}")
 # and 3.5e-7 (phase h's rule).
 #   PROBE=<n> bash ... --run f   the first n iterations only, into <tag>_w<width>_probe (timing and
 #                                the first blocks, on the short partition, before the full run).
-# The rule of the second stages of phases f-i: KEEP (never restart), which is how the one stage that
-# has worked was run (kerr_a06_r100_st2_rar).  The restart rule has not run in a second stage yet:
-# phase m tests it there, and ST_RULE follows its result.
-ST_RULE=("${RULE_KEEP[@]}")
+# The rule of the second stages of phases f-i, p: the recipe's (the restart rule), since 2026-12-11
+# (author: "there is no reason to have different rules, it is the same algorithm").  Phase m showed
+# that it does no harm in a stage: kerr_a06_r100_st2_rar_restart ended where "never restart" had
+# (3.2e-19 against 1.6e-19), and the plain stage kerr_a06_r100_st2_restart went below it.  With it,
+# a block that starts from the identity starts from (f/|g|^2) I (--qn-identity-scale loss): the
+# stages wr_prod_st2_rar and wr_close35_st2_rar could not take their first step from I.
+# The stages made up to 2026-12-10 ran with "never restart" and the plain identity;
+# ST_OLD=1 keeps that (to resume one of them unchanged).
+ST_RULE=("${RULE_RESTART[@]}" --qn-identity-scale loss)
+[ "${ST_OLD:-0}" = "1" ] && ST_RULE=("${RULE_KEEP[@]}")
 ST3_WIDTH=${ST3_WIDTH:-60}
 ST3_NET=(--width $ST3_WIDTH --qn-max-H-gb 4 --n-coll 65536 --n-bnd 4096 --n-bnd-outer 4096)
 # Two cards cost time: 4.5 s per iteration at width 60 (probe 1194717, 300 iterations in 1342 s)
@@ -644,6 +650,7 @@ ST2_ALL="wr_prod_w2 wr_unequal_w2 wr_close4_w2 wr_close35_w2 ab_none_w2 ms_s2h_w
 stage2_of() {  # stage2_of <first stage> [<flags>...]: its second stage, then the gradings of its family
     local base=$1 tag eps; shift
     tag=${base%_one}; tag=${tag%_w2}; tag=${tag%_w3}_st2_rar
+    tag=${ST_TAG:-$tag}                                      # a variant of a stage names itself
     local probe=()
     if [ -n "${PROBE:-}" ]; then tag=${tag}_probe; probe=(--lbfgs-steps "$PROBE"); fi
     [ -f "$R/$base/report.json" ] || { echo "!!! $tag: no first stage $R/$base"; return; }
@@ -739,11 +746,51 @@ if [[ $PHASES == *n* ]]; then
     one mn_b1_r100_wgt$NS "${NUM[@]}" "${AX[@]}" "${MN[@]}" --no-robin-source --gauge-source weighted \
         ${NSF[@]+"${NSF[@]}"}
     one mn_b1_r100_restart$NS "${NUM[@]}" "${AX[@]}" "${MN[@]}" --no-robin-source ${NSF[@]+"${NSF[@]}"}
-    for r in mn_b1_r100_wgt${NS}_one mn_b1_r100_restart${NS}_one; do
+    # 2026-12-11: and the plain harmonic gauge on the same data (mn_b1_r100_harm).  The cylindrical
+    # chart is not harmonic, so weighted against cylindrical changes two things; weighted against
+    # harmonic changes only the weight a (as kerr_a06_wgt against kerr_a06_r100).  The
+    # centre-of-mass flux of this configuration vanishes on every sphere by its symmetries, in
+    # either gauge, so the target 0 is exact here too.
+    one mn_b1_r100_harm$NS "${NUM[@]}" "${AX[@]}" "${MN[@]}" --no-robin-source --gauge-source none \
+        ${NSF[@]+"${NSF[@]}"}
+    for r in mn_b1_r100_wgt${NS}_one mn_b1_r100_restart${NS}_one mn_b1_r100_harm${NS}_one; do
+        [ -f "$R/$r/geometry_stationary_matched.json" ] && [ -f "$R/$r/grade_exact.json" ] && continue
         "$PY" -u scripts/grade_exact.py $R/$r || echo "!!! grade_exact $r failed"
         "$PY" -u scripts/geometry_stationary_runs.py $R/$r --match-ernst || echo "!!! geometry $r failed"
     done
     note n "Manko-Novikov in the weighted gauge and its cylindrical partner done (seed ${SEED:-0})"
+fi
+# ----------------------------------------------------------------- p: stages that failed at their start
+# wr_prod_st2_rar (9e-15 -> 9e3 in one block) and wr_close35_st2_rar (no step taken), 2026-12-10:
+# from H = I the first step -g changes the loss by |g|^2 ~ 1e-30, below its rounding.  Rerun with
+# the stages' settings as they now are (ST_RULE: the restart rule and the identity scaled by the
+# loss); the failed runs are in runs/_invalid/.  ST2_BASE chooses others.
+#   p   <name>_st2_rar for wr_prod_w2 and wr_close35_w2 (ST2_BASE);
+#   q   the same start in a FIRST training: kerr_a06_r100 under the restart rule with
+#       --qn-identity-scale loss, seed 0 (partner: kerr_a06_r100_hfix_stuck_one, 5.9e-14) -- if it
+#       does no harm there, one setting serves every phase.
+#   r   mn_b1_r100_st2_rar again (the stage whose loss no longer meant anything: 70-95% gained per
+#       block on its own points, undone by the next sample), with the points changed: ST_PTS.
+if [[ $PHASES == *p* ]]; then
+    for b in ${ST2_BASE:-wr_prod_w2 wr_close35_w2}; do stage2_of $b; done
+    note p "stages rerun with the scaled identity: ${ST2_BASE:-wr_prod_w2 wr_close35_w2}"
+fi
+if [[ $PHASES == *r* ]]; then
+    # one thing changed per run against mn_b1_r100_st2_rar_v2 (= the stage with the settings as
+    # they now are: restart rule, scaled identity; the run of 2026-12-10 had neither)
+    case ${ST_PTS:?phase r needs ST_PTS=base|n65k|axf|uni} in
+        base) ST_TAG=mn_b1_r100_st2_rar_v2   stage2_of mn_b1_r100_one ;;
+        n65k) ST_TAG=mn_b1_r100_st2_rar_n65k stage2_of mn_b1_r100_one --n-coll 65536 --n-bnd 4096 --n-bnd-outer 4096 ;;
+        axf)  ST_TAG=mn_b1_r100_st2_rar_axf  stage2_of mn_b1_r100_one --axis-floor 0.01 ;;
+        uni)  ST_TAG=mn_b1_r100_st2_uni      stage2_of mn_b1_r100_one --rar-frac 0 --resample-every 500 \
+                  --qn-block 250 --plateau-window 16 ;;
+        *) echo "!!! ST_PTS=$ST_PTS unknown" ;;
+    esac
+    note r "mn_b1_r100 second stage, points variant $ST_PTS, done"
+fi
+if [[ $PHASES == *q* ]]; then
+    one_s kerr_a06_r100_restart_idl "${RULE_RESTART[@]}" --qn-identity-scale loss "${RSMOKE[@]}"
+    note q "kerr_a06_r100_restart_idl (first training with the scaled identity) done"
 fi
 echo "=== hub_recipe $PHASES finished $(date -u '+%F %T UTC')"
 note done "phases $PHASES finished"
