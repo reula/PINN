@@ -2016,7 +2016,24 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          on the same points) does not have.  What would settle it: two finer references on
          `ms_s2d_w2`, one with more angular modes (l <= 20, 48 radial, tag `big_l20`, the
          -1/4 settings) and one with more radial modes (l <= 14, 64 radial, tag `l14_r64`),
-         to see which truncation sets the floor; about an hour each on one A30.  Not queued
-         yet (2026-12-11).
+         to see which truncation sets the floor; about an hour each on one A30.
+         Author: "are you including in the loss for the reference the fixing for the center of
+         mass and rotations? if so try a larger basis".  The reference's residual is
+         `losses.residual_vector` with the run's own config, so the centre-of-mass and rotation
+         rows ARE in it (`com`, `rot` rows, with the run's weights) -- but the basis is
+         axisymmetric and reflection-even (l = 0, 2, 4, ...), which has no translation (l = 1)
+         and no rotation mode, so both fluxes vanish identically for every member of the basis
+         and those rows neither constrain nor limit the fit.  What limits it is the truncation.
+         Queued (Mendieta, `mendieta_specref.sbatch` on `runs/ms_s2d_w2`, 2026-12-11 19:30
+         UTC): l <= 20, 48 radial (tag `big_l20`, job 1196769); l <= 14, 64 radial (`l14_r64`,
+         1196770); l <= 20, 64 radial with 6000 + 800 points (`l20_r64`, 1196771).
+      8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
+         1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
+         `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
+         `damp`: hardly moved).  Its far field is no cleaner than at -1/6: Robin(P) of l = 0 is
+         -3.5e-7, -3.2e-7, -3.2e-7 at rho = 30, 50, 70 (flat, not falling), the P2 slope -3.10 at
+         rho = 100.  More angular modes did not cure the far field, which points at the RADIAL
+         truncation (48 Chebyshev modes of log rho) as the floor at the hard end; the `l14_r64`
+         run of item 7 is the test.
       5. l <= 20 at -1/4 (`ms_s2_025_w2`, tag `big_l20`, job 1196603): Newton 10 at 1.19e-12
          on its own points (`damp`, l <= 14: 2.1e-9), still running (2026-12-11).
