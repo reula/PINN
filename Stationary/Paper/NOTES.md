@@ -1794,6 +1794,15 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          its own sample and the loss on the next sample is where it was: the heavy tail of
          item c on uniform samples.  No better than the residual-selected stage of item 10
          (1.6e-7): leaving out the residual selection does not cure it.
+      3. `mn_b1_r100_st2_rar_axf` (axis floor 0.01; job 1196566): stopped by the plateau rule
+         at 19300 iterations, loss 3.4e-11 -> 5.0e-14; fresh loss 7.2 times the training loss
+         (three samples at 4e-14 to 5e-14, two at 6.0e-13 and 1.1e-12).  rms dh 2.6e-7 ->
+         1.8e-8 (14 times; 3.6e-8 in rho 1-3.16, 6.5e-10, 2.5e-10, 2.4e-10 beyond), dV 1.6e-10,
+         dpsi 2.6e-10; invariants in rho 1-3.16 3.8e-8 / 8.2e-9 / 1.5e-8 / 1.2e-8; surface mass
+         right to 1e-9 at the hole and 4e-10 to 4e-12 beyond.  One restart, no rejected block.
+         The first stage on this run that gains: the stage of item 10 ended at 1.6e-7.  Whether
+         the floor or the new stage settings did it is decided by the unchanged variant, still
+         running (7.0e-14 at 20500).
       2. The three residual-selected variants are still running (2026-12-11) and all descend
          further than the stage of item 10 did (3.0e-13 at its best, block 100, then back up to
          4.2e-12): at 15000 iterations the stage as the recipe now makes it is at 5.5e-14 and
