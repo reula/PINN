@@ -1730,6 +1730,21 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
       The probe (1196560, the full stage settings, 32768 points): blocks 8.30e-15, 6.92e-15,
       4.86e-15, 100 updates and no skip in each, fresh loss 0.67 of the training loss -- the
       start that failed with the plain identity now descends.
+   d. **Phase q, the first training with the scale (job 1196563): no harm.**
+      `kerr_a06_r100_restart_idl_one` against `kerr_a06_r100_hfix_stuck_one` (the same run with
+      the plain identity): loss 3.75e-14 against 5.87e-14, fresh ratio 1.03, rms dh 6.9e-9
+      against 1.35e-8, dV 7.2e-10 against 6.1e-10, dpsi 2.0e-10 against 2.7e-10; stopped at
+      37750 against 38250.  Lower at every stage of the run (5000: 9.3e-11 against 1.6e-10;
+      10000: 2.7e-12 against 3.7e-12; 20000: 1.7e-13 against 2.2e-13; 30000: 5.6e-14 against
+      8.5e-14).  The factors, 1.6 in loss and 2 in dh, are inside the spread between seeds (2.6
+      and 1.3 under this rule), so one run shows no harm and proves no gain.  Ten blocks started
+      from the identity, with H0 from 1.6e-6 I (the first block after Adam) to 7.9e-3 I: in a
+      first training the plain identity is a step 100 to 1e6 times too long, which the line
+      search then has to cut.  Three blocks came back non-finite and were rejected (86, 130,
+      142; the partner had one); each followed blocks with a carried H, not a scaled start.
+      To do: put the scale into the recipe's rule for every run (author's "it is the same
+      algorithm"), once the queued partners of earlier runs (the harmonic twins of phase n) have
+      started with the settings of their partners.
 13. **Why `mn_b1_r100_st2_rar` does not descend: the cylindrical gauge source next to the axis
    (2026-12-11; author: "can we put some more points or distribute them better?").**
    a. `scripts/residual_where.py <run>` (new): the per-point interior loss on 131072 uniform
