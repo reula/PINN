@@ -1245,9 +1245,12 @@ e. Confirmation runs, submitted 2026-12-09: phase j (jobs 1194720, 1194721: `ker
       releases.  (Other stages of 2026-12-10 went flat at 8e-21, 4e-20 and 1e-22 on other
       problems: the floor depends on the problem.)
    4. `mn_b1_r100_src_restart` ran out of the job's time during training (job 1194722, 3.5 h for
-      three runs that each went to the cap); resumed from its checkpoint, job 1195418.  The plain
+      three runs that each went to the cap); resumed from its checkpoint, job 1195418: loss
+      2.8e-12, rms dh 8.4e-8 (old rule, `mn_b1_r100_src_one`: 2.5e-11 and 2.5e-7; source-free
+      under the restart rule: 4.4e-12 and 7.6e-8).  The plain
       Kerr second stage under the restart rule, the missing cell of the report's table
-      (`kerr_a06_r100_st2_restart`, added to phase m): job 1195419.
+      (`kerr_a06_r100_st2_restart`, added to phase m): job 1195419, 9.5e-20 at 30250 iterations
+      on 2026-12-11 and still falling (never restart 1.6e-17, old rule 6.1e-16).
    5. **Correction to item 8 of the second-stage section and to the report's first version: the
       same-sample test is not vacuous.**  A block CAN end above its own starting loss on its own
       sample: the strong-Wolfe search, when it fails, can hand back a trial point with a higher
@@ -1457,7 +1460,7 @@ g. The paper (Sec. on training) says "a dense inverse Hessian carried between bl
    written out as `--qn-like-for-like`) and eps = 3e-7 (the same fraction of the first stage's rms
    error of h as 1e-8 was for Kerr).  Correction width: 60 by default (19088 parameters, inverse
    Hessian 2.9 GB, `--qn-max-H-gb 4`); probes of 600 iterations at widths 60 and 40 on the short
-   partition first (jobs 1194693, 1194694).  Results: pending.
+   partition first (jobs 1194693, 1194694).  Results: item 11 of this section.
    No static paper run has a second stage: the only earlier one is October's trial on the rotated
    Weyl run (`hub_stage.sh`, `StagedNet`, 8192 points, random last layer), which overfitted.
 
@@ -1498,7 +1501,34 @@ g. The paper (Sec. on training) says "a dense inverse Hessian carried between bl
       point: K median 2.3e-7 against 1.8e-7, inner quarter 2.1e-6 against 1.9e-6; 7 of 888 grid
       points next to the axis far out have no matched point and are left out.  So the comparison
       between the two gauges is to be read in rho < 10.
-   c. Results: pending.
+   c. **Results (2026-12-11), three seeds.**  Loss / iterations, then the chart-independent
+      errors e_VV / e_pp / e_Vp / e_ff in rho 1-3.16, then the 4-D curvature error |K/K_exact - 1|
+      at the matched point, inner quarter of the shell and median.
+      | seed | gauge | loss | iterations | e_VV / e_pp / e_Vp / e_ff | K, inner quarter | K, median |
+      |---|---|---|---|---|---|---|
+      | 0 | weighted | 7.4e-12 | 39250 (cap) | 5.7e-7 / 1.5e-7 / 2.5e-7 / 1.4e-7 | 2.1e-6 | 1.8e-7 |
+      | 0 | cylindrical | 4.4e-12 | 39000 | 1.8e-7 / 1.1e-7 / 1.7e-7 / 1.7e-7 | 1.1e-6 | 8.1e-8 |
+      | 1 | weighted | 3.9e-11 | 29000 (plateau) | 9.3e-7 / 3.5e-7 / 5.5e-7 / 4.5e-7 | 2.2e-6 | 2.2e-7 |
+      | 1 | cylindrical | 1.5e-12 | 39250 (cap) | 1.6e-7 / 4.0e-8 / 6.8e-8 / 5.4e-8 | 5.5e-7 | 2.9e-8 |
+      | 2 | weighted | 2.0e-11 | 34250 (plateau) | 6.1e-7 / 2.2e-7 / 3.6e-7 / 2.6e-7 | 2.4e-6 | 2.6e-7 |
+      | 2 | cylindrical | 1.7e-12 | 39250 (cap) | 3.3e-7 / 5.9e-8 / 9.7e-8 / 8.1e-8 | 5.5e-7 | 4.2e-8 |
+      1. The weighted gauge is worse in all three seeds: 1.7, 26 and 12 times in loss; in the
+         four invariants 0.8 to 3 times (seed 0), 6 to 9 (seed 1), 2 to 4 (seed 2); in the
+         curvature next to the hole 1.9, 4.0, 4.4 times and in its median 2.2, 7.6, 6.2.  Surface
+         mass beyond rho = 3: off by about 2e-8 against 5e-9.  Same direction as the one Kerr
+         pair (10 times), of that size or smaller.
+      2. The weighted chart is reproducible: the difference between the network's fields and the
+         exact fields of the cylindrical chart at the same coordinates agrees to three digits
+         between the seeds (rms dh 1.91e-2), and the chart point is 1.9e-2 from the matched point
+         next to the hole.  So the three runs found the same chart; what differs between them is
+         the error, not the gauge.
+      3. Two things differ between the two columns: the weight a, and the source of the
+         cylindrical gauge (the exact chart is Weyl's, which is not harmonic for h).  The run that
+         separates them is the plain harmonic twin, `mn_b1_r100_harm[_s<n>]`
+         (`--gauge-source none`, the ordinary centre-of-mass flux), added to phase n; seeds 0, 1,
+         2: jobs 1196568, 1196569, 1196570.  Results: pending.
+      4. During these runs the rejections of the block rule acted a few times (blocks that came
+         back non-finite or above their start); all recovered.
 ## A second stage on every paper run (2026-12-09, phases h, f, g)
 
 Author, 2026-12-09: "all of them. We can start with those that use the axisymmetric code, for that
@@ -1583,18 +1613,18 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
    | stage | loss | iterations | error, first stage -> stage | remark |
    |---|---|---|---|---|
    | `kerr_a06_st2_rar` | 3.4e-15 -> 7.7e-21 | 19300 | 3.5e-9 -> 7.0e-12; dV 2.5e-12, dpsi 2.1e-12, mass 4e-12 | flat end |
-   | `kerr_a06_r100_src_st2_rar` | 7.5e-13 -> 2.6e-19 | 23300 | -> 1.1e-11; dV 2.8e-13, mass 4e-13 | |
-   | `kerr_a06_wgt_st2_rar` (weighted gauge) | 1.7e-11 -> 2.7e-15 | 18000 | invariants, rho 1-3.16: e_rr 4.1e-7 -> 9.1e-9, e_cc 1.1e-6 -> 1.9e-8; mass 1e-8 -> 2.5e-10 | |
+   | `kerr_a06_r100_src_st2_rar` | 7.5e-13 -> 2.6e-19 | 23300 | 5.9e-8 -> 1.1e-11; dV 2.3e-9 -> 2.8e-13, mass 4e-13 | |
+   | `kerr_a06_wgt_st2_rar` (weighted gauge) | 1.7e-11 -> 2.7e-15 | 18000 | no exact solution in this chart; chart-independent errors, rho 1-3.16: e_rr 4.1e-7 -> 9.1e-9, e_cc 1.1e-6 -> 1.9e-8, e_rc 7.4e-7 -> 1.26e-8, e_pp 2.3e-7 -> 2.7e-9; mass 1e-8 -> 2.5e-10 | |
    | `mn_b1_st2_rar` | 3.3e-12 -> 4.0e-20 | 39900 (cap) | 8.6e-8 -> 2.3e-11; dV 9.1e-12, dpsi 5.3e-13, mass 1.8e-11 | fresh loss 3.5 times the training loss |
    | `mn_b1_r100_src_st2_rar` | 2.5e-11 -> 5.4e-15 | 32000 | 2.5e-7 -> 4.3e-9; dV 7.5e-11, mass beyond rho = 10 below 2.3e-11 | fresh loss 11 times |
    | `mn_b1_r100_st2_rar` (source-free) | 3.4e-11 -> 4.2e-12 | 21400 | 2.6e-7 -> 1.6e-7 | no gain: see b |
    | `ms_s2h_st2_rar` (S2 = -1/24) | 3.1e-12 -> 5.0e-17 | 16500 | against the spectral reference: 1.0e-7 -> 3.1e-10 (dlambda 2.7e-9 -> 1.0e-10) | |
    | `ab_none_st2_rar` (S2 = -1/12) | 1.2e-11 -> 1.8e-16 | 24500 | against the spectral reference: 1.45e-7 -> 1.7e-8 (dlambda 7.1e-9 -> 1.9e-9) | see c |
    | `ms_s2d_st2_rar` (S2 = -1/6) | 2.5e-10 -> 1.1e-14 | 26300 | against the spectral reference: 1.86e-6 -> 1.63e-6 (dlambda 2.2e-7 -> 2.3e-7) | see c; fresh loss 16 times |
-   | `wr_unequal_st2_rar` | 1.1e-14 -> 1.2e-22 at 22000 | out of time (6 h) | not graded yet | flat from 20000; resumed, job 1195420 |
-   | `wr_close4_st2_rar` | 1.7e-14 -> 3.7e-17 at 21800 | out of time | not graded yet | first block ROSE to 2.0e-9; resumed, job 1195421 |
-   | `wr_prod_st2_rar` | 5.6e-15 -> 9.1e3 | 200, stalled | failed | see a |
-   | `wr_close35_st2_rar` | 8.0e-14 -> no step | 0, stalled | failed | see a |
+   | `wr_unequal_st2_rar` | 1.1e-14 -> 1.2e-22 at 22000 | out of time (6 h) | not graded yet | flat from 20000; resumed, job 1195420 (5.0e-23 at 30300) |
+   | `wr_close4_st2_rar` | 1.7e-14 -> 3.7e-17 at 21800 | out of time | not graded yet | first block ROSE to 2.0e-9; resumed with the rule it started with (`ST_OLD=1`), job 1196559 |
+   | `wr_prod_st2_rar` | 5.6e-15 -> 9.1e3 | 200, stalled | failed | see a; redone, item 12 |
+   | `wr_close35_st2_rar` | 8.0e-14 -> no step | 0, stalled | failed | see a; redone, item 12 |
    a. **The start of a stage can fail.**  With eps ~ 1e-9 the gradient with respect to the
       correction is tiny next to the loss (`wr_prod`: loss 9e-15, gradient norm 1.4e-15), so a
       step along it from the identity changes the loss by |g|^2 ~ 1e-30, below the rounding of
@@ -1604,14 +1634,12 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
       up in block 1, recovered; `kerr_a06`: 7e6 times up in one block, recovered; `wr_prod`: to
       9e3, never recovered).  The block that rises is now rejected (decision block of the
       block-rule section, item e.5), which stops the damage but does not make the first step
-      visible.  Not done yet: hand the optimizer the loss divided by its starting value in a
-      stage (gradient 0.25 instead of 1.4e-15 for `wr_prod`), or scale the first step.  The two
-      failed runs are kept as they are until then.
+      visible.  The first step is now scaled: item 12.
    b. **A stage whose loss stops meaning anything**: `mn_b1_r100_st2_rar`.  Each block gains 70
       to 95% on its own sample (5.2e-11 after block 1, 3.0e-13 after block 100, 4.2e-12 after
       block 214) and the next sample puts it back: the fresh loss is 3.4 times the training loss
       with a spread of 15 between samples.  32768 points no longer represent the loss and the
-      network fits each sample.  Its twin with the exact outer source did descend (fresh loss
+      network fits each sample.  Why, and what is being tried: item 13.  Its twin with the exact outer source did descend (fresh loss
       still 11 times the training loss).
    c. **The quadrupole stages have probably reached the spectral reference.**  The distance to
       it falls 330 times at S2 = -1/24, 8 times at -1/12 and not at all at -1/6, while the loss
@@ -1623,3 +1651,92 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
    the line search accepts only steps that lower the loss, so a block ends below its own start
    whenever it accepted a step, and H is never reset.  All the stages of this section therefore
    run with "never restart"; nothing releases them if they get stuck.
+11. **Results of the 3-D stages and of the hard end (2026-12-11; phases f, g, i).**  All ran into
+   their iteration cap.
+   | stage | first stage | loss | time | rms dh | dV, dpsi |
+   |---|---|---|---|---|---|
+   | `mn_b1_rot45_r100_st2_rar_w40` (tilted, source-free; width 40, 65536 points, one card) | `mn_b1_rot45_r100_one` | 3.3e-10 -> 2.1e-12 (40000) | 14.8 h | 8.0e-7 -> 6.9e-8 | 2.9e-9, 2.4e-9 |
+   | `mn_b1_rot45_r100_st2_rar` (the same at width 60, two cards) | the same | 3.3e-10 -> 3.4e-13 (30000) | 21.5 h | 8.0e-7 -> 2.3e-8 | 9.0e-10, 8.1e-10 |
+   | `mn_b1_rot45_r100_src_st2_rar` (tilted, exact source; width 60, two cards) | `mn_b1_rot45_r100_src_one` | 2.8e-10 -> 2.1e-13 (30000) | | 5.4e-7 -> 2.0e-8 | 8.3e-10, 6.3e-10 |
+   | `hs_025_n65k_st2_rar` (S2 = -1/4; width 60, 131072 points, two cards) | `hs_025_n65k_w3` | 2.1e-10 -> 1.9e-13 (30000) | | against `specref_nonlinear_damp`: 3.3e-6 -> 3.25e-6 (dlambda 2.0e-7 -> 2.0e-7) | |
+   | `hs_030_n65k_st2_rar` (S2 = -0.30) | `hs_030_n65k_w3` | 8.0e-9 -> 1.2e-10 (30000) | | against `specref_nonlinear_big_l20`: 1.6e-5 -> 1.6e-5 (dlambda 1.3e-5 -> 1.4e-5) | |
+   a. A 3-D stage works: the error of h falls 12 times at width 40 and 35 times at width 60
+      (27 with the exact source), the loss 160 and 1000 times; fresh loss 0.75 of the training
+      loss at width 40.  Width 60 on two cards takes 2.6 s per iteration against 1.3 s at width
+      40 on one, and gives 3 times less error at three quarters of the iterations.  Surface mass beyond
+      rho = 3 right to about 1e-9 (width 40).
+   b. At the hard end the loss falls 1000 times (-1/4; fresh loss 3.2 times the training loss)
+      and 70 times (-0.30), and the rms distance to the spectral references does not move
+      (after the stage it is flat in radius: -1/4, dh 2.1e-6 in the outer bins; -0.30, dlambda
+      1.4e-5 in every bin).  With item 10c this makes five amplitudes in a row where the distance stops
+      falling at a value that grows with the amplitude while the loss keeps falling by orders:
+      3e-10, 1.7e-8, 1.6e-6, 3.3e-6, 1.6e-5 at S2 = -1/24, -1/12, -1/6, -1/4, -0.30.  The reading
+      is the same and so is the check that is still owed (the distance between two networks,
+      `scripts/run_difference.py`, or a finer spectral reference).  The first-stage numbers of the
+      hard end are the paper's (its first-stage directories hold only `report.json`).
+12. **The first step of a block that starts from the identity, scaled by the loss (2026-12-11;
+   author: "Go ahead and try").**  `--qn-identity-scale loss` (`Config.qn_identity_scale`,
+   default `one`): when the block's H is the identity, the optimizer is handed
+   H0 = (f / |g|^2) I, f and g being the loss and its gradient at the block's start on the
+   block's sample, and rescales it at its first update (`rescale_carried`).  The first trial
+   step is then the one that would bring a linear model of the loss to zero, whatever the size
+   of the gradient: with the plain identity the first step is -g, which at a stage's start
+   changes the loss by |g|^2 ~ 1e-30 (item 10a).  The block's log line carries `[H0 = ... I]`.
+   `tests/test_qn_merged.py`: the scale reaches the optimizer; the real optimizer descends from
+   it.
+   a. Local check, the start of the `wr_prod_w2` stage at 8192 points on the CPU: with the scale
+      block 1 makes 100 updates and no skip, 8.7e-15 -> 7.86e-15 (H0 = 3.7e15 I), block 2
+      6.57e-15; on the cluster the same start with the plain identity made no update in 99
+      tries and the next block went to 9e3.
+   b. Recipe: a second stage now runs with `ST_RULE` = the restart rule + `--qn-identity-scale
+      loss`, i.e. the SAME block rule as the first training (author, 2026-12-11: "There is no
+      reason to have different rules, it is the same algorithm"); item 8's "never restart" in
+      the stages is thereby withdrawn.  `ST_OLD=1` gives a stage the settings it had before
+      (never restart, plain identity) and is only for resuming a stage that started with them
+      (`wr_close4_st2_rar`); `ST_TAG` names a variant.
+   c. Runs: phase p redoes the two failed stages (`wr_prod_st2_rar`, `wr_close35_st2_rar`; their
+      failed directories are on the cluster under
+      `runs/_invalid/*_plain_identity_20261210`): probe of 300 iterations on the short
+      partition 1196560, full runs 1196561, 1196562.  Phase q is the check that the scale does
+      no harm in a first training: `kerr_a06_r100_restart_idl_one` against
+      `kerr_a06_r100_hfix_stuck_one` (5.9e-14), job 1196563.  If it does none, the scale should
+      be the default everywhere, for the same reason as b.  Results: pending.
+13. **Why `mn_b1_r100_st2_rar` does not descend: the cylindrical gauge source next to the axis
+   (2026-12-11; author: "can we put some more points or distribute them better?").**
+   a. `scripts/residual_where.py <run>` (new): the per-point interior loss on 131072 uniform
+      points, how concentrated it is, where it sits, the ten largest points; `--exact` does the
+      same for the exact solution (the rounding floor of the residuals).  On the stage: interior
+      loss 1.97e-12; the largest 0.01% of the points carry 4.9% of it, 0.1% carry 17%, 1% carry
+      36%, 10% carry 62%; half of it sits within |cos(angle from the axis)| > 0.8 and a third in
+      rho 1-1.78 next to the axis.  Samples of the training size differ by only 1.1 on uniform
+      points: the spread of 15 in item 10b is between RESIDUAL-SELECTED samples.
+   b. `scripts/axis_residuals.py <run>` (new): the residuals on the way to the axis at fixed
+      radius.  The gauge residual of the network grows like 1/sin(angle) at every radius (r = 30:
+      5.4e-6, 5.4e-5, ..., 5.4e-2 at sin = 1e-2, 1e-3, ..., 1e-6) and the other residuals are
+      flat.  The same in the first stages `mn_b1_r100_one` and `mn_b1_one`; flat (5e-7) in the
+      harmonic-gauge run `kerr_a06_r100_one`.
+   c. The cause is the gauge condition itself.  The cylindrical source is
+      Gamma^i = (h_rhorho - 1) h^{ij} d_j ln rho_cyl (`weyl.gauge_source_from_metric`), regular
+      only because the exact h_rhorho is 1 on the axis.  A network has h_rhorho - 1 = delta there,
+      small but not zero, and the residual is delta / rho_cyl.  Its square integrated over
+      directions diverges logarithmically: the loss of the continuum problem is infinite for
+      every network that is not exact on the axis, a finite sample sees a heavy tail, and
+      selecting points by their residual (`--rar-frac`) goes to exactly those points.  More points
+      cannot cure that; each redraw then asks for a different delta.  It affects every run with
+      the cylindrical gauge source (the Weyl tests and Manko-Novikov, first stages too -- they
+      are less sensitive because uniform samples rarely come that close), not the quadrupole
+      runs or Kerr, which are in harmonic gauges.
+   d. Four variants of the stage, recipe phase r (`ST_PTS`), each differing in one thing from
+      `mn_b1_r100_st2_rar_v2` (the stage as the recipe now makes it: item 12b), job 1196564:
+      twice the points, `mn_b1_r100_st2_rar_n65k` (1196565); points kept away from the axis,
+      `--axis-floor 0.01`, `mn_b1_r100_st2_rar_axf` (1196566) -- collocation points with
+      sin(angle from the axis) below the floor are moved onto that cone (`Config.axis_floor`,
+      `sample_shell`, follows a tilted axis; `tests/test_axis_floor.py`); uniform points
+      without residual selection, `mn_b1_r100_st2_uni` (1196567).  Results: pending.
+   e. A cure at the root, not made: in the ansatz
+      h_ij = (1 + a) delta_ij + b n_i n_j + c (n_i z_j + z_i n_j) + d z_i z_j one has
+      h_phiphi = (1 + a) rho_cyl^2 and h_rhorho - 1 = a + b sin^2(angle), while the chart of the
+      cylindrical gauge is Weyl's, where h_phiphi = rho_cyl^2: a = 0 identically.  With a set
+      to zero in the network the source is b rho_cyl^2 / r^2 times d ln rho_cyl, regular.  It needs
+      a new first training (a stage cannot remove the a of its first stage) and applies to the
+      aligned runs only.

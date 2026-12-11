@@ -208,6 +208,20 @@ on another sample, and its starting point and sample are written to `<run>/nonfi
 Since 2026-12-10 a block that ends ABOVE its own starting loss on its own sample (a failed line
 search can hand back a worse point: a few blocks in most long runs, and the start of second stages)
 is rejected the same way; `--no-qn-reject-increase` keeps it.
+`--qn-identity-scale loss` (2026-12-11; default `one`) hands a block that starts from the identity
+H0 = (f/|g|^2) I instead of I, f and g being the loss and its gradient at the block's start: the
+first trial step is then of the size that would bring a linear model of the loss to zero.  Needed at
+the start of a second stage, where |g|^2 ~ 1e-30 is below the rounding of the loss and a step -g
+is invisible to the line search; the recipe's stages use it, with the same restart rule as a first
+training (Paper/NOTES.md, second-stage section, item 12).
+
+`--axis-floor s` (2026-12-11; default 0) moves every collocation point whose angle from the
+symmetry axis has sin < s onto that cone (the axis follows `--weyl-rotate-deg`).  For runs with the
+cylindrical gauge source, whose residual grows like 1/rho_cyl next to the axis for any network that
+is not exact there: `scripts/axis_residuals.py <run>` prints the residuals on the way to the axis,
+`scripts/residual_where.py <run> [--exact]` where the interior loss of a run sits (how concentrated,
+by radius and angle, the largest points; `--exact`: the rounding floor of the exact solution).
+Paper/NOTES.md, second-stage section, item 13.
 
 `scripts/grade_exact.py <run>` grades a `--kerr` or `--mn-beta` run, aligned or tilted
 (`--rotate-deg`), against its exact solution in the same chart (by region, surface mass,
