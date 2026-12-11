@@ -1890,7 +1890,8 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          recipe.  Item c's analysis stands (the gauge residual ~ delta / rho_cyl at the axis);
          at these losses it does not show on 65536-point samples.
          Twice the points (`mn_b1_r100_st2_rar_n65k`, resumed as job 1196622): at 14500
-         iterations 3.3e-14 to 4.9e-14 on its selected samples, still running (2026-12-11).
+         iterations 3.3e-14 to 4.9e-14 on its selected samples, still running (2026-12-11).  At 22100
+         iterations (21:55 UTC): 1.0e-14, no rejected block since the resume.
    e. A cure at the root, not made: in the ansatz
       h_ij = (1 + a) delta_ij + b n_i n_j + c (n_i z_j + z_i n_j) + d z_i z_j one has
       h_phiphi = (1 + a) rho_cyl^2 and h_rhorho - 1 = a + b sin^2(angle), while the chart of the
@@ -2041,6 +2042,20 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          were (`export SPECREF_ARGS=... SPECREF_TAG=...; sbatch -J ... mendieta_specref.sbatch
          <run>`): -1/6 `l14_r64` 1196802, `l20_r64` 1196803, `big_l20` 1196806; -1/4 `l14_r64`
          1196804, `l20_r64` 1196805.  A job's first `[specref] modes l = ...` line is the check.
+         State at 2026-12-11 21:55 UTC (read from the job logs, not yet graded against the
+         stages):
+         - -1/6 `l14_r64` (1196802, 45 min; first line: l = 0..14, 64 radial, 2432 unknowns,
+           60418 rows): Gauss-Newton stalls at |r| = 6.23e-7, loss 3.9e-13 on its own points --
+           no lower than with 48 radial (4.8e-7, 2.3e-13) -- with cond(J) 1.2e13, and the first
+           stage `ms_s2d_w2` is at rms dh 4.2e-5, dlambda 1.5e-6 from it, against 7.8e-7 and
+           3.9e-8 from the 48-radial reference.  More radial modes on the same 4000 + 600
+           points made the reference WORSE between its points, not better: not usable as it
+           is, and the radial truncation is not what sets the -1/6 floor.
+         - -1/6 `l20_r64` (1196803): FAILED on the GPU's memory after its first step (3392
+           unknowns, 89218 rows; that step took 1290 s; "RESOURCE_EXHAUSTED ... 7.97GiB",
+           host memory 22 GB).  1196805 (-1/4, the same size) will meet the same limit.
+         - -1/4 `l14_r64` (1196804): running, first line right (l = 0..14, 64 radial).
+         - -1/6 `big_l20` (1196806) and -1/4 `l20_r64` (1196805): waiting.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
