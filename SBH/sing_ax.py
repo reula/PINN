@@ -129,6 +129,12 @@ ap.add_argument("--open_core", action="store_true",
                      "inside r_min as before). Default: rho = 0 inside r_in (the exact core of the 1D base)")
 ap.add_argument("--spherical", action="store_true", help="control: the 1D ansatz (no z input, no extra functions)")
 ap.add_argument("--theta_fixed", type=float, default=None, help="check: all points at this polar angle (degrees)")
+ap.add_argument("--eval_geom", default=None, metavar="OUT.npz",
+                help="no training: geometric diagnostics of the finished windows of --out (window_*.pkl): the apparent "
+                     "horizon of each hole (area, irreducible mass, circumferences), the Hawking mass on coordinate "
+                     "spheres about each puncture and about the origin, the proper distance between the horizons")
+ap.add_argument("--geom_nt", type=int, default=6, help="--eval_geom: times per window, both ends included")
+ap.add_argument("--geom_nl", type=int, default=10, help="--eval_geom: Legendre coefficients of the horizon r = h(cos theta)")
 ap.add_argument("--self_check", action="store_true", help="no training: symmetry and regularity checks of the ansatz")
 argv = sys.argv[1:]
 rest = argv[argv.index("--") + 1:] if "--" in argv else []
@@ -659,6 +665,167 @@ if a.self_check:
         qn[:, 0] = 0.0
         H0 = np.asarray(admc.conformal_constraints_from_derivs(ns, *stacks(Pz, win, jnp.asarray(qn)))[0])
         print(f"  6. two holes: chi H of the initial data (Brill-Lindquist: 0), max {np.abs(H0).max():.1e}")
+    sys.exit(0)
+
+
+# ---- --eval_geom: horizons and quasi-local masses ---------------------------------------------------------
+def phys(P, win, t, X):
+    """Physical 3-metric gamma_ij = gt_ij / chi and K_ij = (At_ij + gt_ij K / 3) / chi at (t, X), K = Khat + 2 Theta."""
+    U = fields_raw(P, win, jnp.concatenate([jnp.stack([t]), X]))
+    gt, At = unpack(U[GT][None])[0], unpack(U[AT][None])[0]
+    K = U[ns["KHAT_IDX"]] + (0.0 if a.zero_z else 2.0 * U[TH])
+    return gt / U[CHI], (At + gt * K / 3.0) / U[CHI]
+
+
+def leg(mu, coef):
+    """sum_l coef_l P_l(mu) by the recurrence."""
+    p0, p1, out = 1.0, mu, coef[0] + coef[1] * mu
+    for l in range(2, coef.shape[0]):
+        p0, p1 = p1, ((2 * l - 1) * mu * p1 - (l - 1) * p0) / l
+        out = out + coef[l] * p1
+    return out
+
+
+def expansion(P, win, t, c, coef, X):
+    """At the point X of the surface r = h(cos theta) about c (h = leg(., coef)): (H, Pk), H = D_i s^i the mean
+    curvature in the slice (s the unit normal towards larger r), Pk = K - K_ij s^i s^j. The expansion of the outgoing
+    null normal is H - Pk, of the ingoing one -H - Pk."""
+    def F(Y):
+        xi = Y - c
+        r = jnp.sqrt(jnp.sum(xi ** 2))
+        return r - leg(xi[2] / r, coef)
+
+    def dens(Y):                                           # sqrt(gamma) s^i
+        g, _ = phys(P, win, t, Y)
+        up = jnp.linalg.solve(g, jax.grad(F)(Y))
+        return jnp.sqrt(jnp.linalg.det(g)) * up / jnp.sqrt(jax.grad(F)(Y) @ up)
+    g, Kij = phys(P, win, t, X)
+    sg = jnp.sqrt(jnp.linalg.det(g))
+    s_up = dens(X) / sg
+    return jnp.trace(jax.jacfwd(dens)(X)) / sg, jnp.trace(jnp.linalg.solve(g, Kij)) - s_up @ Kij @ s_up
+
+
+def surf_point(c, coef, th):
+    return c + leg(jnp.cos(th), coef) * jnp.stack([jnp.sin(th), 0.0, jnp.cos(th)])
+
+
+if a.eval_geom:
+    NL, NQ = a.geom_nl, 64
+    MU_C = jnp.asarray(np.polynomial.legendre.leggauss(NL)[0])            # collocation nodes of the horizon equation
+    xq, wq = np.polynomial.legendre.leggauss(NQ)
+    TH_Q, W_Q = jnp.asarray(0.5 * np.pi * (xq + 1.0)), jnp.asarray(0.5 * np.pi * wq)     # quadrature in theta on (0, pi)
+    TH_E = jnp.asarray(np.linspace(0.25 * np.pi, 0.75 * np.pi, 201))
+
+    def colloc(P, win, t, c, coef):
+        def one(mu):
+            H, Pk = expansion(P, win, t, c, coef, surf_point(c, coef, jnp.arccos(mu)))
+            return H - Pk
+        return jax.vmap(one)(MU_C)
+    newton_jit = jax.jit(lambda P, win, t, c, coef: (colloc(P, win, t, c, coef),
+                                                     jax.jacfwd(lambda cf: colloc(P, win, t, c, cf))(coef)))
+
+    def surface(P, win, t, c, coef):
+        """(area, Hawking mass, polar circumference, largest circumference about the axis, rms of the outgoing
+        expansion) of the surface r = h(cos theta) about c. Hawking mass = sqrt(A/16 pi) (1 - (1/16 pi) int (H^2 -
+        Pk^2) dA): the irreducible mass on an apparent horizon, the Misner-Sharp mass on a sphere of symmetry."""
+        def one(th):
+            X, Xt = jax.jvp(lambda q: surf_point(c, coef, q), (th,), (1.0,))
+            g, _ = phys(P, win, t, X)
+            H, Pk = expansion(P, win, t, c, coef, X)
+            return jnp.sqrt(Xt @ g @ Xt), jnp.sqrt(g[1, 1]) * (X[0] - c[0]), H, Pk
+        st, sp, H, Pk = jax.vmap(one)(TH_Q)
+        A = 2.0 * jnp.pi * jnp.sum(W_Q * st * sp)
+        I = 2.0 * jnp.pi * jnp.sum(W_Q * (H ** 2 - Pk ** 2) * st * sp)
+
+        def circ(th):                                      # proper length of the circle about the axis at theta
+            X = surf_point(c, coef, th)
+            return 2.0 * jnp.pi * jnp.sqrt(phys(P, win, t, X)[0][1, 1]) * (X[0] - c[0])
+        ce = jax.vmap(circ)(TH_E)                          # its maximum: the grid's, refined by a parabola
+        i = jnp.clip(jnp.argmax(ce), 1, TH_E.shape[0] - 2)
+        y0, y1, y2 = ce[i - 1], ce[i], ce[i + 1]
+        cmax = y1 - 0.125 * (y2 - y0) ** 2 / jnp.minimum(y2 - 2.0 * y1 + y0, -1e-300)
+        return (A, jnp.sqrt(A / (16.0 * jnp.pi)) * (1.0 - I / (16.0 * jnp.pi)), 2.0 * jnp.sum(W_Q * st),
+                cmax, jnp.sqrt(2.0 * jnp.pi * jnp.sum(W_Q * (H - Pk) ** 2 * st * sp) / A))
+    surface_jit = jax.jit(surface)
+    spheres_jit = jax.jit(lambda P, win, t, c, rs: jax.vmap(
+        lambda r: surface(P, win, t, c, jnp.zeros(NL).at[0].set(r))[1])(rs))
+    mean_exp_jit = jax.jit(lambda P, win, t, c, rs: jax.vmap(
+        lambda r: jnp.mean(colloc(P, win, t, c, jnp.zeros(NL).at[0].set(r))))(rs))
+    zq = jnp.asarray(xq)
+
+    def axis_dist(P, win, t, za, zb):
+        """Proper length of the axis segment z in (za, zb)."""
+        zz = 0.5 * (za + zb) + 0.5 * (zb - za) * zq
+        gzz = jax.vmap(lambda z: phys(P, win, t, jnp.stack([0.0, 0.0, z]))[0][2, 2])(zz)
+        return 0.5 * (zb - za) * jnp.sum(jnp.asarray(wq) * jnp.sqrt(gzz))
+    dist_jit = jax.jit(axis_dist)
+
+    def find_horizon(P, win, t, c, coef):
+        """Newton on the Legendre coefficients; coef None: start from the sphere where the mean outgoing expansion
+        changes sign, searched outward from r_min. Returns (coef, max |expansion| at the nodes) or (None, nan)."""
+        if coef is None:
+            rs = np.linspace(max(a.r_min, 0.05), 1.2, 60)
+            m = np.asarray(mean_exp_jit(P, win, t, c, jnp.asarray(rs)))
+            i = np.where((m[:-1] < 0) & (m[1:] >= 0))[0]
+            if len(i) == 0:
+                return None, np.nan
+            r0 = rs[i[0]] - m[i[0]] * (rs[i[0] + 1] - rs[i[0]]) / (m[i[0] + 1] - m[i[0]])
+            coef = jnp.zeros(NL).at[0].set(r0)
+        for _ in range(30):
+            Rv, J = newton_jit(P, win, t, c, coef)
+            if not bool(jnp.all(jnp.isfinite(Rv))):
+                return None, np.nan
+            if float(jnp.max(jnp.abs(Rv))) < 1e-11:
+                break
+            coef = coef - jnp.linalg.solve(J, Rv)
+        return coef, float(jnp.max(jnp.abs(Rv)))
+
+    R_HOLE = np.array([0.3, 0.4, 0.5, 0.7, 1.0, 1.3]) if NH == 2 else np.array([0.3, 0.5, 1.0, 2.0, 3.0, 5.0, 8.0, 12.0, 16.0, 20.0])
+    R_ORIG = np.array([3.0, 4.0, 6.0, 8.0, 12.0, 16.0, 20.0])
+    files = sorted(f for f in os.listdir(a.out) if f.startswith("window_") and f.endswith(".pkl"))
+    out = {k_: [] for k_ in ("t", "window", "coef", "newton", "area", "m_irr", "c_polar", "c_equator", "rms_exp",
+                             "hawk_hole", "hawk_origin", "dist")}
+    last = [None] * NH
+    print(f"geometric diagnostics of {a.out}: {len(files)} window(s), {a.geom_nt} times each, horizon with {NL} Legendre "
+          f"coefficients; masses in units of the table's mass m = {MASS:g}" + (f"; two holes, d = {a.d:g}" if NH == 2 else ""))
+    for f in files:
+        S = pickle.load(open(os.path.join(a.out, f), "rb"))
+        Pk, wk = jax.tree_util.tree_map(jnp.asarray, S["params"]), tuple(jnp.asarray(v) for v in S["win"])
+        for t in np.linspace(float(wk[0]), float(wk[1]), a.geom_nt):
+            tt = jnp.asarray(float(t))
+            row = {k_: [] for k_ in ("coef", "newton", "area", "m_irr", "c_polar", "c_equator", "rms_exp", "hawk_hole")}
+            for h in range(NH):
+                coef, nres = find_horizon(Pk, wk, tt, CENS[h], last[h])
+                if coef is None and last[h] is not None:                  # the continuation failed: search again
+                    coef, nres = find_horizon(Pk, wk, tt, CENS[h], None)
+                last[h] = coef
+                if coef is None:
+                    vals = [np.full(NL, np.nan), np.nan] + [np.nan] * 5
+                else:
+                    vals = [np.asarray(coef), nres] + [float(v) for v in surface_jit(Pk, wk, tt, CENS[h], coef)]
+                for k_, v in zip(("coef", "newton", "area", "m_irr", "c_polar", "c_equator", "rms_exp"), vals):
+                    row[k_].append(v)
+                row["hawk_hole"].append(np.asarray(spheres_jit(Pk, wk, tt, CENS[h], jnp.asarray(R_HOLE))))
+            out["t"].append(t)
+            out["window"].append(S["window"])
+            for k_, v in row.items():
+                out[k_].append(np.array(v))
+            if NH == 2:
+                out["hawk_origin"].append(np.asarray(spheres_jit(Pk, wk, tt, jnp.zeros(3), jnp.asarray(R_ORIG))))
+                c0, c1 = row["coef"]
+                ok = np.all(np.isfinite(c0)) and np.all(np.isfinite(c1))
+                out["dist"].append(float(dist_jit(Pk, wk, tt, -0.5 * a.d + np.sum(c1), 0.5 * a.d - np.sum(c0 * (-1.0) ** np.arange(NL))))
+                                   if ok else np.nan)
+            print(f"  window {S['window']} t = {t:6.3f}: " + "; ".join(
+                f"hole {h + 1}: M_irr {row['m_irr'][h]:.7f}, mean radius {row['coef'][h][0]:.4f} (min "
+                f"{np.min(np.polynomial.legendre.legval(np.linspace(-1, 1, 201), row['coef'][h])):.4f}), C_polar/C_equator "
+                f"{row['c_polar'][h] / row['c_equator'][h]:.6f}, Newton {row['newton'][h]:.0e}" for h in range(NH))
+                  + (f"; Hawking mass about the origin at R = {R_ORIG[-2]:g}: {out['hawk_origin'][-1][-2]:.6f}; proper distance "
+                     f"between the horizons {out['dist'][-1]:.5f}" if NH == 2 else
+                     f"; Hawking mass at r = 1 / 5: {row['hawk_hole'][0][2]:.7f} / {row['hawk_hole'][0][5]:.7f}"), flush=True)
+    np.savez(a.eval_geom, r_hole=R_HOLE, r_origin=R_ORIG, mass=MASS, d=a.d, r_min=a.r_min, centres=np.asarray(CENS),
+             **{k_: np.array(v) for k_, v in out.items() if len(v)})
+    print("wrote", a.eval_geom)
     sys.exit(0)
 
 

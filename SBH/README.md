@@ -3742,3 +3742,55 @@ run's 3.8e-4):
 
 Plots: `plots/2026-12-11/two_holes_open_cores.png` (fields, loss summand, constraints, symmetry), `two_holes_frozen_cores.png`,
 `loss_ax_runs.png`.
+
+### Geometric diagnostics for the axisymmetric runs: horizons and masses (`sing_ax.py --eval_geom`, 2026-12-11)
+
+The user, 11 Dec: "compute the geometric quantities and the masses as diagnosis. Continue the two hole run up to
+t = 1". With two holes there is no solution to compare with, so the grading has to use quantities whose value is
+known for geometric reasons (as on 13 Nov for one hole, "Gauge-invariant accuracy").
+
+`sing_ax.py <the run's flags> --out RUN_DIR --eval_geom GEOM.npz [--geom_nt 6] [--geom_nl 10]` reads the trained
+windows (`window_*.pkl`) and computes, at `--geom_nt` times of every window (both ends, so a hand-off appears
+twice), from the physical metric gamma_ij = gt_ij / chi and K_ij = (At_ij + gt_ij K / 3) / chi by autodiff:
+
+1. The apparent horizon of each hole: the surface r = h(cos theta) about the puncture, h a Legendre series
+   (`--geom_nl` coefficients), on which the expansion of the outgoing null normal, D_i s^i + K_ij s^i s^j - K,
+   vanishes. Newton on the coefficients at the Gauss-Legendre nodes, started from the sphere where the mean
+   expansion changes sign (then from the previous time). Its area A, the irreducible mass M_irr = sqrt(A / 16 pi),
+   the polar circumference and the largest circumference about the axis.
+2. The Hawking mass sqrt(A / 16 pi) (1 - (1 / 16 pi) int (H^2 - P^2) dA) on coordinate spheres about each puncture
+   and, with two holes, about the origin (H = D_i s^i, P = K - K_ij s^i s^j). It is M_irr on an apparent horizon and
+   the Misner-Sharp mass on a sphere of symmetry.
+3. With two holes: the proper distance between the two horizons along the axis.
+
+What is a yardstick: M_irr of each hole must stay constant in time (an isolated horizon keeps its area; the tidal
+heating in t <= 1 is far below 1e-8), the two equal holes must have the same M_irr, and with one hole M_irr = m and
+the Hawking mass about the puncture is m at every radius. At t = 0 the run is the Brill-Lindquist data, so the
+t = 0 values are theirs. Not yardsticks (they depend on the slicing and the coordinates, they describe the
+network's solution): the horizon's coordinate radius and shape, the proper distance, the Hawking mass on coordinate
+spheres at t > 0; about the origin at large R it tends to the ADM mass 2 m, with the amplification R / 2M of the
+field errors known from the 1D case. `tools/plot_ax_geom.py OUT.png NAME=GEOM.npz ...` plots them and prints the tables.
+
+Validation with one hole (`ax_T05_rinB_cluster_hw_keepH_zc15`, the hole at z = 1.5, two windows;
+`plots/2026-12-11/geom_one_hole_zc15.png`): M_irr = 0.5000000 at t = 0 (horizon at r = 0.25, the exact value)
+and within 1.9e-7 of it up to t = 0.5; C_polar / C_equator - 1 = 1.6e-8; Newton residual 1e-14; the Hawking mass at
+t = 0.5 is m to 1e-6 inside r = 5 and off by 4e-5 at r = 8, 1.8e-4 at r = 16 and 2.2e-4 at r = 20 (relative), the outer zone as in
+the per-ray report. 9 s on the mini.
+
+Two holes, d = 3, open cores, window 0 (`ax2_T025_d3_rinB_cluster_hw_keepH_opencore`;
+`plots/2026-12-11/geom_two_holes_open_cores_w0.png`):
+
+1. At t = 0 each horizon has M_irr = 0.54166666, which is m + m^2 / (2 d) = 0.54166667 to 1e-8: the finder returns the
+   Brill-Lindquist value. Mean coordinate radius 0.2308, smallest 0.2293: the horizon lies just outside the core
+   edge 0.225, so it is in the region the network was trained on.
+2. THE ERROR MEASURE: M_irr stays within 4.9e-6 (hole at z = +1.5) and 2.7e-6 (hole at z = -1.5) of its initial
+   value over the window, and the two holes differ by at most 5.6e-6. For one hole the same number is 2e-7. So the
+   two-hole solution is right to about 5e-6 in the horizon mass, 25 times worse than one hole, in a run whose loss
+   is 5 times higher with half the points per hole.
+3. The Hawking mass on spheres about each puncture (r = 0.3 - 1.3) is 0.54165 - 0.54109 and changes by less than
+   4e-6 between t = 0 and 0.25. About the origin it is 0.9993 / 0.99998 / 0.999998 at R = 6 / 12 / 20 at t = 0
+   (ADM mass 1) and moves by +3e-5 / -9e-5 / +1.5e-4 / +9.5e-4 at R = 6 / 12 / 16 / 20 by t = 0.25: the outer zone
+   again, with a larger error than one hole had there (2e-4 at R = 20 at t = 0.5).
+4. Description, not error: the horizon's mean coordinate radius grows from 0.2308 to 0.2569; it is prolate,
+   C_polar / C_equator - 1 = 3.2e-4 at t = 0 and 4.0e-4 at t = 0.25 (the same for both holes to 1e-6); the proper
+   distance between the horizons along the axis falls from 5.741 to 5.524.
