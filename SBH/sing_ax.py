@@ -705,6 +705,43 @@ def expansion(P, win, t, c, coef, X):
     return jnp.trace(jax.jacfwd(dens)(X)) / sg, jnp.trace(jnp.linalg.solve(g, Kij)) - s_up @ Kij @ s_up
 
 
+_EPS3 = np.zeros((3, 3, 3))
+for _i, _j, _k, _s in ((0, 1, 2, 1), (1, 2, 0, 1), (2, 0, 1, 1), (0, 2, 1, -1), (2, 1, 0, -1), (1, 0, 2, -1)):
+    _EPS3[_i, _j, _k] = _s
+
+
+def curvature(P, win, t, X):
+    """4D curvature invariants at (t, X) from the slice's gamma_ij and K_ij (vacuum). With the electric and magnetic
+    parts of the Weyl tensor with respect to the slice's normal,
+        E_ij = R_ij + K K_ij - K_ik K^k_j,   B_ij = eps_i^kl D_k K_lj   (symmetric trace-free parts taken),
+    and Q = E + i B:  I = Q^i_j Q^j_i / 2,  J = -Q^i_j Q^j_k Q^k_i / 6. Returns
+        the Kretschmann scalar R_abcd R^abcd = 8 (E_ij E^ij - B_ij B^ij) = 16 Re I   (48 M^2 / R^6 for Schwarzschild),
+        |27 J^2 / I^3 - 1|, the speciality index minus 1 (0 where the Weyl tensor is of type D, as for one hole),
+        E_ij B^ij = Im I (the second quadratic invariant; 0 for a twist-free axisymmetric spacetime),
+        the trace of E (the Hamiltonian constraint R + K^2 - K_ij K^ij, removed from E)."""
+    gam = lambda Y: phys(P, win, t, Y)[0]
+    kij = lambda Y: phys(P, win, t, Y)[1]
+
+    def chris(Y):                                          # Gamma^k_ij
+        dg = jax.jacfwd(gam)(Y)                            # dg[i, j, k] = d_k gamma_ij
+        low = 0.5 * (jnp.transpose(dg, (0, 2, 1)) + dg - jnp.transpose(dg, (2, 0, 1)))      # Gamma_l ij as [l, i, j]
+        return jnp.einsum("kl,lij->kij", jnp.linalg.inv(gam(Y)), low)
+    G, dG = chris(X), jax.jacfwd(chris)(X)                 # dG[k, i, j, l] = d_l Gamma^k_ij
+    ric = (jnp.einsum("kijk->ij", dG) - jnp.einsum("kikj->ij", dG) + jnp.einsum("kkl,lij->ij", G, G)
+           - jnp.einsum("kjl,lik->ij", G, G))
+    g, K, dK = gam(X), kij(X), jax.jacfwd(kij)(X)          # dK[l, j, k] = d_k K_lj
+    gi = jnp.linalg.inv(g)
+    DK = jnp.transpose(dK, (2, 0, 1)) - jnp.einsum("mkl,mj->klj", G, K) - jnp.einsum("mkj,lm->klj", G, K)   # D_k K_lj
+    E = ric + jnp.trace(gi @ K) * K - K @ gi @ K
+    E = 0.5 * (E + E.T)
+    ham = jnp.trace(gi @ E)
+    Bm = jnp.einsum("ikl,klj->ij", jnp.sqrt(jnp.linalg.det(g)) * jnp.einsum("imn,km,ln->ikl", jnp.asarray(_EPS3), gi, gi), DK)
+    Bm = 0.5 * (Bm + Bm.T)
+    Q = gi @ (E - g * ham / 3.0) + 1j * (gi @ (Bm - g * jnp.trace(gi @ Bm) / 3.0))
+    I, J = 0.5 * jnp.trace(Q @ Q), -jnp.trace(Q @ Q @ Q) / 6.0
+    return 16.0 * jnp.real(I), jnp.abs(27.0 * J ** 2 / I ** 3 - 1.0), jnp.imag(I), ham
+
+
 def surf_point(c, coef, th):
     return c + leg(jnp.cos(th), coef) * jnp.stack([jnp.sin(th), 0.0, jnp.cos(th)])
 
@@ -747,6 +784,18 @@ if a.eval_geom:
         return (A, jnp.sqrt(A / (16.0 * jnp.pi)) * (1.0 - I / (16.0 * jnp.pi)), 2.0 * jnp.sum(W_Q * st),
                 cmax, jnp.sqrt(2.0 * jnp.pi * jnp.sum(W_Q * (H - Pk) ** 2 * st * sp) / A))
     surface_jit = jax.jit(surface)
+    curv_jit = jax.jit(lambda P, win, t, Xb: jax.lax.map(lambda Xs: jax.vmap(lambda X: curvature(P, win, t, X))(Xs), Xb))
+    hor_curv_jit = jax.jit(lambda P, win, t, c, coef: jax.vmap(lambda th: curvature(P, win, t, surf_point(c, coef, th))[0])(TH_Q))
+
+    def curv_map(P, win, t):
+        """(Kretschmann, speciality index - 1, E.B, Hamiltonian) on sing_ax.py's grid; NaN inside the cores."""
+        zz, rr = np.meshgrid(G_Z, G_RHO, indexing="ij")
+        X = np.stack([rr.ravel(), np.zeros(zz.size), zz.ravel()], axis=1)
+        o = [np.array(v).reshape(G_NZ, G_NR) for v in curv_jit(P, win, t, jnp.asarray(X.reshape(16, -1, 3)))]
+        inside = (np.sqrt(((X[:, None] - np.asarray(CENS)[None]) ** 2).sum(axis=2)).min(axis=1) < a.r_min).reshape(G_NZ, G_NR)
+        for v in o:
+            v[inside] = np.nan
+        return o
     spheres_jit = jax.jit(lambda P, win, t, c, rs: jax.vmap(
         lambda r: surface(P, win, t, c, jnp.zeros(NL).at[0].set(r))[1])(rs))
     mean_exp_jit = jax.jit(lambda P, win, t, c, rs: jax.vmap(
@@ -760,11 +809,12 @@ if a.eval_geom:
         return 0.5 * (zb - za) * jnp.sum(jnp.asarray(wq) * jnp.sqrt(gzz))
     dist_jit = jax.jit(axis_dist)
 
-    def find_horizon(P, win, t, c, coef):
+    def find_horizon(P, win, t, c, coef, r_lo=None, r_hi=1.2):
         """Newton on the Legendre coefficients; coef None: start from the sphere where the mean outgoing expansion
-        changes sign, searched outward from r_min. Returns (coef, max |expansion| at the nodes) or (None, nan)."""
+        changes sign, searched outward from r_lo (default r_min) to r_hi. Returns (coef, max |expansion| at the
+        nodes) or (None, nan)."""
         if coef is None:
-            rs = np.linspace(max(a.r_min, 0.05), 1.2, 60)
+            rs = np.linspace(max(a.r_min, 0.05) if r_lo is None else r_lo, r_hi, 60)
             m = np.asarray(mean_exp_jit(P, win, t, c, jnp.asarray(rs)))
             i = np.where((m[:-1] < 0) & (m[1:] >= 0))[0]
             if len(i) == 0:
@@ -778,14 +828,18 @@ if a.eval_geom:
             if float(jnp.max(jnp.abs(Rv))) < 1e-11:
                 break
             coef = coef - jnp.linalg.solve(J, Rv)
+        if not float(jnp.max(jnp.abs(Rv))) < 1e-8:            # not converged: no surface
+            return None, np.nan
         return coef, float(jnp.max(jnp.abs(Rv)))
 
     R_HOLE = np.array([0.3, 0.4, 0.5, 0.7, 1.0, 1.3]) if NH == 2 else np.array([0.3, 0.5, 1.0, 2.0, 3.0, 5.0, 8.0, 12.0, 16.0, 20.0])
     R_ORIG = np.array([3.0, 4.0, 6.0, 8.0, 12.0, 16.0, 20.0])
     files = sorted(f for f in os.listdir(a.out) if f.startswith("window_") and f.endswith(".pkl"))
     out = {k_: [] for k_ in ("t", "window", "coef", "newton", "area", "m_irr", "c_polar", "c_equator", "rms_exp",
-                             "hawk_hole", "hawk_origin", "dist")}
+                             "hawk_hole", "hawk_origin", "dist", "kret_hor", "common_m_irr", "common_coef",
+                             "map_t", "map_kret", "map_spec", "map_eb", "map_ham", "kret_hole", "area_hole")}
     last = [None] * NH
+    last_c = None                                         # the common horizon (two holes), about the origin
     print(f"geometric diagnostics of {a.out}: {len(files)} window(s), {a.geom_nt} times each, horizon with {NL} Legendre "
           f"coefficients; masses in units of the table's mass m = {MASS:g}" + (f"; two holes, d = {a.d:g}" if NH == 2 else ""))
     for f in files:
@@ -793,7 +847,8 @@ if a.eval_geom:
         Pk, wk = jax.tree_util.tree_map(jnp.asarray, S["params"]), tuple(jnp.asarray(v) for v in S["win"])
         for t in np.linspace(float(wk[0]), float(wk[1]), a.geom_nt):
             tt = jnp.asarray(float(t))
-            row = {k_: [] for k_ in ("coef", "newton", "area", "m_irr", "c_polar", "c_equator", "rms_exp", "hawk_hole")}
+            row = {k_: [] for k_ in ("coef", "newton", "area", "m_irr", "c_polar", "c_equator", "rms_exp", "hawk_hole",
+                                     "kret_hor", "kret_hole", "area_hole")}
             for h in range(NH):
                 coef, nres = find_horizon(Pk, wk, tt, CENS[h], last[h])
                 if coef is None and last[h] is not None:                  # the continuation failed: search again
@@ -806,6 +861,11 @@ if a.eval_geom:
                 for k_, v in zip(("coef", "newton", "area", "m_irr", "c_polar", "c_equator", "rms_exp"), vals):
                     row[k_].append(v)
                 row["hawk_hole"].append(np.asarray(spheres_jit(Pk, wk, tt, CENS[h], jnp.asarray(R_HOLE))))
+                row["kret_hor"].append(np.full(NQ, np.nan) if coef is None else np.asarray(hor_curv_jit(Pk, wk, tt, CENS[h], coef)))
+                Xe = np.asarray(CENS[h])[None] + R_HOLE[:, None] * np.array([1.0, 0.0, 0.0])[None]    # equator of each sphere
+                row["kret_hole"].append(np.asarray(curv_jit(Pk, wk, tt, jnp.asarray(Xe[None]))[0])[0])
+                row["area_hole"].append(np.array([float(surface_jit(Pk, wk, tt, CENS[h], jnp.zeros(NL).at[0].set(r))[0])
+                                                  for r in R_HOLE]))
             out["t"].append(t)
             out["window"].append(S["window"])
             for k_, v in row.items():
@@ -816,14 +876,33 @@ if a.eval_geom:
                 ok = np.all(np.isfinite(c0)) and np.all(np.isfinite(c1))
                 out["dist"].append(float(dist_jit(Pk, wk, tt, -0.5 * a.d + np.sum(c1), 0.5 * a.d - np.sum(c0 * (-1.0) ** np.arange(NL))))
                                    if ok else np.nan)
+                cc, _ = find_horizon(Pk, wk, tt, jnp.zeros(3), last_c, r_lo=0.5 * a.d + a.r_min + 0.05, r_hi=6.0)
+                if cc is None and last_c is not None:
+                    cc, _ = find_horizon(Pk, wk, tt, jnp.zeros(3), None, r_lo=0.5 * a.d + a.r_min + 0.05, r_hi=6.0)
+                last_c = cc
+                out["common_coef"].append(np.full(NL, np.nan) if cc is None else np.asarray(cc))
+                out["common_m_irr"].append(np.nan if cc is None else float(surface_jit(Pk, wk, tt, jnp.zeros(3), cc)[1]))
+            if t == float(wk[1]) or (S["window"] == 0 and t == float(wk[0])):      # maps: t = 0 and every window's end
+                kr, sp, eb, hm = curv_map(Pk, wk, tt)
+                for k_, v in (("map_t", t), ("map_kret", kr), ("map_spec", sp), ("map_eb", eb), ("map_ham", hm)):
+                    out[k_].append(v)
             print(f"  window {S['window']} t = {t:6.3f}: " + "; ".join(
                 f"hole {h + 1}: M_irr {row['m_irr'][h]:.7f}, mean radius {row['coef'][h][0]:.4f} (min "
                 f"{np.min(np.polynomial.legendre.legval(np.linspace(-1, 1, 201), row['coef'][h])):.4f}), C_polar/C_equator "
                 f"{row['c_polar'][h] / row['c_equator'][h]:.6f}, Newton {row['newton'][h]:.0e}" for h in range(NH))
                   + (f"; Hawking mass about the origin at R = {R_ORIG[-2]:g}: {out['hawk_origin'][-1][-2]:.6f}; proper distance "
-                     f"between the horizons {out['dist'][-1]:.5f}" if NH == 2 else
-                     f"; Hawking mass at r = 1 / 5: {row['hawk_hole'][0][2]:.7f} / {row['hawk_hole'][0][5]:.7f}"), flush=True)
+                     f"between the horizons {out['dist'][-1]:.5f}; common horizon: "
+                     + ("none" if np.isnan(out["common_m_irr"][-1]) else f"M_irr {out['common_m_irr'][-1]:.6f}")
+                     + "; Kretschmann on the horizons x (4/3) M_irr^4, min .. max: " + ", ".join(
+                         f"{np.nanmin(row['kret_hor'][h]) * 4 / 3 * row['m_irr'][h] ** 4:.5f} .. "
+                         f"{np.nanmax(row['kret_hor'][h]) * 4 / 3 * row['m_irr'][h] ** 4:.5f}" for h in range(NH)) if NH == 2 else
+                     f"; Hawking mass at r = 1 / 5: {row['hawk_hole'][0][2]:.7f} / {row['hawk_hole'][0][5]:.7f}; Kretschmann x "
+                     f"R_areal^6 / (48 m^2) - 1 at r = 0.5 / 1 / 5: " + " / ".join(
+                         f"{row['kret_hole'][0][j] * (row['area_hole'][0][j] / (4 * np.pi)) ** 3 / (48 * MASS ** 2) - 1:+.1e}"
+                         for j in (1, 2, 5)) + f"; on the horizon x (4/3) m^4 - 1: {np.nanmax(np.abs(row['kret_hor'][0] * 4 / 3 * MASS ** 4 - 1)):.1e}"),
+                  flush=True)
     np.savez(a.eval_geom, r_hole=R_HOLE, r_origin=R_ORIG, mass=MASS, d=a.d, r_min=a.r_min, centres=np.asarray(CENS),
+             theta_q=np.asarray(TH_Q), z=G_Z, rho=G_RHO,
              **{k_: np.array(v) for k_, v in out.items() if len(v)})
     print("wrote", a.eval_geom)
     sys.exit(0)

@@ -3794,3 +3794,41 @@ Two holes, d = 3, open cores, window 0 (`ax2_T025_d3_rinB_cluster_hw_keepH_openc
 4. Description, not error: the horizon's mean coordinate radius grows from 0.2308 to 0.2569; it is prolate,
    C_polar / C_equator - 1 = 3.2e-4 at t = 0 and 4.0e-4 at t = 0.25 (the same for both holes to 1e-6); the proper
    distance between the horizons along the axis falls from 5.741 to 5.524.
+
+### 4D curvature invariants and the common horizon in `--eval_geom` (2026-12-11)
+
+The user, 11 Dec: "We should compute also the apparent horizons and plot some geometrical invariant (4D)
+quantities". Added to `sing_ax.py --eval_geom`:
+
+1. `curvature(P, win, t, X)`: from the slice's gamma_ij and K_ij, the electric and magnetic parts of the Weyl tensor
+   with respect to the slice's normal, E_ij = R_ij + K K_ij - K_ik K^k_j and B_ij = eps_i^kl D_k K_lj (vacuum;
+   symmetric trace-free parts; the 3D Ricci tensor by autodiff of the Christoffel symbols). With Q = E + i B:
+   I = Q^i_j Q^j_i / 2 and J = -Q^i_j Q^j_k Q^k_i / 6, the two complex invariants of the Weyl tensor. Output: the
+   Kretschmann scalar R_abcd R^abcd = 16 Re I = 8 (E.E - B.B); the speciality index 27 J^2 / I^3 minus 1 (0 for
+   type D, the field of one isolated hole); E.B = Im I (0 for a twist-free axisymmetric spacetime; it comes out
+   0.0 exactly on the half-plane); and the trace of E, which is the Hamiltonian constraint. These are scalars of
+   the 4D spacetime: independent of the slicing and of the spatial coordinates, except for where a point lands on
+   the plot.
+2. Maps of them on the grid (abs(z) < 8, rho < 8) at t = 0 and at the end of every window, and the Kretschmann
+   scalar on each apparent horizon against the polar angle: there the place is invariant too (3 / (4 M^4) on a
+   Schwarzschild horizon). `tools/plot_ax_invariants.py OUT.png GEOM.npz [TIME ...]`.
+3. A search for a common apparent horizon about the origin at every time (the same Newton solver, started from
+   the sphere where the mean expansion changes sign, between d/2 + r_min and 6); the individual horizons as before.
+   A common horizon found is reported with its M_irr and drawn dashed on the maps.
+
+Validation with one hole (`ax_T05_rinB_cluster_hw_keepH_zc15`): Kretschmann x R_areal^6 / (48 m^2) - 1 (R_areal
+from the area of the coordinate sphere) is 1e-16 at t = 0 and, up to t = 0.5, 1e-6 - 3e-6 at r = 0.5 and 1 and
+2e-5 - 5e-5 at r = 5; on the horizon, Kretschmann x (4/3) m^4 - 1 stays below 5e-6.
+
+Two holes at rest, d = 3, open cores, window 0 (`plots/2026-12-11/invariants_two_holes_open_cores_w0.png`):
+
+1. No common horizon at t = 0 - 0.25 (expected: d = 3 is well above the separation, about 1.5 in these units, below
+   which Brill-Lindquist data have one).
+2. On each horizon the Kretschmann scalar times (4/3) M_irr^4 is 1.0040 at the pole facing the other hole, 1.0029
+   at the far pole and 0.9983 on the equator at t = 0 (the tidal field of the companion: 0 deviation for an
+   isolated hole); at t = 0.25: 1.0053 / 1.0036 / 0.9978. The two holes agree to 3e-5.
+3. The Kretschmann scalar on the grid is reflection symmetric to 1e-4 (relative) at t = 0.25, and the Hamiltonian
+   constraint next to the axis is 1e-6 - 1e-4 where the Kretschmann scalar is 1e-4 - 10.
+4. The speciality index is far from 1 almost everywhere off the axis (median deviation 3e-3, order 1 above the
+   midpoint where I passes through zero): the two-hole field is not that of one hole anywhere but on the axis,
+   where the symmetry forces type D.
