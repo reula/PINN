@@ -2035,5 +2035,16 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          rho = 100.  More angular modes did not cure the far field, which points at the RADIAL
          truncation (48 Chebyshev modes of log rho) as the floor at the hard end; the `l14_r64`
          run of item 7 is the test.
+         Graded on the mini (`grade_rotated.py --tag big_l20`): the width-60 first stage
+         `hs_025_n65k_w3` is at rms dh 7.24e-7, dlambda 5.30e-8 from it (3.31e-6, 1.97e-7 from
+         `damp`); by region dh 1.44e-6, 2.31e-7, 2.28e-7, 2.35e-7 and dlambda 6.4e-8, 4.0e-8,
+         5.0e-8, 5.5e-8.  The second stage `hs_025_n65k_st2_rar`: 2.65e-7, 4.19e-8; by region
+         dh 3.59e-7, 2.26e-7, 2.26e-7, 2.34e-7, dlambda 2.5e-8, 3.7e-8, 4.7e-8, 5.2e-8.  Both
+         stages sit on the same flat floor beyond rho = 3 (2.3e-7 in h, 4e-8 to 5e-8 in lambda,
+         growing outward), where the two networks differ from each other by only 7.2e-8,
+         5.3e-9, 2.1e-9 (item c): that floor is the reference's.  Only next to the sphere does
+         the reference resolve the stages apart (1.44e-6 -> 3.59e-7, 4 times).  The paper's
+         7.0e-6 and 3.9e-7 at -1/4 are therefore bounds too; against this reference the
+         width-20 network is at 6.6e-6, 3.8e-7 (unchanged, its own error dominates there).
       5. l <= 20 at -1/4 (`ms_s2_025_w2`, tag `big_l20`, job 1196603): Newton 10 at 1.19e-12
          on its own points (`damp`, l <= 14: 2.1e-9), still running (2026-12-11).
