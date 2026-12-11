@@ -203,7 +203,7 @@ a redraw is a loss on other points, so sampling noise discarded H in 7-28% of th
 and, by accident, released first stages that were stuck (never restarting ended 40x higher in
 loss).  The report: `Paper/notes/block_rule_report.md` / `.pdf`; record: Paper/NOTES.md, "The inverse
 Hessian was dropped at the redraws".  `Paper/hub_recipe.sh` writes the rule out in every call
-(`BLOCK_RULE=restart|keep|old`).  A block that comes back non-finite is rejected, retried
+(`BLOCK_RULE=restart|restart_plain|keep|old`; since 2026-12-11 `restart` includes `--qn-identity-scale loss`, below).  A block that comes back non-finite is rejected, retried
 on another sample, and its starting point and sample are written to `<run>/nonfinite_block<N>.npz`.
 Since 2026-12-10 a block that ends ABOVE its own starting loss on its own sample (a failed line
 search can hand back a worse point: a few blocks in most long runs, and the start of second stages)
@@ -212,8 +212,9 @@ is rejected the same way; `--no-qn-reject-increase` keeps it.
 H0 = (f/|g|^2) I instead of I, f and g being the loss and its gradient at the block's start: the
 first trial step is then of the size that would bring a linear model of the loss to zero.  Needed at
 the start of a second stage, where |g|^2 ~ 1e-30 is below the rounding of the loss and a step -g
-is invisible to the line search; the recipe's stages use it, with the same restart rule as a first
-training (Paper/NOTES.md, second-stage section, item 12).
+is invisible to the line search.  Since 2026-12-11 the recipe uses it in every run, first
+trainings and stages alike, with the same restart rule (Paper/NOTES.md, second-stage section,
+item 12).
 
 `--axis-floor s` (2026-12-11; default 0) moves every collocation point whose angle from the
 symmetry axis has sin < s onto that cone (the axis follows `--weyl-rotate-deg`).  For runs with the

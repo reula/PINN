@@ -1742,9 +1742,19 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
       first training the plain identity is a step 100 to 1e6 times too long, which the line
       search then has to cut.  Three blocks came back non-finite and were rejected (86, 130,
       142; the partner had one); each followed blocks with a carried H, not a scaled start.
-      To do: put the scale into the recipe's rule for every run (author's "it is the same
-      algorithm"), once the queued partners of earlier runs (the harmonic twins of phase n) have
-      started with the settings of their partners.
+      Done 2026-12-11, after the harmonic twins of phase n had started: the recipe's rule
+      (`BLOCK_RULE=restart`, the default) is now the restart rule WITH the scale, in first
+      trainings as in stages (author's "it is the same algorithm").  `RULE_RESTART` stays the
+      rule without it; the phases that name it (e, j, k, m, q) and phase n keep the plain
+      identity their runs were made with, and `BLOCK_RULE=restart_plain` gives it to any other
+      phase, to reproduce a run of 2026-12-09 to 2026-12-11.
+   e. **Phase p, `wr_close35_st2_rar` (job 1196562): starts now, and stops early.**  Loss 8.0e-14
+      -> 3.1e-15, stopped by the plateau rule at 9200 iterations; against the exact solution
+      rms dh 3.6e-8 -> 4.1e-9, dlambda 2.0e-9 -> 2.3e-10 (8.6 and 9 times).  From 4000
+      iterations on each block gains 94 to 100% on its own sample and the loss between samples
+      stays at 3e-15 to 6e-15; of five fresh samples four are at 1 to 5 times the training
+      loss and one at 5.4e-12, 1800 times.  The same behaviour as the Manko-Novikov stage of
+      item 13, in another problem with the cylindrical gauge source.
 13. **Why `mn_b1_r100_st2_rar` does not descend: the cylindrical gauge source next to the axis
    (2026-12-11; author: "can we put some more points or distribute them better?").**
    a. `scripts/residual_where.py <run>` (new): the per-point interior loss on 131072 uniform

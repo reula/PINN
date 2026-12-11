@@ -89,14 +89,21 @@ ONE=(--steps 5000 --adam-plateau-window 5 --adam-plateau-frac 0.3
 # the rule between quasi-Newton blocks, written out in every call so that a run does not depend on
 # the code's default:  restart = keep H, restart from the identity after a block that gained less
 # than 0.1% (the recipe);  keep = never restart;  old = the rule of the runs up to 2026-12-09.
+# Since 2026-12-11 the recipe's rule also scales a block that starts from the identity,
+# H0 = (f/|g|^2) I (--qn-identity-scale loss), in first trainings as in second stages -- one
+# algorithm everywhere (author, 2026-12-11).  Phase q: no harm in a first training (3.75e-14
+# against 5.87e-14 with the plain identity).  RULE_RESTART is the rule WITHOUT the scale: the
+# phases that name it made their runs with the plain identity and keep it;
+# BLOCK_RULE=restart_plain gives it to any other phase (the runs of 2026-12-09 to 2026-12-11).
 RULE_RESTART=(--qn-like-for-like --qn-stuck-tol 1e-3)
 RULE_KEEP=(--qn-like-for-like --qn-stuck-tol 0)
 RULE_OLD=(--qn-old-block-rule)
 case ${BLOCK_RULE:-restart} in
-    restart) RULE=("${RULE_RESTART[@]}") ;;
+    restart) RULE=("${RULE_RESTART[@]}" --qn-identity-scale loss) ;;
+    restart_plain) RULE=("${RULE_RESTART[@]}") ;;
     keep)    RULE=("${RULE_KEEP[@]}") ;;
     old)     RULE=("${RULE_OLD[@]}") ;;
-    *) echo "BLOCK_RULE must be restart, keep or old"; exit 1 ;;
+    *) echo "BLOCK_RULE must be restart, restart_plain, keep or old"; exit 1 ;;
 esac
 NFRESH=5
 SPEC_L14=(--nonlinear --ls 0,2,4,6,8,10,12,14 --n-radial 48 --n-coll 4000 --n-bnd 600 --iters 14 --tag l14)
@@ -741,6 +748,8 @@ fi
 # SEED=<n> for other seeds (kerr_a06_wgt was one run, 10x worse than its harmonic twin: inside the
 # spread between seeds or not?).
 if [[ $PHASES == *n* ]]; then
+    # the runs of this phase were made with the plain identity; a new seed must match them
+    RULE_SAVED=("${RULE[@]}"); RULE=("${RULE_RESTART[@]}")
     NS=""; NSF=()
     if [ "${SEED:-0}" != "0" ]; then NS=_s$SEED; NSF=(--seed "$SEED"); fi
     one mn_b1_r100_wgt$NS "${NUM[@]}" "${AX[@]}" "${MN[@]}" --no-robin-source --gauge-source weighted \
@@ -758,6 +767,7 @@ if [[ $PHASES == *n* ]]; then
         "$PY" -u scripts/grade_exact.py $R/$r || echo "!!! grade_exact $r failed"
         "$PY" -u scripts/geometry_stationary_runs.py $R/$r --match-ernst || echo "!!! geometry $r failed"
     done
+    RULE=("${RULE_SAVED[@]}")
     note n "Manko-Novikov in the weighted gauge and its cylindrical partner done (seed ${SEED:-0})"
 fi
 # ----------------------------------------------------------------- p: stages that failed at their start
