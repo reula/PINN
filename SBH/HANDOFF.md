@@ -452,3 +452,15 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    run carries it and is compared with this run. NOTHING RUNNING. Open, in the order found: `--tpl_tdeg 5` helps
    window 0's interior only (item 42); quintic spline in r for the table not built; the outer zone r = 10 - 24; the
    flag in `sing_pinn.py` / `stage2.py`; memory grows 0.6 GB per window (compiled functions kept, not confirmed).
+44. 2026-12-10/11 (the user: "Could we make now a head on collision? ... superposed templates; yes, start the
+   axisymmetric code with the one-hole check"): `sing_ax.py`, the axisymmetric twin of `sing_1d.py` (network of
+   (t, r, z), 16 functions = the 10 radial ones + 6 that vanish for a spherical field; the base ansatz, loss,
+   points and optimiser of the 1D run). README "Towards a head-on collision". Checks: `--self_check` (axisymmetry
+   1e-12, axis regular, initial data exact); before training equal to `sing_1d.py` to 7 digits at 90 degrees.
+   ONE-HOLE CHECK DONE (rows 76 - 77 of TRIES_1D.md, plots/2026-12-10/*_ax_one_hole.png): window 0 at cluster
+   settings: held 7.2e-11 (1D 5.4e-11; spherical control 5.7e-11), alpha and chi as 1D, Khat / B / mass 2 - 5x
+   higher at the 1e-7 - 1e-6 level, non-spherical parts <= 2e-6, same seconds. STEP 1 OF 3 HOLDS. NEXT, NOT YET
+   APPROVED BY THE USER: step 2, two holes at rest for a short time (the two single-hole templates superposed,
+   the network correcting them; Brill-Lindquist data at t = 0), then step 3, moving cores. Not tested in
+   `sing_ax.py`: several windows, `--z_c` off the origin. NOTHING RUNNING on Mendieta from SBH (the jobs there on
+   11 Dec are the Stationary session's).

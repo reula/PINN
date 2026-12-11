@@ -3596,3 +3596,39 @@ iterations; both codes now print the held loss before training):
    network); the full axisymmetric ansatz on the half-plane points 7.1e-7 (172 s). The cost per iteration is the
    1D code's. At that loss the non-spherical parts are 1e-4 and the errors at t = 0.25 are those of the 1D run
    (alpha 4.9e-5 against 4.7e-5): the check proper is the 4000-iteration window at cluster settings.
+
+Result of the one-hole check at cluster settings (10 Dec; Mendieta short, one A30 each, window 0 = t from 0 to 0.25,
+4000 iterations, the base flags + `--keep_H`, seed 7; plots in `plots/2026-12-10/`: `loss_ax_one_hole.png`,
+`rays_ax_one_hole.png`, `err_r_ax_one_hole.png`). Three runs are compared:
+the 1D code (window 0 of the full run keeping the inverse Hessian, `1d_T8_tplzz60_con_rinB_cluster_hw_keepH`);
+the axisymmetric code with its 16 functions (`ax_T025_rinB_cluster_hw_keepH`, job 1195563);
+the axisymmetric code's spherical control, the 1D ansatz on the half-plane points
+(`ax_T025_rinB_cluster_hw_keepH_spherical`, job 1195564).
+
+| | 1D code | axisymmetric, spherical control | axisymmetric, 16 functions |
+|---|---|---|---|
+| held loss at iteration 2500 | 8.2e-11 | 1.6e-10 | 4.9e-10 |
+| held loss at iteration 4000 | 5.4e-11 | 5.7e-11 | 7.2e-11 (still falling) |
+| Einstein / end term at 4000 | 2.0e-11 / 2.9e-11 | 2.0e-11 / 3.0e-11 | 3.0e-11 / 3.2e-11 |
+| seconds | 1346 | 1385 | 1408 |
+| alpha, rms error r = 0.225 - 0.5 / 0.5 - 1 / 1 - 3 | 6.1e-6 / 1.4e-6 / 2.5e-7 | 6.1e-6 / 1.4e-6 / 2.8e-7 | 6.0e-6 / 1.2e-6 / 3.2e-7 |
+| chi, the same bands | 1.3e-6 / 9.6e-7 / 4.2e-7 | 1.3e-6 / 9.2e-7 / 3.7e-7 | 1.3e-6 / 9.8e-7 / 4.6e-7 |
+| Khat, the same bands | 1.5e-7 / 1.5e-7 / 1.4e-7 | 2.5e-7 / 2.6e-7 / 1.9e-7 | 3.1e-7 / 4.9e-7 / 3.4e-7 |
+| B, the same bands | 3.1e-7 / 1.1e-7 / 1.2e-7 | 3.1e-7 / 1.4e-7 / 1.9e-7 | 4.8e-7 / 5.2e-7 / 2.6e-7 |
+| max abs(m/M - 1), r = 0.225 - 0.5 / 0.5 - 1 / 1 - 3 / 3 - 10 | 5.6e-8 / 1.2e-7 / 1.2e-6 / 2.0e-5 | 9.1e-8 / 1.0e-7 / 2.0e-6 / 2.2e-5 | 3.9e-7 / 8.2e-7 / 5.2e-6 / 7.4e-5 |
+
+Errors are against the 1D reference at t = 0.25; for the axisymmetric runs they are the rms over the five rays.
+
+1. The spherical control equals the 1D code: held loss 5.7e-11 against 5.4e-11, errors within the spread between
+   runs. Points on the half-plane and the Cartesian rows at all angles cost nothing.
+2. With the 16 functions the network finds the spherical solution without being told: the non-spherical parts at
+   t = 0.25 are at most 4e-7 (gt), 8e-7 (At), 2e-6 (Ghat) and 5e-7 (beta) anywhere outside the core, and the five
+   rays agree to 2e-7 in alpha and Khat. alpha and chi have the 1D run's errors; Khat and B are 2 - 5 times
+   higher inside r = 3 (3e-7 - 5e-7), and the mass 3 - 7 times (still 4e-7 - 5e-6 inside r = 3).
+3. The price of the extra freedom is convergence speed, not cost per iteration: the held loss is 6 times the 1D
+   code's at iteration 2500 and 1.3 times at 4000, still falling at 20% per 250 iterations where the 1D run is flat
+   since iteration 2500. Same seconds (1408 against 1346), same memory (12.9 GB on the GPU).
+4. In r = 10 - 20 all three have the same mass error, 5e-4: the outer zone again.
+
+Step 1 holds: the axisymmetric code reproduces the 1D result to within a factor 2 - 5 on errors of 1e-7 - 1e-6.
+Not tested: more than one window (hand-off on the Cartesian fields), the hole off the origin (`--z_c`).
