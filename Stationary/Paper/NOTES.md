@@ -2055,8 +2055,12 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
            before it started.  A 64-radial basis would need `XLA_PYTHON_CLIENT_ALLOCATOR=platform`
            or fewer points, and a smaller `--rcond` or a better-conditioned radial basis, before
            it is worth running again.
+         - `l14_r64` at -1/4 (1196804, 48 min): does not converge at all -- after 14 Gauss-Newton
+           steps with the step cut to 1/8, |r| = 3.9e-2 (loss 1.5e-3), cond 6.5e12, 1.1e-2 from
+           the network in h: the ill-conditioned 64-radial basis does not even find the solution
+           at the hard end.  The 64-radial route is closed as it stands.
          - Pending: `big_l20` at -1/6 (1196806; the one with a precedent: at -1/4, l <= 20 lowered
-           the reference's own loss 1700 times) and `l14_r64` at -1/4 (1196804, running).
+           the reference's own loss 1700 times).
          State at 2026-12-11 21:55 UTC (read from the job logs, not yet graded against the
          stages):
          - -1/6 `l14_r64` (1196802, 45 min; first line: l = 0..14, 64 radial, 2432 unknowns,
