@@ -3632,3 +3632,46 @@ Errors are against the 1D reference at t = 0.25; for the axisymmetric runs they 
 
 Step 1 holds: the axisymmetric code reproduces the 1D result to within a factor 2 - 5 on errors of 1e-7 - 1e-6.
 Not tested: more than one window (hand-off on the Cartesian fields), the hole off the origin (`--z_c`).
+
+### Two holes at rest: `sing_ax.py --d` (2026-12-11)
+
+The user, 11 Dec: "yes, run the off-centre test and build the two-hole version, and also send the two holes".
+
+1. Initial data: two Brill-Lindquist punctures of the table's mass (m = 0.5 each) at rest at z = +d/2 and -d/2:
+   psi = 1 + m/(2 r_1) + m/(2 r_2), gt = delta, chi = psi^-4, alpha = 1/psi, everything else zero. Exact, and
+   imposed exactly by the hard initial condition.
+2. Template (`bg22`): the two single-hole templates superposed. The additive fields (gt - delta, At, Khat, Ghat,
+   beta) are summed, each blended to flat by its own W(r_i); chi and alpha through psi_i = chi_i^(-1/4) and
+   1/alpha_i, which are summed, so that at t = 0 the superposition is the Brill-Lindquist data.
+3. The superposition is not a solution for t > 0. Next to hole 1 the other hole adds the nearly uniform
+   m/(2d) to psi, so psi = c (1 + m/(2 c r_1)) with c = 1 + m/(2d): hole 1 is a single hole of mass m c in
+   coordinates c^2 x, with the lapse scaled by 1/c. For d = 3, c = 1.083: an 8% change of the hole's scale that
+   the template does not have. In rescaled variables the 1+log and Gamma-driver coefficients change too (factors
+   c, c^6, c^2 for f_alpha, f_beta, eta), so a table of the 1D solution with those parameters would be the
+   leading-order local solution; the companion's field also varies across the hole's neighbourhood (0.7% at
+   r = 0.25, 3% at r = 1 for d = 3). Not built: first the plain superposition, as asked.
+4. Network: N(t, r_1, r_2, z) -> 16 (r_1^2 and r_2^2 give rho^2 and z; z is added because r_1 - r_2 carries the
+   angle badly at large distance). Tensors in {delta, n1n1, n2n2, zh zh}, vectors in {n1, n2}, n_i the unit vector
+   from puncture i: complete for twist-free axisymmetric fields away from the punctures (z_1 != z_2), symmetric
+   between the holes, and near hole i it contains the one-hole pair delta, n_i n_i.
+5. rho = rho(r_1) rho(r_2): the network is off inside both cores (r_i < 0.225), where the fields are the
+   superposed templates plus the static initial-data correction. `--open_core`: rho of the distance itself
+   (r^2/(r^2 + r_c^2), 0.05 at the core edge), so the network can correct the fields at the core edges; still no
+   points inside the cores.
+6. Points: the settings' totals, every second point around the second hole (cluster: 10000 interior points per
+   hole, half of the one-hole run's). Weights with r = the distance to the nearest puncture.
+7. There is no yardstick. The report gives: the reflection symmetry z -> -z (the solution has it, the network is
+   not told), the division-free constraints chi H and chi M, the loss summand and the residual rows on a grid
+   abs(z) < 8, rho < 8 (`grid_wNNN.npz`, `tools/plot_ax_two.py`), and the ten functions about each hole minus
+   the 1D reference of one hole (how much the companion changes it; not an error).
+
+Checks on the mini (`--self_check --d 3`): axisymmetry 2e-13; even / odd rows on the axis as rho^2 / rho; u(0) =
+Brill-Lindquist to 1e-16; the superposed templates symmetric under z -> -z to 3e-12; chi H of the initial data
+1e-16 (which also checks the constraint routine); largest residual row of the superposed templates at t = 0.17:
+6e-2. The one-hole path is unchanged (held before training 3.770622e-04 as before).
+
+Mini smoke runs (mini settings, 500 iterations, window 0, d = 3): held loss before training 7.9e-4 (one hole:
+3.8e-4); after 500 iterations 4.3e-4 with the cores frozen and 2.8e-4 with `--open_core` (one hole: 7e-7). The
+loss summand sits at the cores: 8e-4 in r < 0.3 about each hole against 3e-6 beyond r = 2. As item 3 says, the
+superposition is wrong at the core edges at the 8% level and with frozen cores the network cannot repair it there.
+1.7 times the one-hole cost per iteration on the mini.
