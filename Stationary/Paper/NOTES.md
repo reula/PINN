@@ -1998,7 +1998,11 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          directory).  At -1/24 and -1/12 the second stage lies two to three orders below the
          first at every radius; at -1/6 it flattens at 5e-9 in lambda and 8e-9 in h beyond
          rho = 3, the reference's floor (item 2), while the first stage is 10 to 100 times
-         above it.
+         above it.  Author: "add the -1/4 stages to the combined plot": the width-60 pair
+         `hs_025_n65k_w3` / `hs_025_n65k_st2_rar` against the l <= 20 reference (`big_l20`; a
+         pair names its reference as "LABEL@TAG") is the fourth amplitude: both stages on the
+         flat 2.3e-7 in h beyond rho = 3 and 5e-8 in lambda growing outward (item 8), apart
+         only inside rho = 3.
       7. **Is the -1/6 reference the right one?** (author, on the plot of item 6: "the 1/6 is
          not behaving correctly").  It is the right problem (`runs/ms_s2d_w2/config.json`:
          S2 = -1/6, rho_out 100, the chart the stage is in; the stage carries `stage_base =

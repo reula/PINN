@@ -2,11 +2,11 @@
 """First and second stage on one plot: their error against the spectral reference, radius by radius.
 
     .venv/bin/python scripts/plot_stages_vs_specref.py \
-        --pair runs/ms_s2h_w2 runs/ms_s2h_st2_rar "S2 = -1/24" [--pair ...] [--tag l14] \
+        --pair runs/ms_s2h_w2 runs/ms_s2h_st2_rar "S2 = -1/24" [--pair ... "LABEL@TAG"] [--tag l14] \
         [--out plots/stages_vs_specref]
 
 Reads the angular-rms profiles saved by `stationary.specref` in <run>/specref_nonlinear_<tag>.json
-(dlam_rms, dh_rms, pert_lam_rms, pert_h_rms against rho) for both stages of each pair; makes two
+(dlam_rms, dh_rms, pert_lam_rms, pert_h_rms against rho) for both stages of each pair (a pair whose reference has another tag says so as "LABEL@TAG"); makes two
 panels (lambda, h), one colour per amplitude, the first stage dashed and the second stage solid,
 the size of the perturbation dotted in the same colour.  Writes <out>.png (and <out>.json with the
 curves).  No network is evaluated: run `stationary.specref <run> --nonlinear --tag <tag> --reuse`
@@ -40,11 +40,14 @@ def main(argv=None):
     out = {"tag": a.tag, "pairs": []}
     for k, (first, second, label) in enumerate(a.pair):
         col = COLORS[k % len(COLORS)]
+        tag = a.tag
+        if "@" in label:                       # "LABEL@TAG": this pair's reference has another tag
+            label, tag = label.split("@", 1)
         profs = []
         for run in (first, second):
-            js = os.path.join(run, f"specref_nonlinear_{a.tag}.json")
+            js = os.path.join(run, f"specref_nonlinear_{tag}.json")
             if not os.path.exists(js):
-                raise SystemExit(f"no {js}: run stationary.specref {run} --nonlinear --tag {a.tag} --reuse")
+                raise SystemExit(f"no {js}: run stationary.specref {run} --nonlinear --tag {tag} --reuse")
             d = json.load(open(js))
             profs.append({kk: np.asarray(v) for kk, v in d["profiles"].items()})
         rho = profs[0]["rho"]
