@@ -2070,7 +2070,9 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
            unknowns, 89218 rows; that step took 1290 s; "RESOURCE_EXHAUSTED ... 7.97GiB",
            host memory 22 GB).  1196805 (-1/4, the same size) will meet the same limit.
          - -1/4 `l14_r64` (1196804): running, first line right (l = 0..14, 64 radial).
-         - -1/6 `big_l20` (1196806) and -1/4 `l20_r64` (1196805): waiting.
+         - -1/6 `big_l20` (1196806): started 21:50 UTC.  -1/4 `l20_r64` (1196805): cancelled at the
+           author's word (2026-12-11), since it is the size that ran out of memory at -1/6; the
+           l <= 20, 48-radial reference at -1/4 is `big_l20` of item 8 (job 1196603), already made.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
