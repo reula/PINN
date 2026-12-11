@@ -1776,7 +1776,22 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
       `--axis-floor 0.01`, `mn_b1_r100_st2_rar_axf` (1196566) -- collocation points with
       sin(angle from the axis) below the floor are moved onto that cone (`Config.axis_floor`,
       `sample_shell`, follows a tilted axis; `tests/test_axis_floor.py`); uniform points
-      without residual selection, `mn_b1_r100_st2_uni` (1196567).  Results: pending.
+      without residual selection, `mn_b1_r100_st2_uni` (1196567).
+      1. `mn_b1_r100_st2_uni` (uniform points, redrawn every 500, blocks of 250): stopped by
+         the plateau rule at 7500 iterations, loss 8.9e-13 (first stage 3.4e-11), rms dh 2.6e-7
+         -> 1.27e-7 (2.5e-7 in rho 1-3.16), dV 1.95e-9, dpsi 2.1e-9; invariants in rho 1-3.16
+         2.2e-7 / 8.4e-8 / 1.3e-7 / 1.5e-7.  From block 18 on every block gains 99 to 100% on
+         its own sample and the loss on the next sample is where it was: the heavy tail of
+         item c on uniform samples.  No better than the residual-selected stage of item 10
+         (1.6e-7): leaving out the residual selection does not cure it.
+      2. The three residual-selected variants are still running (2026-12-11) and all descend
+         further than the stage of item 10 did (3.0e-13 at its best, block 100, then back up to
+         4.2e-12): at 15000 iterations the stage as the recipe now makes it is at 5.5e-14 and
+         the one with the axis floor at 5.6e-14; with twice the points 1.0e-13 at 10000 (the
+         other two: 9.1e-13 and 6.8e-13 there).  No restart and no rejected block in any of
+         them.  These are losses on the selected samples; the verdict is the fresh loss and the
+         error at their end.  If the first of them ends well, what item 10b saw was the old
+         stage settings (a block that rises was kept, plain identity) and not the axis.
    e. A cure at the root, not made: in the ansatz
       h_ij = (1 + a) delta_ij + b n_i n_j + c (n_i z_j + z_i n_j) + d z_i z_j one has
       h_phiphi = (1 + a) rho_cyl^2 and h_rhorho - 1 = a + b sin^2(angle), while the chart of the
