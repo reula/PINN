@@ -1999,5 +1999,24 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          first at every radius; at -1/6 it flattens at 5e-9 in lambda and 8e-9 in h beyond
          rho = 3, the reference's floor (item 2), while the first stage is 10 to 100 times
          above it.
+      7. **Is the -1/6 reference the right one?** (author, on the plot of item 6: "the 1/6 is
+         not behaving correctly").  It is the right problem (`runs/ms_s2d_w2/config.json`:
+         S2 = -1/6, rho_out 100, the chart the stage is in; the stage carries `stage_base =
+         runs/ms_s2d_w2`), with the settings of the l <= 14 references of -1/12 and -1/24
+         (l = 0..14 even, 48 radial, 4000 + 600 points, Gauss-Newton), and the three were made
+         by the same script.  It is not resolved enough: its Gauss-Newton stops where the
+         linearised residual equals the actual one (|r0 + J dc| = |r(c)| = 4.8e-7 from step 6
+         on, loss 2.3e-13; at -1/12 the same basis reaches 1.6e-18 and at -1/24 3.4e-23), i.e.
+         the basis cannot represent the solution to better than that, and its far field is not
+         a clean decaying tail: Robin(P) of its l = 0 part is -3.3e-8 and -3.1e-8 at rho = 50
+         and 70 (at -1/12 and -1/24, -1.5e-9, -2.8e-10 and -1.4e-9, -2.3e-10: falling like
+         rho^-4), and the l = 2 part changes sign there.  That is the flat 8e-9 in h beyond
+         rho = 3 and the error in lambda that grows with the radius in item 6: features of the
+         reference, which the second stage (fresh loss 1.9e-13 against the reference's 7.0e-12
+         on the same points) does not have.  What would settle it: two finer references on
+         `ms_s2d_w2`, one with more angular modes (l <= 20, 48 radial, tag `big_l20`, the
+         -1/4 settings) and one with more radial modes (l <= 14, 64 radial, tag `l14_r64`),
+         to see which truncation sets the floor; about an hour each on one A30.  Not queued
+         yet (2026-12-11).
       5. l <= 20 at -1/4 (`ms_s2_025_w2`, tag `big_l20`, job 1196603): Newton 10 at 1.19e-12
          on its own points (`damp`, l <= 14: 2.1e-9), still running (2026-12-11).
