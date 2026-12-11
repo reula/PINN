@@ -2125,8 +2125,8 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          | | 30-100 | 7.4e-7, 1.1e-6 | 1.7e-5, 1.6e-5 | 1.7e-5, 1.5e-5 |
          a. -1/24 and -1/12: the three agree.  "First against second" and "first against
             spectral reference" coincide to two digits at every radius (the two curves lie on
-            each other in the figure), and the second stage is 100 to 250 times closer to the
-            spectral reference than the first, in every invariant.  The chart-dependent
+            each other in the figure), and the second stage is 50 to 250 times closer to the
+            spectral reference than the first, in every invariant and every region.  The chart-dependent
             gradings said the same (550 and 300 times in h): nothing of it was a gauge effect.
          b. -1/6: the second stage is closer to the spectral reference than the first only
             inside rho ~ 20 (7 times in rho 1-3, 4 in 3-10); its distance to the reference grows
