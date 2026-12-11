@@ -2042,6 +2042,21 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          were (`export SPECREF_ARGS=... SPECREF_TAG=...; sbatch -J ... mendieta_specref.sbatch
          <run>`): -1/6 `l14_r64` 1196802, `l20_r64` 1196803, `big_l20` 1196806; -1/4 `l14_r64`
          1196804, `l20_r64` 1196805.  A job's first `[specref] modes l = ...` line is the check.
+         Results so far (2026-12-11 21:40 UTC):
+         - `l14_r64` at -1/6 (1196802, 45 min, peak 5.6 GB): Gauss-Newton stalls at |r| = 6.2e-7
+           (loss 3.9e-13) -- no better than 48 radial (4.8e-7) -- with cond(J) = 1.2e13 against
+           1.5e11, i.e. above the truncation `--rcond 1e-13`, and the fit it leaves is 4.2e-5
+           from the first stage in h (1.5e-6 in lambda) where the 48-radial one is 7.8e-7: the
+           truncated directions are oscillations between the collocation points.  Not a
+           yardstick.  So more radial modes at 4000 points lower nothing and spoil the
+           conditioning; the floor of item 7 is not the radial truncation as such.
+         - `l20_r64` at -1/6 (1196803): Newton 0 took 1290 s at 10.3 GB (cond 5.3e13), Newton 1
+           failed to allocate 8 GiB on the card: FAILED.  Its twin at -1/4 (1196805) cancelled
+           before it started.  A 64-radial basis would need `XLA_PYTHON_CLIENT_ALLOCATOR=platform`
+           or fewer points, and a smaller `--rcond` or a better-conditioned radial basis, before
+           it is worth running again.
+         - Pending: `big_l20` at -1/6 (1196806; the one with a precedent: at -1/4, l <= 20 lowered
+           the reference's own loss 1700 times) and `l14_r64` at -1/4 (1196804, running).
          State at 2026-12-11 21:55 UTC (read from the job logs, not yet graded against the
          stages):
          - -1/6 `l14_r64` (1196802, 45 min; first line: l = 0..14, 64 radial, 2432 unknowns,
