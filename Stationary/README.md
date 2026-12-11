@@ -234,6 +234,13 @@ puts the first and second stage of each amplitude on one plot, their error again
 reference radius by radius (from the profiles `stationary.specref` saves; `--reuse` makes them for a
 stage): `plots/stages_vs_specref.png`.
 
+`scripts/compare_stage_invariants.py --case <label> <first stage> <second stage> <specref .npz> ...`
+(2026-12-11) compares two solutions of a static axisymmetric problem without their charts: at the
+point of equal lambda and equal norm of the axial Killing vector it takes the relative differences
+of |dlambda|^2, |d sqrt(s)|^2, their product and the Kretschmann scalar, for first against second
+stage and for each against the spectral reference (`plots/stage_invariants.png`; Paper/NOTES.md,
+second-stage section, item 14e.10).
+
 `scripts/fresh_sample_loss.py <run> --ref <specref .npz>` (2026-12-11) puts a spectral reference
 through the run's own loss on the run's fresh samples: where its loss is above the network's, a
 distance between the two is the spectral reference's error, not the network's (found at S2 = -1/12

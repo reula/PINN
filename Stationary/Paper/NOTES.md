@@ -2091,6 +2091,60 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          58 GB (`big_l20_n8k` on `ms_s2_025_w2`, job 1196865; variables exported in the shell).
          What it should show if points are the limit: a higher loss on its own points, a lower
          one on fresh points, and the flat 2.3e-7 beyond rho = 3 going down.
+      10. **The two stages compared on geometric invariants** (author, 2026-12-11: "we also can
+         compute the geometric invariants and compare them for the two stages").
+         `scripts/compare_stage_invariants.py` (new): a static axisymmetric solution has two
+         scalars that label its points, lambda and s = h(d_phi, d_phi) (the squared norm of the
+         axial Killing vector in h, Weyl's rho^2); for a chart point of one solution the script
+         finds the point of the other with the same (lambda, s) (Newton in (rho_cyl^2, z),
+         started at the same chart point) and compares there |dlambda|^2_h, |d sqrt(s)|^2_h,
+         dlambda . d sqrt(s) -- with (lambda, sqrt(s), phi) as coordinates, all of h^{-1} -- and
+         the Kretschmann scalar of g = -lambda dt^2 + h / lambda, as relative differences; it
+         also gives the distance between the two charts.  Three pairs per amplitude: first
+         stage against second stage (no spectral reference in it), and each stage against the
+         spectral reference (l <= 14 at -1/24, -1/12, -1/6; l <= 20 at -1/4, width-60 pair).
+         21 spheres x 12 directions, every point matched.  `plots/stage_invariants.png`,
+         `.json`.  Relative difference of |dlambda|^2 and of K, rms per region:
+         | S2 | region | first - second | first - spectral ref. | second - spectral ref. |
+         |---|---|---|---|---|
+         | -1/24 | rho 1-3 | 6.5e-7, 4.0e-6 | 6.5e-7, 4.0e-6 | 2.6e-9, 2.8e-8 |
+         | | 3-10 | 4.0e-8, 1.0e-7 | 4.0e-8, 9.9e-8 | 3.3e-10, 8.3e-10 |
+         | | 10-30 | 1.7e-8, 2.6e-8 | 1.7e-8, 2.5e-8 | 2.4e-10, 5.4e-10 |
+         | | 30-100 | 8.2e-8, 6.9e-8 | 8.2e-8, 6.9e-8 | 8.6e-10, 6.4e-10 |
+         | -1/12 | 1-3 | 1.7e-6, 8.3e-6 | 1.7e-6, 8.2e-6 | 6.7e-9, 7.7e-8 |
+         | | 3-10 | 1.1e-7, 4.4e-7 | 1.1e-7, 4.4e-7 | 5.4e-10, 1.3e-9 |
+         | | 10-30 | 1.2e-7, 2.2e-7 | 1.2e-7, 2.2e-7 | 8.1e-10, 1.4e-9 |
+         | | 30-100 | 4.1e-7, 5.5e-7 | 4.1e-7, 5.4e-7 | 2.0e-9, 3.1e-9 |
+         | -1/6 | 1-3 | 6.2e-6, 3.4e-5 | 5.6e-6, 3.0e-5 | 8.7e-7, 9.0e-6 |
+         | | 3-10 | 2.6e-7, 8.6e-7 | 3.3e-7, 9.1e-7 | 9.2e-8, 1.3e-7 |
+         | | 10-30 | 3.1e-7, 5.6e-7 | 6.0e-7, 9.9e-7 | 3.0e-7, 4.4e-7 |
+         | | 30-100 | 5.8e-7, 9.0e-7 | 1.6e-6, 2.6e-6 | 1.0e-6, 1.7e-6 |
+         | -1/4 | 1-3 | 4.0e-6, 1.7e-5 | 1.3e-5, 2.8e-5 | 1.1e-5, 3.2e-5 |
+         | | 3-10 | 1.4e-7, 1.1e-6 | 9.3e-7, 1.7e-6 | 8.7e-7, 1.2e-6 |
+         | | 10-30 | 2.0e-7, 2.7e-7 | 3.0e-6, 4.4e-6 | 2.8e-6, 4.2e-6 |
+         | | 30-100 | 7.4e-7, 1.1e-6 | 1.7e-5, 1.6e-5 | 1.7e-5, 1.5e-5 |
+         a. -1/24 and -1/12: the three agree.  "First against second" and "first against
+            spectral reference" coincide to two digits at every radius (the two curves lie on
+            each other in the figure), and the second stage is 100 to 250 times closer to the
+            spectral reference than the first, in every invariant.  The chart-dependent
+            gradings said the same (550 and 300 times in h): nothing of it was a gauge effect.
+         b. -1/6: the second stage is closer to the spectral reference than the first only
+            inside rho ~ 20 (7 times in rho 1-3, 4 in 3-10); its distance to the reference grows
+            like the radius, from 3e-8 at rho = 2 to 1.6e-6 at 100, and beyond rho ~ 20 the two
+            networks agree with each other better than either agrees with the reference.
+         c. -1/4: both stages are equally far from the l <= 20 reference everywhere beyond
+            rho = 3 (the two curves coincide), on a distance that grows like rho^1.3 up to
+            2e-5, while the two networks agree with each other 6 to 23 times better (1.4e-7 to
+            7.4e-7 in |dlambda|^2).  That is the reference's far field, now seen without any
+            chart: item 8's flat 2.3e-7 in h was the same thing.  A spike at rho = 2 in all
+            three curves, the network pair included: the comparison itself is ill-conditioned
+            there (not looked into; a stationary point of lambda would do it).
+         d. The distance between the charts of the two stages is 1e-7 to 1e-5 (first to
+            second), growing outward: the first stage's error has a gauge part of that size.
+         e. What the two-network curve is: an estimate of the FIRST stage's error if the
+            second is much better, which a and the losses say; it is not an estimate of the
+            second stage's error.  For that, at -1/6 and -1/4, a better reference is still
+            needed (item 9's test), or a second stage from another seed.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from

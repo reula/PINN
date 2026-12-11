@@ -138,6 +138,7 @@ def figure(data, out):
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     COLORS = ["#2a78d6", "#eb6834", "#3a9d5d"]
+    STYLES = ["-", (0, (4, 2)), "-"]            # dashed, so that the first pair shows where the two coincide
     INK, MUTED, GRID = "#1f1f1e", "#6b6a64", "#e4e3de"
     plt.rcParams.update({"font.size": 10, "axes.edgecolor": MUTED, "axes.labelcolor": INK,
                          "xtick.color": MUTED, "ytick.color": MUTED, "text.color": INK})
@@ -149,7 +150,8 @@ def figure(data, out):
         for j, q in enumerate(cols):
             ax = axs[i, j]
             for k, (_, _, name) in enumerate(PAIRS):
-                ax.loglog(case["r"], case["pairs"][k][q], color=COLORS[k], lw=1.9)
+                ax.loglog(case["r"], case["pairs"][k][q], color=COLORS[k], lw=1.9, ls=STYLES[k],
+                          zorder=3 - k)
             ax.grid(True, which="major", color=GRID, lw=0.8)
             ax.set_axisbelow(True)
             for s in ("top", "right"):
@@ -160,7 +162,7 @@ def figure(data, out):
                 ax.set_xlabel("chart radius")
             if j == 0:
                 ax.set_ylabel(case["label"] + "\nrelative difference", fontsize=10)
-    handles = [Line2D([], [], color=COLORS[k], lw=2.2, label=PAIRS[k][2]) for k in range(3)]
+    handles = [Line2D([], [], color=COLORS[k], lw=2.2, ls=STYLES[k], label=PAIRS[k][2]) for k in range(3)]
     fig.legend(handles=handles, loc="outside lower center", ncol=3, frameon=False, fontsize=10.5)
     fig.suptitle("First and second stage compared on chart-independent quantities, each taken at the point of "
                  r"equal $\lambda$ and equal norm of the axial Killing vector", fontsize=11.5)
