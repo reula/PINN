@@ -1803,6 +1803,15 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          The first stage on this run that gains: the stage of item 10 ended at 1.6e-7.  Whether
          the floor or the new stage settings did it is decided by the unchanged variant, still
          running (7.0e-14 at 20500).
+      4. `mn_b1_r100_st2_rar_n65k` (twice the points; job 1196565) FAILED at 12100 iterations,
+         loss 5.8e-14, on the GPU's memory: block 122 came back non-finite and was rejected, and
+         the evaluation of the next block's starting loss could not allocate 13.8 GiB on the
+         24 GiB card ("RESOURCE_EXHAUSTED ... allocator GPU_0_bfc").  One evaluation of the
+         loss and gradient at 65536 points takes that one piece, and after the rejected block
+         the default allocator had no free piece of that size left.  Resumed from its
+         checkpoint with the platform allocator, as phases f, g, i use
+         (`XLA_PYTHON_CLIENT_ALLOCATOR=platform`, job 1196622).  Not fixed in the code: a run
+         of this size on one card should be given the platform allocator from the start.
       2. The three residual-selected variants are still running (2026-12-11) and all descend
          further than the stage of item 10 did (3.0e-13 at its best, block 100, then back up to
          4.2e-12): at 15000 iterations the stage as the recipe now makes it is at 5.5e-14 and
