@@ -1701,6 +1701,9 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
       no harm in a first training: `kerr_a06_r100_restart_idl_one` against
       `kerr_a06_r100_hfix_stuck_one` (5.9e-14), job 1196563.  If it does none, the scale should
       be the default everywhere, for the same reason as b.  Results: pending.
+      The probe (1196560, the full stage settings, 32768 points): blocks 8.30e-15, 6.92e-15,
+      4.86e-15, 100 updates and no skip in each, fresh loss 0.67 of the training loss -- the
+      start that failed with the plain identity now descends.
 13. **Why `mn_b1_r100_st2_rar` does not descend: the cylindrical gauge source next to the axis
    (2026-12-11; author: "can we put some more points or distribute them better?").**
    a. `scripts/residual_where.py <run>` (new): the per-point interior loss on 131072 uniform
