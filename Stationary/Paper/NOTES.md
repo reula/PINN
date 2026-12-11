@@ -1769,7 +1769,9 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
       inner sphere: `wr_unequal_st2_rar` mean fresh loss 17 times the training loss (error of h
       1.6e4 times lower), `wr_close35_st2_rar` 360 times (8.6 times lower), `wr_close4_st2_rar`
       4e4 times (2.3 times lower).  The stages in harmonic gauges: Kerr 2.4, quadrupole 0.7 to
-      16, 3-D Manko-Novikov 0.75.
+      16.  One stage with the cylindrical source does not show it: the tilted 3-D
+      Manko-Novikov stage at width 40, ratio 0.75, at a loss of 2e-12 -- a hundred to a million
+      times above the losses of the stages listed here, where the tail may not yet show.
 13. **Why `mn_b1_r100_st2_rar` does not descend: the cylindrical gauge source next to the axis
    (2026-12-11; author: "can we put some more points or distribute them better?").**
    a. `scripts/residual_where.py <run>` (new): the per-point interior loss on 131072 uniform
