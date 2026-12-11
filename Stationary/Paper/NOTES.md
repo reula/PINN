@@ -1920,6 +1920,8 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
       | -1/24 | `fine` (l <= 10, 36 radial) | 4.0e-17 | 4.6e-16 | 3.2e-12 (training) | 3.8e-17 |
       | -1/12 | `fine` | 1.6e-13 | 5.0e-13 | 1.2e-11 | 1.2e-16 |
       | -1/12 | `l14` (l <= 14, 48 radial) | 1.6e-18 | 2.1e-17 | | |
+      | -1/24 | `l14` (l <= 14, 48 radial; item e) | 3.4e-23 | 9.9e-22 (8.0e-22 to 1.4e-21) | | 3.8e-17 |
+      | -1/6 | `l14` (l <= 14, 48 radial; item e) | 2.3e-13 | 7.0e-12 (1.6e-12 to 1.2e-11) | | 1.9e-13 |
       | -1/6 | `fine` | 1.4e-9 | 6.9e-9 | 2.5e-10 (training) | 1.9e-13 |
       | -1/4 | `damp` (l <= 14, 48 radial) | 2.1e-9 | 2.9e-6 | 2.1e-10 | 6.0e-13 |
       | -0.30 | `big_l20` (l <= 20, 48 radial) | 5.3e-9 | 0.26 (three samples: 7.2e-4, 0.45, 0.32) | 1.7e-7 | 1.5e-10 |
@@ -1974,10 +1976,12 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          (dlambda 100 times), 300 at -1/12, 26 at -1/6 (dlambda 10 times).  By region at
          -1/24: dh 3.8e-10, 6.4e-11, 1.3e-11, 9.0e-12 (rho 1-3, 3-10, 10-30, 30-100); at -1/6:
          6.0e-8, 8.1e-9, 8.1e-9, 8.5e-9 -- flat beyond rho = 3 where the first stage is 7.3e-8,
-         1.2e-8, 1.0e-8, and the l <= 14 reference's own loss (2.3e-13) is level with the
-         stage's fresh loss (1.9e-13): at -1/6 the 3e-8 is still a bound set by the reference,
-         not the network's error.  At -1/24 the reference is 1e6 times below the stage in loss
-         and the 1.9e-10 is the network's.
+         1.2e-8, 1.0e-8.  Through the stage's own loss on its fresh samples (item b, rows
+         added) the l <= 14 reference at -1/6 is at 7.0e-12, 37 times the stage's fresh loss
+         (its 2.3e-13 on its own points was 30 times better than on fresh samples): at -1/6
+         the 3e-8 is still a bound set by the reference, not the network's error, and a
+         reference with more modes is needed there.  At -1/24 the reference is at 9.9e-22
+         against the stage's 3.8e-17, 4e4 times below it, and the 1.9e-10 is the network's.
       3. The first-stage error at -1/6 predicted from the difference of the two networks (d.3,
          "about 8e-7") is 7.8e-7 against the l <= 14 reference.
       4. **For the paper** (hard-end paragraph, "2.5e-10, 2.2e-7 and 1.9e-6 at -1/6"): the
