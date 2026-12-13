@@ -475,3 +475,21 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    being told. No yardstick for the two-hole error. NEXT (not launched): a second seed and a second window of the
    open-core run (`--N_window 2 --tfinal 0.5`), then step 3, moving cores. Outputs in eval_data/<run>/ on the mini
    (grid_w000.npz, report.npz, history.csv); the networks (window_*.pkl) stay on Mendieta under SBH/runs/.
+46. 2026-12-13 (the user, 11 Dec: "we should start computing some data where the holes are going against each
+   other at a reasonable speed so that we can have a collision at say t = 8 ... compute also the apparent
+   horizons and plot some geometrical invariant (4D) quantities"; then "Once it is ok you can launch it on
+   Mendieta. Stop near the collision, after that we should switch to a single black hole. The black hole
+   punctures should also be trained with the mass."). BUILT: `bbh_id.py` (Bowen-York data, conformal factor by a
+   small network; validated against a Legendre/Picard solution for one puncture), `initial_data/bbh_d6_P0.1.pkl`
+   (M_irr 0.523099 each, M_ADM 1.015037), `sing_ax.py --id_file / --move / --tpl_mu / --stop_sep` (README "Two
+   holes moving towards each other"; self checks 7 - 9), 4D invariants and the common-horizon search in
+   `--eval_geom`. GRADED: the at-rest run to t = 1 (row 81): fine to t = 0.75, window 3 fails at one core edge;
+   diagnosis: the open core edge at r = 0.225 is an inflow boundary without data until t = 1. IN FLIGHT on
+   Mendieta (short, one window per job, chained): rows 82 (at-rest control with points down to r = 0.05) and 83
+   (the boosted run, same core setting), windows 0 - 3 each. NEXT: grade both at t = 1 (loss plot, plot_ax_two,
+   --eval_geom + plot_ax_geom + plot_ax_invariants; for row 83 pass the run's own flags, `--move --tpl_mu`
+   included, to --eval_geom); if the r = 0.05 core holds through t = 1, queue the boosted windows 4 - 31 with the
+   same command (the chain stops by itself at separation 1.5: file STOPPED); then build the single-hole stage
+   after the common horizon. OPEN: sing_1d.py's `--tpl_mu` does not scale c, d (self check 8); row 56's verdict
+   was obtained with it. Long local computations must be started with nohup (background tasks of the session
+   were killed twice when the session ended).

@@ -3832,3 +3832,152 @@ Two holes at rest, d = 3, open cores, window 0 (`plots/2026-12-11/invariants_two
 4. The speciality index is far from 1 almost everywhere off the axis (median deviation 3e-3, order 1 above the
    midpoint where I passes through zero): the two-hole field is not that of one hole anywhere but on the axis,
    where the symmetry forces type D.
+
+### Two holes moving towards each other: the initial data (`bbh_id.py`) and the moving centres (`sing_ax.py --move --tpl_mu`, 2026-12-11)
+
+The user, 11 Dec: "we should start computing some data where the holes are going against each other at a
+reasonable speed so that we can have a collision at say t = 8"; then: "Once it is ok you can launch it on Mendieta.
+Stop near the collision, after that we should switch to a single black hole. The black hole punctures should also
+be trained with the mass."
+
+**Which data.** Two punctures of the table's bare mass m = 0.5 at z = +-3 (d = 6) with momenta P = 0.1 towards each
+other. Why these numbers: from rest at d = 3 a common horizon is expected only at t = 4 - 5 and the holes would
+arrive slowly; with d = 6 and P = 0.1 (velocity P / M_irr = 0.19 each) a Newtonian fall with the total mass 1.03
+brings the separation from 6 to 2 in t = 7.2, to which the slowing of the coordinate motion by the collapsing
+lapse adds: a collision near t = 7 - 9, an estimate good to perhaps 30%.
+
+**The initial data (`bbh_id.py`).** Conformally flat, maximal, Bowen-York extrinsic curvature (a closed solution
+of the momentum constraint), and the conformal factor psi = 1 + sum m / (2 r_i) + u with u from the Hamiltonian
+constraint, Laplace u = -(1/8) Ahat^2 psi^-7 (the puncture method: u is regular at the punctures). u is a small
+network (4 x 40) of features that are smooth at the punctures and on the axis and fall as 1/r, u = q0 N, averaged
+with its mirror image (the data are symmetric under z -> -z), trained on the residual with SSBroyden; the residual
+is weighted by (1 + (r / 2)^2)^(3/2) because without it the 1/r tail, hence the ADM mass, came out 6 - 9% low.
+In the CCZ4 variables: gt = delta, chi = psi^-4, At = psi^-6 Ahat, alpha = 1 / psi, the rest zero. `sing_ax.py
+--id_file FILE` takes them as its (hard) initial condition.
+
+Validation with ONE puncture, P = 0.1 (`bbh_id.py --single`), against an independent solution (Legendre expansion
+in the angle, finite differences in r, Picard iteration):
+
+| | network | Legendre / Picard |
+|---|---|---|
+| u on the axis at z = 0, 0.5, 1, 1.5, 2, 3 | 0.00492, 0.00452, 0.00352, 0.00281, 0.00231, 0.00170 | 0.004916, 0.004519, 0.003523, 0.002805, 0.002312, 0.001703 |
+| M_ADM - m (2 r <u>, extrapolated in 1/r) | 0.012326 | 0.012346 (small-P formula 5 P^2 / (8 m): 0.0125) |
+| residual, rms (u = 0: 6.1e-3) | 1.6e-6 | |
+
+The two-hole data, d = 6, P = 0.1 (`initial_data/bbh_d6_P0.1.pkl`, 8000 iterations, 59 min on the mini):
+
+1. Residual of the Hamiltonian constraint: rms 4.3e-7, max 7.3e-5 (u = 0, the plain superposition: weighted rms
+   3.0e-2); in the CCZ4 variables chi H is below 2.3e-7 at the self-check points.
+2. u on the axis at z = 0, 1, 2, 3, 4, 5, 6: 0.00254, 0.00273, 0.00350, 0.00453, 0.00322, 0.00217, 0.00163,
+   mirror symmetric by construction (a first solve without the mirror average was symmetric to 5 digits only, and
+   the residual of the evolution equations then differed by 40% between the two holes at some points).
+3. M_ADM = 1.015037 (2 r <u> = 0.014959 at r = 12, 0.014998 at r = 24, extrapolated in 1/r).
+4. Geometry at t = 0 (`sing_ax.py --id_file ... --eval_geom`, `eval_data/bbh_d6_P0.1_id/geom.npz`,
+   `plots/2026-12-13/invariants_boosted_initial_data.png`): each apparent horizon has M_irr = 0.5230990 (the two
+   agree to 7 digits), mean coordinate radius 0.2390 (min 0.2335), C_polar / C_equator = 1.000326; the Hawking
+   mass about the origin is 1.014588, 1.014895, 1.014963 at R = 12, 16, 20 (towards M_ADM); proper distance
+   between the horizons 9.43302; no common horizon. M_ADM - 2 M_irr = -0.0312: the binding energy minus the
+   kinetic energy of the two holes. The Kretschmann scalar on each horizon times (4/3) M_irr^4 goes from 0.99826
+   (equator) to 1.00363 (the pole AWAY from the other hole; 1.00334 at the pole facing it: the momentum, not the
+   tide of the companion, makes the larger pole). Reflection symmetry of the Kretschmann scalar: 1e-14.
+
+**Moving centres (`sing_ax.py --move`).** A puncture moves with minus the shift, and the shift is zero at t = 0, so
+the holes start at rest in the coordinates and pick up speed. An ansatz with fixed centres would see the
+punctures leave their cores after t of order 1. With `--move`:
+
+1. The centres are c_1,2(t) = (0, 0, +-z_c(t)), z_c = d/2 - s(t), s a cubic in every window, s = s0 + v0 tau +
+   A tau^2 + B tau^3: A and B are trained with the network, s0 and v0 are the previous window's end value and
+   velocity (0, 0 in window 0).
+2. Everything that referred to the fixed centres follows c_i(t): the two templates, the distances r_1, r_2 and the
+   unit vectors of the network's ansatz, the offset of the hard initial condition (the initial data's functional
+   form about the moved centres minus the template's: exact at t = 0, comoving afterwards), the point clouds, the
+   cores, the weights (not differentiated with respect to the trajectory), the reports and `--eval_geom`
+   (`centres_t`, `map_centres` in its output; `trajectory.csv` in the run directory).
+3. The shift gets -dc_i/dt om_i zh, om_i = W_i (1 - W_j) / (1 - W(|c_1 - c_2|)), which is 1 at c_i and 0 at c_j.
+   Reason: a field that is static about a centre moving with velocity v solves the 3+1 equations with the shift
+   beta - v (a time-dependent translation of the coordinates), so each template remains a solution of the
+   Einstein rows where om_i = 1, and beta(c_i) = -dc_i/dt holds identically: the centre is the puncture.
+   The trajectory is then fixed by the equations outside the cores (chiefly the Gamma driver, which is not
+   covariant under the translation: it sees d2c/dt2 + eta dc/dt).
+
+**Trained template mass (`--tpl_mu`, with `--move`).** One mu(t) for both templates, as sing_1d.py's `--tpl_mu`:
+per window mu = mu0 + mud0 (t - t0) + mu_scale (q1 x^2 + q2 x^3), q1, q2 trained, mu0, mud0 continued from the
+previous window (window 0: the table's mass, 0). The table is scaled to the mass mu, T(tau, r m0 / mu) with its
+own time tau' = m0 / mu, times m0 / mu on the functions with dimension 1 / length: c, d (of At), Khat, Theta, g.
+NOTE: sing_1d.py's `--tpl_mu` scales Khat, Theta, g only, not c and d. Self check 8 below shows that this is
+wrong (residual 0.46 instead of the table's 2e-5). sing_1d.py has not been changed; its one `--tpl_mu` try (row 56
+of TRIES_1D.md, `1d_T8_sc_Bmu`, graded "fails: mu moves the wrong way") was run with that defect, so that verdict
+is open again.
+
+**Stop near the collision (`--stop_sep S`).** Once the coordinate distance of the punctures at the end of a
+window is below S the run writes the file STOPPED and ends; later calls with `--resume` do nothing (the chained
+jobs then finish at once). After that a single hole takes over (not built yet).
+
+**Self checks (`--self_check` with `--move [--tpl_mu]`)**, in addition to checks 1 - 6:
+
+7. Both centres translated together along a trajectory with velocity -0.393 and acceleration -0.290, shift term
+   everywhere, network off: the residual of rows 0 - 18 equals that of the fixed centres to 5.6e-17, the shift
+   rows x, y to 1e-19, and the shift row z changes by +0.329265 = -d2c/dt2 - eta dc/dt exactly. This tests the
+   whole chain (templates, offset, shift term, time derivatives through c(t)).
+8. The table alone (one hole) scaled to 1.3 m0 and evaluated at (1.3 t, 1.3 x): rows 0 - 18 have the residual
+   2.2e-5 (the table at m0: 3.7e-5, its own accuracy); with 1 / lam on Khat, Theta, g only: 0.46. The shift rows
+   keep 1e-3: the damping eta beta of the Gamma driver has a length (eta = 0.1), so a scaled solution is not a
+   solution of that row.
+9. The gradient of the loss with respect to all parameters is finite, also with mu above the table's mass.
+   This caught a real fault: the first smoke training went to NaN in its first optimiser segment. W =
+   exp(-(max(r - r_in mu/m0, 0) / r_c) ** 2.0) has the third derivative 0 * x^-1 = NaN at x = 0 for a float
+   power, the gradient of a second-derivative residual reaches it, and with mu > m0 points sit exactly at x = 0;
+   the gradient with respect to (A, B, q1, q2) was NaN. Now an integer power (`_pw`).
+
+### Two holes at rest to t = 1: the open core edge is an inflow boundary until t = 1 (2026-12-13)
+
+The continuation of `ax2_T025_d3_rinB_cluster_hw_keepH_opencore` (two holes at rest, d = 3, open cores, r_min =
+0.225) by three more windows, `ax2_T1_d3_rinB_cluster_hw_keepH_opencore` (jobs 1196859 - 1196861, 30 min each).
+Loss: `plots/2026-12-13/loss_two_holes_at_rest_to_t1.png`; maps at t = 0.75 and 1:
+`plots/2026-12-13/two_holes_at_rest_t075.png`, `two_holes_at_rest_t1.png`; geometry:
+`plots/2026-12-13/geom_two_holes_at_rest_to_t1.png`; invariants: `plots/2026-12-13/invariants_two_holes_at_rest_t1.png`.
+
+| window | t | held (best) | reflection z -> -z, alpha / chi / Khat | chi H, chi M on the grid (rms) |
+|---|---|---|---|---|
+| 0 | 0 - 0.25 | 3.6e-10 | 1.3e-6 / 1.8e-6 / 4.8e-6 | 2e-6, 1e-5 |
+| 1 | 0.25 - 0.5 | 6.0e-10 | 4.0e-6 / 6.3e-6 / 1.9e-5 | 2.6e-6, 3.4e-6 |
+| 2 | 0.5 - 0.75 | 9.7e-10 | 4.3e-5 / 3.5e-5 / 3.7e-5 | 3.7e-6, 4.5e-6 |
+| 3 | 0.75 - 1 | 7.3e-7 | 2.4e-4 / 1.3e-4 / 3.2e-4 | 1.3e-5, 1.3e-5 |
+
+1. Windows 0 - 2 hold the level of window 0. Geometry up to t = 0.75: M_irr of both horizons constant to 1.6e-5,
+   the holes equal to 1e-5, mean horizon radius 0.2308 -> 0.3064, C_polar / C_equator - 1 from 3.2e-4 to 7.8e-4,
+   proper distance between the horizons 5.7405 -> 5.1503, no common horizon.
+2. Window 3 fails: held 7.3e-7, all of it in the Einstein rows; the train loss alternates between 2e-9 and 2e-7
+   from one draw to the next. On a fresh draw of the window, 79% of the interior loss sits in the 1.3% of the
+   points with r = 0.225 - 0.24 from the LOWER puncture only (the network's choice: the problem is symmetric), at
+   t = 0.81 - 0.94, in the Ghat rows (residual up to 3e-2); the top 10 of 8000 points carry 57%. M_irr of that
+   hole jumps by -1.4e-4 at the seam and both drift by 4e-5; the Kretschmann scalar loses its reflection
+   symmetry at 1.7e-3.
+3. Why there and then. From the 1D reference at r = 0.225 (speeds dr/dt at fixed r, positive = outward):
+
+   | t | 0 | 0.25 | 0.5 | 0.75 | 1 | 1.5 | 2 | 4 |
+   |---|---|---|---|---|---|---|---|---|
+   | outgoing light | +0.104 | +0.093 | +0.060 | +0.026 | -0.004 | -0.056 | -0.093 | -0.099 |
+   | outgoing lapse mode (speed sqrt(2 alpha)) | +0.215 | +0.204 | +0.171 | +0.141 | +0.114 | +0.071 | +0.042 | +0.027 |
+
+   At t = 0 the sphere r = m/2 is the throat and r < m/2 is the other sheet, so "outward in r" light inside it
+   runs towards the throat. Until t = 1 light enters the domain through r = 0.225, and the lapse mode enters at
+   all times. With the FROZEN core of the 1D base the network and its first derivative vanish at the core edge,
+   so the exact one-hole solution supplies the data there; with the OPEN core nothing does, and the problem on
+   r > 0.225 is underdetermined until the outgoing light speed at the edge turns negative, at t = 1 for one
+   hole and a little earlier here (the hole is 8% smaller in these coordinates). The failure sits where and
+   when that speed passes through zero at the edge: what came in piles up in a layer there.
+4. The remedy under test: points down to r = 0.05 (`--r_min 0.05`, no exact core: `--r_in 0`, so that W has no
+   corner inside the sampled region). There the incoming speeds are 0.005 (light) and 0.016 (lapse mode) at t = 0
+   and negative after t = 1 - 1.5: the inflow is negligible and the puncture region itself is evolved, as the 1D
+   runs did before the exact core (the weight `--res_rin 0.1` is still in the base flags). Two chains to t = 1
+   are queued with it (13 Dec): the control `ax2_T1_d3_cluster_keepH_opencore_rmin005` (two holes at rest, d = 3:
+   only the core setting differs from the run above) and the boosted run below.
+5. Also seen: the Hawking mass about the origin at R = 12 - 20 jumps by 2e-4 - 5e-4 at every seam between
+   windows and drifts by 1.8e-3 at R = 20 up to t = 1: the outer zone and its hand-off remain the weak spot.
+
+### The boosted run (2026-12-13, in flight)
+
+`ax2_T8_d6_P01_cluster_keepH_opencore_rmin005_move_mu`: `--id_file initial_data/bbh_d6_P0.1.pkl --open_core --move
+--tpl_mu --stop_sep 1.5`, base flags with `--r_min 0.05` and no `--r_in`, cluster settings, windows of 0.25, one
+job per window in Mendieta's short partition chained with afterok (windows 0 - 3 first: jobs 1198195 - 1198198).
