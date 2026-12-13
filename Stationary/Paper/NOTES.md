@@ -2123,7 +2123,7 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          the Kretschmann scalar of g = -lambda dt^2 + h / lambda, as relative differences; it
          also gives the distance between the two charts.  Three pairs per amplitude: first
          stage against second stage (no spectral reference in it), and each stage against the
-         spectral reference (l <= 14 at -1/24, -1/12, -1/6; l <= 20 at -1/4, width-60 pair).
+         spectral reference (l <= 14 at -1/24, -1/12, -1/6; l <= 20 at -1/4, where the first stage has width 40 on 65536 points and the second width 60 on 131072).
          21 spheres x 12 directions, every point matched.  `plots/stage_invariants.png`,
          `.json`.  Relative difference of |dlambda|^2 and of K, rms per region:
          | S2 | region | first - second | first - spectral ref. | second - spectral ref. |
@@ -2231,7 +2231,7 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          | -1/6 | first stage | 4.9e-5 | 7.9e-6 | 6.0e-7 | 1.4e-7 | 5.5e-8 | 1.3e-7 |
          | | second stage | 1.3e-5 | 5.3e-8 | 6.8e-9 | 1.6e-9 | 5.5e-10 | 8.2e-10 |
          | | spectral reference, l <= 20 | 2.8e-6 | 2.0e-9 | 9.4e-10 | 1.8e-10 | 2.7e-11 | 7.3e-8 |
-         | -1/4 (width-60 pair) | first stage | 5.2e-5 | 6.5e-6 | 9.4e-7 | 1.8e-7 | 4.1e-8 | 7.9e-8 |
+         | -1/4 (first stage width 40, second width 60) | first stage | 5.2e-5 | 6.5e-6 | 9.4e-7 | 1.8e-7 | 4.1e-8 | 7.9e-8 |
          | | second stage | 1.5e-5 | 9.4e-8 | 1.8e-8 | 4.6e-9 | 1.2e-9 | 1.8e-9 |
          | | spectral reference, l <= 20 | 1.4e-3 | 7.1e-7 | 1.1e-7 | 1.2e-8 | 3.5e-9 | 1.8e-6 |
          a. Second stage against first, interior: 160 to 300 times closer to vacuum at -1/24 and
@@ -2287,7 +2287,7 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          rho = 100.  More angular modes did not cure the far field, which points at the RADIAL
          truncation (48 Chebyshev modes of log rho) as the floor at the hard end; the `l14_r64`
          run of item 7 is the test.
-         Graded on the mini (`grade_rotated.py --tag big_l20`): the width-60 first stage
+         Graded on the mini (`grade_rotated.py --tag big_l20`): the width-40 first stage
          `hs_025_n65k_w3` is at rms dh 7.24e-7, dlambda 5.30e-8 from it (3.31e-6, 1.97e-7 from
          `damp`); by region dh 1.44e-6, 2.31e-7, 2.28e-7, 2.35e-7 and dlambda 6.4e-8, 4.0e-8,
          5.0e-8, 5.5e-8.  The second stage `hs_025_n65k_st2_rar`: 2.65e-7, 4.19e-8; by region
@@ -2338,3 +2338,18 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
       are at 0.02 to 0.2.  If the line holds there, the error of those second stages in h is
       3.7e-8 at -1/4 and 6.7e-7 at -0.30, 7 and 24 times below their distance to the spectral
       reference: one more sign that this distance is the reference's.
+16. **Into the paper (2026-12-13; author: "when finished we can add it to the paper", "small
+   captions with the plots error(L2) vs sqrt(loss)").**  `paper.tex`: a paragraph "A second stage"
+   in Sec. III (the ansatz h = h_0 + eps (h_c - delta), lambda = lambda_0 lambda_c^eps, eps =
+   0.022 sqrt(L_0), the settings); a subsection "A second stage" in the quadrupole section
+   (Table `tab:stages`: loss on fresh samples and distance to the spectral reference of both
+   stages at -1/24, -1/12, -1/6, -1/4; paragraphs "Without the charts" (item 14e.10, 12, 14),
+   "Distance to vacuum" (14e.13), "The largest amplitude" (the distances at -1/4 are bounds),
+   "Error and loss" (item 15)); figures `figs/stage_invariants.png`, `figs/stage_vacuum.png`
+   (copies of `plots/stage_invariants.png`, `plots/stage_invariants_vacuum.png`) and
+   `figs/error_vs_sqrtloss.png` (copy of `plots/error_vs_sqrtloss_column.png`, the one-column
+   layout); an item in the reproduction appendix; `refs.bib`: `WangLai2024` (multi-stage
+   networks; marked VERIFY).  To make room for the word, the paper's SSBroyden "stages" of 10000
+   iterations are now "passes" (18 places, a commit of its own: revert that commit to undo it).
+   Built with latexmk into a scratch directory (no undefined reference; the 7 overfull boxes
+   are in the older tables); `Paper/paper.pdf` was not touched.

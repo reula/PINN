@@ -25,7 +25,8 @@ solution): `grade_rotated_<tag>.json` of the run, the distance to the spectral r
 QUAD below; where that reference does not resolve the run (S2 = -1/4, -0.30, and every reference a
 second stage is not clearly inside of) the point is an UPPER BOUND of the error and is drawn open.
 
-Writes <out>.json (the table) and <out>.png.
+Writes <out>.json (the table), <out>.png and <out>_column.png (the same, laid out for one journal
+column: h above lambda).
 """
 import argparse
 import glob
@@ -92,7 +93,7 @@ def collect(roots, quad_dir="runs"):
     return rows
 
 
-def figure(rows, out):
+def figure(rows, out, column=False):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -101,9 +102,13 @@ def figure(rows, out):
     COL = {"Weyl two-rod (exact)": "#2a78d6", "Kerr (exact)": "#eb6834", "Manko-Novikov (exact)": "#3a9d5d",
            "quadrupolar data (spectral reference)": "#8a4fc7"}
     MARK = {"first": "o", "second": "s"}
-    plt.rcParams.update({"font.size": 10, "axes.edgecolor": MUTED, "axes.labelcolor": INK,
+    plt.rcParams.update({"font.size": 8 if column else 10, "axes.edgecolor": MUTED, "axes.labelcolor": INK,
                          "xtick.color": MUTED, "ytick.color": MUTED, "text.color": INK})
-    fig, axs = plt.subplots(1, 2, figsize=(9.0, 4.9), constrained_layout=True, sharex=True, sharey=True)
+    if column:                                       # one journal column: h above lambda, true size
+        fig, axs = plt.subplots(2, 1, figsize=(3.4, 6.3), constrained_layout=True, sharex=True, sharey=True)
+    else:
+        fig, axs = plt.subplots(1, 2, figsize=(9.0, 4.9), constrained_layout=True, sharex=True, sharey=True)
+    ms = 4.5 if column else 6.5
     loss = lambda r: r["loss_fresh"] if r["loss_fresh"] else r["loss_training"]
     for ax, key, name in ((axs[0], "dh", r"rms error of $h$"), (axs[1], "dlam", r"rms error of $\lambda$ (of $V$)")):
         by = {r["run"]: r for r in rows}
@@ -114,28 +119,38 @@ def figure(rows, out):
                         alpha=0.45, zorder=1)
         for r in rows:
             c = COL[r["family"]]
-            ax.plot(np.sqrt(loss(r)), r[key], MARK[r["stage"]], ms=6.5, mec=c, mew=1.4,
+            ax.plot(np.sqrt(loss(r)), r[key], MARK[r["stage"]], ms=ms, mec=c, mew=1.1 if column else 1.4,
                     mfc="white" if r["bound"] else c, zorder=3 if r["stage"] == "second" else 2)
         x = np.array([3e-12, 1e-3])
         for k, ls in ((0.1, "-"), (0.01, (0, (4, 2))), (0.001, (0, (1, 2)))):
             ax.plot(x, k * x, color=MUTED, lw=0.9, ls=ls, zorder=0)
         ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(3e-12, 1e-3)
-        ax.set_xlabel(r"$\sqrt{\mathrm{loss}}$  (loss on fresh samples, median of five)")
-        ax.set_title(name, fontsize=10.5)
+        if not column or ax is axs[-1]:
+            ax.set_xlabel(r"$\sqrt{\mathrm{loss}}$  (loss on fresh samples, median of five)")
+        if column:
+            ax.set_ylabel(name)
+        else:
+            ax.set_title(name, fontsize=10.5)
         ax.grid(True, which="major", color=GRID, lw=0.8); ax.set_axisbelow(True)
         for s in ("top", "right"):
             ax.spines[s].set_visible(False)
-    axs[0].set_ylabel(r"error, $L^2$ over the shell")
-    h = [Line2D([], [], marker="s", ls="", color=c, ms=7, label=f) for f, c in COL.items()]
-    h += [Line2D([], [], marker="o", ls="", color=INK, ms=6.5, label="first stage"),
-          Line2D([], [], marker="s", ls="", color=INK, ms=6.5, label="second stage"),
-          Line2D([], [], marker="s", ls="", mec=INK, mfc="white", mew=1.4, ms=6.5,
-                 label="upper bound (spectral reference not resolving)"),
+    if not column:
+        axs[0].set_ylabel(r"error, $L^2$ over the shell")
+    h = [Line2D([], [], marker="s", ls="", color=c, ms=ms + 0.5, label=f) for f, c in COL.items()]
+    h += [Line2D([], [], marker="o", ls="", color=INK, ms=ms, label="first stage"),
+          Line2D([], [], marker="s", ls="", color=INK, ms=ms, label="second stage"),
+          Line2D([], [], marker="s", ls="", mec=INK, mfc="white", mew=1.1, ms=ms,
+                 label="upper bound" if column else "upper bound (spectral reference not resolving)"),
           Line2D([], [], color=MUTED, lw=0.9, label=r"error $=0.1\,\sqrt{\mathrm{loss}}$"),
           Line2D([], [], color=MUTED, lw=0.9, ls=(0, (4, 2)), label=r"$0.01\,\sqrt{\mathrm{loss}}$"),
           Line2D([], [], color=MUTED, lw=0.9, ls=(0, (1, 2)), label=r"$0.001\,\sqrt{\mathrm{loss}}$")]
-    fig.legend(handles=h, loc="outside lower center", ncol=3, frameon=False, fontsize=9)
-    fig.savefig(out + ".png", dpi=150)
+    if column:
+        fig.legend(handles=h, loc="outside lower center", ncol=2, frameon=False, fontsize=7,
+                   columnspacing=1.0, handletextpad=0.4)
+        fig.savefig(out + "_column.png", dpi=300)
+    else:
+        fig.legend(handles=h, loc="outside lower center", ncol=3, frameon=False, fontsize=9)
+        fig.savefig(out + ".png", dpi=150)
 
 
 def main(argv=None):
@@ -161,7 +176,8 @@ def main(argv=None):
         print(f"[evl] {key} / sqrt(loss) over {len(ok)} runs with a resolving yardstick: geometric mean "
               f"{10 ** q.mean():.3g}, from {10 ** q.min():.2g} to {10 ** q.max():.2g}, scatter {q.std():.2f} decades")
     figure(rows, a.out)
-    print(f"[evl] wrote {a.out}.json, {a.out}.png")
+    figure(rows, a.out, column=True)
+    print(f"[evl] wrote {a.out}.json, {a.out}.png, {a.out}_column.png (one journal column, for the paper)")
 
 
 if __name__ == "__main__":
