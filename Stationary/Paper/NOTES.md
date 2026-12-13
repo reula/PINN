@@ -2153,6 +2153,7 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
             inside rho ~ 20 (7 times in rho 1-3, 4 in 3-10); its distance to the reference grows
             like the radius, from 3e-8 at rho = 2 to 1.6e-6 at 100, and beyond rho ~ 20 the two
             networks agree with each other better than either agrees with the reference.
+            (Superseded by the l <= 20 reference: item 14b.)
          c. -1/4: both stages are equally far from the l <= 20 reference everywhere beyond
             rho = 3 (the two curves coincide), on a distance that grows like rho^1.3 up to
             2e-5, while the two networks agree with each other 6 to 23 times better (1.4e-7 to
@@ -2210,6 +2211,74 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          `compare_stage_invariants.py` now computes that sine (in h, of the first solution of
          the pair), leaves out the points where it is below `--min-sin` (0.02) and counts them;
          `--min-sin 0` gives the old figure.
+      13. **Distance of each solution to 4-D vacuum** (author, 2026-12-11: "compare the distance to
+         4d vacuum").  No matching and no second solution in it: the 4-D Ricci tensor of
+         g = -lambda dt^2 + h / lambda in the orthonormal frame of the static observers, its
+         norm over sqrt|K|, rms over the 12 directions of each of the 21 spheres
+         (`compare_stage_invariants.py`, `plots/stage_invariants_vacuum.png`; in the `.json`
+         under `vacuum`).  The spherical (Schwarzschild) reference through the same evaluation
+         gives 7e-16 at rho = 1 to 3e-14 at 100: everything below is 3 or more orders above
+         roundoff.  Every curve jumps on the two boundary spheres, so they are listed apart;
+         the regions are the interior spheres only (1.26 to 2.5, 3.2 to 10, 12.6 to 25, 32 to 79).
+         | S2 | solution | sphere rho = 1 | 1-3 | 3-10 | 10-30 | 30-100 | sphere rho = 100 |
+         |---|---|---|---|---|---|---|---|
+         | -1/24 | first stage | 1.4e-5 | 1.4e-6 | 1.3e-7 | 3.0e-8 | 1.1e-8 | 1.2e-8 |
+         | | second stage | 1.0e-7 | 4.6e-9 | 8.1e-10 | 1.9e-10 | 6.3e-11 | 9.6e-11 |
+         | | spectral reference, l <= 14 | 8.7e-10 | 4.2e-12 | 1.0e-12 | 1.4e-13 | 3.9e-14 | 1.8e-11 |
+         | -1/12 | first stage | 3.3e-5 | 2.8e-6 | 3.7e-7 | 6.3e-8 | 1.6e-8 | 2.5e-8 |
+         | | second stage | 1.6e-7 | 8.9e-9 | 1.3e-9 | 3.0e-10 | 9.4e-11 | 1.3e-10 |
+         | | spectral reference, l <= 14 | 2.7e-7 | 6.9e-10 | 2.1e-11 | 5.1e-12 | 2.0e-12 | 6.4e-10 |
+         | -1/6 | first stage | 4.9e-5 | 7.9e-6 | 6.0e-7 | 1.4e-7 | 5.5e-8 | 1.3e-7 |
+         | | second stage | 1.3e-5 | 5.3e-8 | 6.8e-9 | 1.6e-9 | 5.5e-10 | 8.2e-10 |
+         | | spectral reference, l <= 20 | 2.8e-6 | 2.0e-9 | 9.4e-10 | 1.8e-10 | 2.7e-11 | 7.3e-8 |
+         | -1/4 (width-60 pair) | first stage | 5.2e-5 | 6.5e-6 | 9.4e-7 | 1.8e-7 | 4.1e-8 | 7.9e-8 |
+         | | second stage | 1.5e-5 | 9.4e-8 | 1.8e-8 | 4.6e-9 | 1.2e-9 | 1.8e-9 |
+         | | spectral reference, l <= 20 | 1.4e-3 | 7.1e-7 | 1.1e-7 | 1.2e-8 | 3.5e-9 | 1.8e-6 |
+         a. Second stage against first, interior: 160 to 300 times closer to vacuum at -1/24 and
+            -1/12, 90 to 150 times at -1/6, 35 to 70 times at -1/4.
+         b. Spectral reference against second stage, interior: 800 to 1600 times closer at
+            -1/24, 13 to 60 times at -1/12, 7 to 27 times at -1/6 (l <= 20; item 11 found the same:
+            this reference resolves the stage).  **At -1/4 the order is reversed: the l <= 20
+            reference is 3 to 8 times FARTHER from vacuum than the second stage at every
+            interior radius** (and 9 to 15 times closer than the first stage), 1.4e-3 on the
+            inner sphere and 1.8e-6 on the outer one.  This is the statement of items 8 and 10c
+            (the floor at -1/4 is the reference's) made on each solution alone, with no
+            comparison between solutions in it.
+         c. The inner sphere: at -1/6 and -1/4 the second stage is at 1.3e-5 and 1.5e-5 there,
+            only 3.9 and 3.5 times below the first stage and 140 and 130 times above its own
+            value on the next sphere; at -1/24 and -1/12 it is 1.0e-7 and 1.6e-7 (130 and 210
+            times below the first stage).  The equations are imposed at points drawn inside the shell; on
+            the sphere itself, with strong inner data, the stage did not improve them.
+            The spectral references jump on both boundary spheres at every amplitude.
+         d. What it does not measure: it is local.  A solution of the vacuum equations with a
+            wrong constant or wrong boundary data passes it (item 14).
+      14. **Item 10 rerun** (2026-12-13; l <= 20 reference at -1/6, the points of item 12 left
+         out: 2 at -1/12 on the sphere 1, 2 at -1/6 on 1.585, 4 at -1/4 on 1 and 1.995; every
+         point matched).  `plots/stage_invariants.png` and `.json` are now this run; the table
+         of item 10 is the run of 2026-12-11.
+         a. The spike is gone: first against second stage at -1/4 on the sphere 1.995, |dlambda|^2
+            2.5e-6 -> 4.1e-7 and chart distance 8.1e-6 -> 3.6e-7, in line with the neighbouring
+            spheres (7.6e-7 and 4.9e-7; 6.6e-7 and 6.8e-7).  No other number of the -1/24, -1/12,
+            -1/4 rows moved by more than the two left-out points.
+         b. -1/6 against the l <= 20 reference, second stage, |dlambda|^2 and K by region: 2.5e-7,
+            3.0e-7 (the sphere 1 alone: 5.6e-7; from 1.26 on 1.6e-8 and below) | 1.5e-8, 2.2e-8 |
+            4.6e-8, 6.5e-8 | 3.0e-7, 2.5e-7 (against l <= 14: 8.7e-7, 9.0e-6 | 9.2e-8, 1.3e-7 |
+            3.0e-7, 4.4e-7 | 1.0e-6, 1.7e-6).  Sphere by sphere it is 5 to 30 times closer than
+            with l <= 14 and below "first against second" at every radius (160 times at rho = 2,
+            14 at 10, 2 at 80).  "First against spectral reference" and "first against second"
+            now agree to 7% out to rho = 10 and differ by up to 45% beyond (at 79).  Item 10b is superseded.
+         c. What still grows like the radius (2.7e-9 at rho = 2, 2.4e-8 at 10, 6.0e-7 at 100 in
+            |dlambda|^2; the same shape in every row of the figure): these are RELATIVE
+            differences of a gradient that decays like 1/rho^2, taken at the point of equal
+            lambda.  A difference dl of lambda that does not decay moves the matched point by
+            dl / lambda' and changes |dlambda|^2 by about 2 dl rho / M: with the chart grading's
+            dlambda of 3e-10 to 8e-10 (item 11, flat over the regions) and M = 0.6 that gives 1e-8 at
+            rho = 10 and 2.6e-7 at 100, within a factor 2 of what is seen.  So the growth is consistent with a
+            nearly constant difference of lambda of that size between the second stage and the
+            reference, not with an error that grows; at -1/4 the same reading gives the 4e-8 to
+            5e-8 of item 8.  Not checked directly (sign and angular shape of that difference),
+            and whose it is the comparison cannot say; by item 13 both are at 1e-9 and below
+            from vacuum there at -1/6, and at -1/4 the reference is the farther one.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
