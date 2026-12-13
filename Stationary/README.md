@@ -234,6 +234,13 @@ puts the first and second stage of each amplitude on one plot, their error again
 reference radius by radius (from the profiles `stationary.specref` saves; `--reuse` makes them for a
 stage): `plots/stages_vs_specref.png`.
 
+`scripts/plot_error_vs_sqrtloss.py` (2026-12-13) plots the L2 error of every first and second
+stage that has a yardstick (exact solution, or a spectral reference that resolves it) against the
+square root of its loss on fresh samples (`plots/error_vs_sqrtloss.png`, table in the `.json`):
+rms dh = 0.056 sqrt(loss) within a factor 2 over 12 decades of loss (Paper/NOTES.md, second-stage
+section, item 15).  It reads `report.json`, `config.json`, `fresh_samples.json` of the runs under
+`--roots` (default `runs/_cluster runs/_remote runs`).
+
 `scripts/compare_stage_invariants.py --case <label> <first stage> <second stage> <specref .npz> ...`
 (2026-12-11) compares two solutions of a static axisymmetric problem without their charts: at the
 point of equal lambda and equal norm of the axial Killing vector it takes the relative differences
@@ -243,7 +250,7 @@ second-stage section, item 14e.10).  Points where the two labels are not coordin
 the angle between dlambda and ds below `--min-sin`, default 0.02) are left out and counted (item
 14e.12).  It also writes `plots/stage_invariants_vacuum.png`: the distance of each solution to 4-D
 vacuum, |R4_ab| / sqrt|K| in the static orthonormal frame, with the spherical (Schwarzschild)
-reference as the roundoff floor of the evaluation (item 14e.13).
+reference as the roundoff floor of the evaluation (item 14e.13).  `--update` recomputes only the cases given.
 
 `scripts/fresh_sample_loss.py <run> --ref <specref .npz>` (2026-12-11) puts a spectral reference
 through the run's own loss on the run's fresh samples: where its loss is above the network's, a

@@ -32,7 +32,8 @@ of lambda and that of s have the same curvature (chart radius 1.54 at S2 = -1/6,
 none in the shell at -1/24, -1/12).  Next to that curve a difference of the labels is divided by the sine of
 the angle between the two gradients, and the comparison shows that factor, not the solutions.
 Points where the sine (in h, of solution A) is below `--min-sin` are left out and counted;
-`--min-sin 0` keeps them.
+`--min-sin 0` keeps them.  `--update` recomputes only the cases given and keeps the others of
+<out>.json.
 
 Distance to 4-D vacuum.  Each solution on its own, no matching: the 4-D Ricci tensor of
 g = -lambda dt^2 + h / lambda in the orthonormal frame of the static observers, its norm over
@@ -247,11 +248,14 @@ def main(argv=None):
     ap.add_argument("--min-sin", type=float, default=0.02,
                     help="leave out points where the sine of the angle between dlambda and ds is below this")
     ap.add_argument("--replot", action="store_true")
+    ap.add_argument("--update", action="store_true",
+                    help="keep the cases already in <out>.json and recompute only those given with --case "
+                         "(matched by label; a new label is appended)")
     a = ap.parse_args(argv)
     if a.replot:
         data = json.load(open(a.out + ".json"))
     else:
-        data = {"cases": []}
+        data = json.load(open(a.out + ".json")) if a.update else {"cases": []}
         for label, first, second, ref in a.case:
             cfg, hA, lA = solution(first)
             _, hB, lB = solution(second)
@@ -282,7 +286,11 @@ def main(argv=None):
                       f"(sine < {a.min_sin:g});  rms over rho 3-30:  "
                       + "  ".join(f"{q} {np.sqrt(np.nanmean(np.array(p[q])[mid] ** 2)):.2e}" for q in QUANT + ["disp"]),
                       flush=True)
-            data["cases"].append(case)
+            old = [i for i, c in enumerate(data["cases"]) if c["label"] == label]
+            if old:
+                data["cases"][old[0]] = case
+            else:
+                data["cases"].append(case)
             os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
             json.dump(data, open(a.out + ".json", "w"), indent=1)
     figure(data, a.out)

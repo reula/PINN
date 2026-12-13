@@ -2304,3 +2304,37 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          `--export` mistake of item 7 and were cancelled; the real ones are 1196804, 1196805.
       5. l <= 20 at -1/4 (`ms_s2_025_w2`, tag `big_l20`, job 1196603): Newton 10 at 1.19e-12
          on its own points (`damp`, l <= 14: 2.1e-9), still running (2026-12-11).
+15. **L2 error against sqrt(loss), every first and second stage with a yardstick (2026-12-13;
+   author: "plots error(L2) vs sqrt(loss)").**  `scripts/plot_error_vs_sqrtloss.py` (new) ->
+   `plots/error_vs_sqrtloss.png`, `.json`.  One point per run: x = sqrt(loss), y = rms error over
+   the shell, in h and in lambda (V for the stationary runs).  The runs: every second stage with a
+   `report.json` (found by `stage_base` in its `config.json`) and its first stage, 44 in all; left
+   out are probes, `*_nan900` and the weighted-gauge Kerr pair (its rms_dh is a chart difference).
+   Read from `runs/_cluster/<run>/{report,config,fresh_samples}.json`, copied from Mendieta in one
+   tar (`runs/_cluster` is ignored by git; the table itself is `plots/error_vs_sqrtloss.json`).
+   a. The yardstick: the exact solution for the Weyl two-rod, Kerr and Manko-Novikov runs (rms_dh,
+      rms_dlam of `report.json`); for the quadrupolar data the spectral reference
+      (`grade_rotated_<tag>.json`: l <= 14 at -1/24, -1/12, l <= 20 at -1/6), and at -1/4 and -0.30,
+      where the reference does not resolve the networks (item 14), the points are upper bounds,
+      drawn open and left out of the numbers below.
+   b. Which loss: the median of the loss on five fresh samples (`fresh_samples.json`), the training
+      loss where there is no such file (three Weyl first stages).  The training loss of a second
+      stage can sit far below its loss on new points (`wr_close4_st2_rar`: 6.9e-17 against a median
+      of 3.7e-15), and the mean of five fresh samples is set by one sample with a few large
+      residuals (the same run: 3.0e-12).  Scatter of log10(dh / sqrt(loss)) over the 40 resolved
+      runs: 0.27 with the median, 0.24 with the training loss (largest ratio 0.40, that run), 0.42
+      with the mean.
+   c. **Result: rms dh = 0.056 sqrt(loss) (geometric mean), scatter 0.27 decades (a factor 1.9),
+      over sqrt(loss) from 1e-11 to 2e-5, i.e. 12 decades of loss, across four problems, static and
+      stationary, first and second stages, exact and spectral yardsticks.**  Range of the ratio
+      0.017 to 0.21 but for one run, `mn_b1_r100_st2_uni` (0.005: uniform points, fresh median
+      4.3e-10 against a training loss of 8.9e-13, the heavy tail of item 13d.1).  The second stages
+      lie on the line of the first stages: a stage lowers error and sqrt(loss) together.
+   d. lambda (V): 0.0031 sqrt(loss), scatter 0.50 decades, range 1e-4 to 0.037 -- the same slope,
+      18 times lower and twice as scattered; the loss is dominated by h.
+   e. The upper bounds.  The two FIRST stages at -1/4 and -0.30 lie on the line (0.051 and 0.040):
+      their distance to the l <= 20 references is what the line predicts for their error.  The two
+      SECOND stages lie above it: 0.41 sqrt(loss) at -1/4 and 1.4 at -0.30, where the resolved runs
+      are at 0.02 to 0.2.  If the line holds there, the error of those second stages in h is
+      3.7e-8 at -1/4 and 6.7e-7 at -0.30, 7 and 24 times below their distance to the spectral
+      reference: one more sign that this distance is the reference's.
