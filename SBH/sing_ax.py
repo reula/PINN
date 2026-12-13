@@ -147,6 +147,19 @@ ap.add_argument("--stop_sep", type=float, default=0.0,
                 help="--move: stop the run (file STOPPED in --out; later calls with --resume do nothing) once the coordinate "
                      "distance between the punctures at the end of a window is below this: near the collision the "
                      "two-hole ansatz ends and a single hole takes over")
+ap.add_argument("--merge_from", default=None, metavar="RUN_DIR",
+                help="the single hole after the collision: ONE hole at the origin that continues the two-hole run RUN_DIR "
+                     "from the end of its window --merge_window. u = B_mu(tau, r) + rho N + h: the table scaled to the mass "
+                     "mu (--mu_init, required; with --tpl_mu trained as in the two-hole run), its own time tau starting at "
+                     "--merge_tau, N(t, r, z) as for one hole, h the far tail of a Brill-Lindquist hole of mass --mu_init. "
+                     "The first window's hand-off target is the two-hole run's state, imposed only at |x| >= --merge_rs: "
+                     "inside (within the common horizon) the fields are left free. The windows divide [t of the "
+                     "hand-off, --tfinal] in --N_window parts")
+ap.add_argument("--merge_window", type=int, default=-1, help="--merge_from: the two-hole window to continue (default: its last)")
+ap.add_argument("--merge_rs", type=float, default=0.0,
+                help="--merge_from: no hand-off point of the first window inside this radius (choose it inside the common horizon)")
+ap.add_argument("--merge_tau", type=float, default=None,
+                help="--merge_from: the template's own time at the hand-off (default: the two-hole run's template time there)")
 ap.add_argument("--spherical", action="store_true", help="control: the 1D ansatz (no z input, no extra functions)")
 ap.add_argument("--theta_fixed", type=float, default=None, help="check: all points at this polar angle (degrees)")
 ap.add_argument("--eval_geom", default=None, metavar="OUT.npz",
@@ -181,12 +194,19 @@ if a.d > 0 and (a.z_c != 0 or a.spherical or a.theta_fixed is not None):
     raise SystemExit("--d (two holes): not with --z_c, --spherical, --theta_fixed")
 if a.move and not (a.d > 0 and a.open_core):
     raise SystemExit("--move: two holes (--d or --id_file) with --open_core")
-if a.tpl_mu and not a.move:
-    raise SystemExit("--tpl_mu: with --move")
+MERGE = a.merge_from is not None
+if a.tpl_mu and not (a.move or MERGE):
+    raise SystemExit("--tpl_mu: with --move or --merge_from")
+if MERGE and (a.d > 0 or a.z_c != 0 or a.spherical or not a.open_core or a.r_in > 0 or a.mu_init <= 0 or a.merge_rs <= 0):
+    raise SystemExit("--merge_from: one hole at the origin with --open_core (no --d, --id_file, --z_c, --spherical, --r_in), "
+                     "and --mu_init, --merge_rs given")
 if a.inner_hw > 0 and a.r_min <= 0:
     raise SystemExit("--inner_hw needs --r_min (or --r_in)")
 tfile = a.template_file or os.path.join(REF, "sing_bl_m0.5_dense.npz")
 R_TPL = 3.0 * a.r_c
+if MERGE:                                                  # the table is read at r m0/mu: its radius in the table's units
+    import numpy as _np0
+    R_TPL = 3.0 * a.r_c * float(_np0.load(tfile)["mass"]) / a.mu_init
 tab = stpl.load_table(tfile, "bl", R_TPL, t_degree=a.tpl_tdeg)
 MASS = tab["mass"]
 ns = load(["--n_stars", "1", "--BL_masses", repr(MASS), "--BL_momenta", "0", "--BL_momenta_y", "0",
@@ -255,6 +275,44 @@ REF_D = np.load(os.path.join(REF, "ref_single_m0.5_dr0.005_t20.npz"))
 REF_R, REF_T, REF_U = REF_D["r"], REF_D["t"], REF_D["U"]              # U (n_t, 10, n_r)
 
 
+def load_run(run_dir, window=-1):
+    """Another run of this script as a second copy of the ansatz: (namespace, parameters, window tuple) of its window
+    `window` (default the last). The source is executed again up to the training section with the flags stored in that
+    window's file, so u_point of the namespace is that run's solution, whatever its ansatz (two holes, --move, ...)."""
+    files = sorted(f for f in os.listdir(run_dir) if f.startswith("window_") and f.endswith(".pkl"))
+    if not files:
+        raise SystemExit(f"{run_dir}: no window_*.pkl")
+    S = pickle.load(open(os.path.join(run_dir, files[window] if window < 0 else f"window_{window:03d}.pkl"), "rb"))
+    cfg, av = S["config"], [__file__]
+    skip = {"help", "out", "resume", "eval_geom", "self_check", "merge_from", "merge_window", "merge_rs", "merge_tau"}
+    for act in ap._actions:
+        if act.dest in skip or cfg.get(act.dest) is None:
+            continue
+        if isinstance(act, argparse._StoreTrueAction):
+            av += [act.option_strings[0]] * bool(cfg[act.dest])
+        else:
+            av += [act.option_strings[0], str(cfg[act.dest])]
+    src = open(__file__).read()
+    src, old = src[:src.index("# ---- " + "training")], sys.argv
+    sys.argv = av + ["--out", tempfile.mkdtemp(prefix="singax_other_")]
+    g = {"__file__": __file__, "__name__": "sing_ax_other"}
+    try:
+        exec(compile(src, __file__, "exec"), g)
+    finally:
+        sys.argv = old
+    return g, jax.tree_util.tree_map(jnp.asarray, S["params"]), tuple(jnp.asarray(v) for v in S["win"])
+
+
+OTH = None
+if MERGE:
+    print(f"--merge_from {a.merge_from}: loading that run's ansatz", flush=True)
+    OTH = load_run(a.merge_from, a.merge_window)
+    T0M = float(OTH[2][1])                                 # the time of the hand-off
+    TAU0M = a.merge_tau if a.merge_tau is not None else (
+        float(OTH[0]["mu_of"](OTH[1], OTH[2], OTH[2][1])[1]) if OTH[0]["a"].tpl_mu else T0M)
+    print(f"--merge_from: hand-off at t = {T0M:g}, template time there {TAU0M:g}, template mass {a.mu_init:g}", flush=True)
+
+
 def _pos(v):
     return 0.5 * (v + jnp.sqrt(v * v + 4.0 * LOG_EPS ** 2))
 
@@ -297,11 +355,12 @@ MU_INIT = a.mu_init if a.mu_init > 0 else MASS
 
 
 def mu_of(P, win, t):
-    """--tpl_mu: (mu, tau) at t in the window win = (t0, t1, s0, v0, mu0, mud0, tau0): the templates' mass and their
+    """--tpl_mu: (mu, tau) at t in the window win = (t0, t1, [s0, v0,] mu0, mud0, tau0): the templates' mass and their
     own time, tau' = m0 / mu by the trapezoid rule from the window's start (sing_1d.py's mu_of)."""
-    t0, t1, mu0, mud0, tau0 = win[0], win[1], win[4], win[5], win[6]
+    t0, t1, mu0, mud0, tau0 = win[0], win[1], win[-3], win[-2], win[-1]
     x = (t - t0) / (t1 - t0)
-    mu = mu0 + mud0 * (t - t0) + a.mu_scale * (P["mu"][0] * x ** 2 + P["mu"][1] * x ** 3)
+    q = P["mu"] if "mu" in P else jnp.zeros(2)             # --merge_from without --tpl_mu: the mass stays mu0
+    mu = mu0 + mud0 * (t - t0) + a.mu_scale * (q[0] * x ** 2 + q[1] * x ** 3)
     return mu, tau0 + MASS * (t - t0) * 2.0 / (mu0 + mu)
 
 
@@ -365,6 +424,22 @@ def bg_rad(t, r):
     B = FLAT_RAD + w * (T - FLAT_RAD)
     B = B.at[I_CHI].set(jnp.exp(w * jnp.log(_pos(T[I_CHI])))).at[I_AL].set(jnp.exp(w * jnp.log(_pos(T[I_AL]))))
     return B, rho_of(r)
+
+
+def bg_rad_m(tau, r, lam):
+    """--merge_from: the template part (10,) of the single hole, the table scaled to the mass lam m0 (bg22's rule)."""
+    T = radial(tau, jnp.minimum(r / lam, R_TPL)) * (1.0 + MU_INV * (1.0 / lam - 1.0))
+    w = jnp.exp(-_pw(r / a.r_c, a.w_power))
+    B = FLAT_RAD + w * (T - FLAT_RAD)
+    return B.at[I_CHI].set(jnp.exp(w * jnp.log(_pos(T[I_CHI])))).at[I_AL].set(jnp.exp(w * jnp.log(_pos(T[I_AL]))))
+
+
+def hard_h_m(r):
+    """--merge_from: the static tail, a Brill-Lindquist hole of mass --mu_init minus its template at tau = 0 (as
+    hard_h for the table's mass): chi and alpha as logarithms, the other entries 0."""
+    psi = 1.0 + a.mu_init / (2.0 * r)
+    B0 = bg_rad_m(0.0, r, a.mu_init / MASS)
+    return jnp.zeros(10).at[I_CHI].set(-4.0 * jnp.log(psi) - jnp.log(B0[I_CHI])).at[I_AL].set(-jnp.log(psi) - jnp.log(B0[I_AL]))
 
 
 def rho_of(r):
@@ -453,12 +528,15 @@ def fields_raw(P, win, q):
     t0, t1 = win[0], win[1]
     t, xi = q[0], q[1:4] - CEN
     r = jnp.sqrt(jnp.sum(xi ** 2))
-    B, rho = bg_rad(t, r)
+    if MERGE:
+        mu, tau = mu_of(P, win, t)
+        B, rho, h = bg_rad_m(tau, r, mu / MASS), rho_of(r), hard_h_m(r)
+    else:
+        (B, rho), h = bg_rad(t, r), hard_h(r)
     N = mlp_value(P["net"], t, r, q[3], t0, t1) * jnp.where(t0 == 0.0, (t - t0) / (t1 - t0), 1.0)
     phi = rho * N
     f = B + phi[:10]
     f = f.at[I_CHI].set(B[I_CHI] * jnp.exp(phi[I_CHI])).at[I_AL].set(B[I_AL] * jnp.exp(phi[I_AL]))
-    h = hard_h(r)
     f = (f + h).at[I_CHI].set(f[I_CHI] * jnp.exp(h[I_CHI])).at[I_AL].set(f[I_AL] * jnp.exp(h[I_AL]))
     U = stpl.lift(jnp, pack, f, xi)
     if a.spherical:
@@ -606,9 +684,10 @@ def place(key, t, r, zh=None):
     return jnp.concatenate([t[:, None], X], axis=1)
 
 
-def draw(key, win, n_int, n_end, n_ic, Uic_fn, P=None):
+def draw(key, win, n_int, n_end, n_ic, Uic_fn, P=None, rs_ic=0.0):
     """(interior, end slice, outer sphere, hand-off slice, hand-off target). The keys of t and r are sing_1d.py's.
-    --move: the clouds are placed about the centres of the current trajectory (P) at each point's time."""
+    --move: the clouds are placed about the centres of the current trajectory (P) at each point's time.
+    rs_ic: the hand-off radii are moved out by rs_ic - r_min (none inside rs_ic)."""
     t0, t1 = float(win[0]), float(win[1])
     k = jax.random.split(key, 6)
     ka = jax.random.split(k[5], 4)
@@ -621,6 +700,8 @@ def draw(key, win, n_int, n_end, n_ic, Uic_fn, P=None):
     mub = jax.random.uniform(ka[2], tb.shape, minval=-1.0, maxval=1.0) if MU_FIXED is None else jnp.full(tb.shape, MU_FIXED)
     Qb = jnp.stack([tb, R * jnp.sqrt(1.0 - mub ** 2), jnp.zeros_like(tb), R * mub], axis=1)
     ric = radii(k[4], n_ic)
+    if rs_ic > 0:                                          # --merge_from, first window: the clouds start at rs_ic
+        ric = jnp.minimum(rs_ic + ric - a.r_min, R)
     Qc = place(ka[3], jnp.full(ric.shape, t0), ric, zh(jnp.full(ric.shape, t0)))
     return (Qi, Qe, Qb, Qc, Uic_fn(Qc))
 
@@ -746,6 +827,56 @@ def invariants(res):
     nrm = lambda v: jnp.sqrt(jnp.sum(v ** 2, axis=1))
     return jnp.stack([fro(res[:, 0:6]), fro(res[:, 6:12]), res[:, 12], res[:, 13], res[:, 14], nrm(res[:, 15:18]),
                       res[:, 18], nrm(res[:, 19:22])], axis=1)
+
+
+if a.self_check and MERGE:
+    Go, Po, wo = OTH
+    t1 = T0M + (a.tfinal - T0M) / a.N_window
+    win = (jnp.asarray(T0M), jnp.asarray(t1), jnp.asarray(MU_INIT), jnp.asarray(0.0), jnp.asarray(TAU0M))
+    P0 = P_init(jax.random.PRNGKey(3))                             # the fresh ansatz: the network's last layer is 0
+    net = init_net(jax.random.PRNGKey(3))
+    net["params"]["MLP"][f"Dense_{a.layers}"]["kernel"] = 0.1 * jax.random.normal(jax.random.PRNGKey(4), (a.hidden, NF), jnp.float64)
+    P = dict(P0, net=net, **({"mu": jnp.array([6.0, -3.0])} if a.tpl_mu else {}))
+    tm = T0M + 0.68 * (t1 - T0M)
+    rs = np.array([0.26, 0.4, 0.9, 2.5, 7.0, 15.0]) * MU_INIT / MASS
+    ths = np.deg2rad([0.0, 20.0, 65.0, 90.0, 140.0, 180.0])
+    rr, tt = (v.ravel() for v in np.meshgrid(rs, ths, indexing="ij"))
+    sin = np.where(np.isin(tt, [0.0, np.pi]), 0.0, np.sin(tt))
+    pts = lambda phi: jnp.asarray(np.stack([np.full_like(rr, tm), rr * sin * np.cos(phi), rr * sin * np.sin(phi), rr * np.cos(tt)], axis=1))
+    res_j = jax.jit(lambda P, Q: residual(stacks(P, win, Q)))
+    r0, r1 = res_j(P, pts(0.0)), res_j(P, pts(0.9))
+    assert bool(jnp.all(jnp.isfinite(r0))), "residual not finite (axis points included)"
+    i0, i1 = invariants(r0), invariants(r1)
+    print(f"self check of the single hole after {a.merge_from} at t = {tm:g}, {rr.size} points, a random network: largest "
+          f"residual row {float(jnp.max(jnp.abs(r0))):.2e}; 1. axisymmetry (the invariants of the residual after a rotation "
+          f"by 0.9 rad), max difference {float(jnp.max(jnp.abs(i0 - i1))):.1e}")
+    assert float(jnp.max(jnp.abs(i0 - i1))) < 1e-9 * (1.0 + float(jnp.max(jnp.abs(i0))))
+    rt = np.array([0.05, 0.1, 0.2, 0.4]) * MU_INIT / MASS           # 2. the template alone near the puncture
+    Qt = jnp.asarray(np.stack([np.full(4, tm), rt * np.sin(1.1), np.zeros(4), rt * np.cos(1.1)], axis=1))
+    rz = res_j(P0, Qt)
+    print("  2. the template alone (network 0) at r = " + ", ".join(f"{v:g}" for v in rt) + ": largest residual row "
+          + ", ".join(f"{float(v):.1e}" for v in jnp.max(jnp.abs(rz), axis=1))
+          + f" (W = {', '.join(f'{np.exp(-(v / a.r_c) ** a.w_power):.4f}' for v in rt)}: a solution where W = 1)")
+    Uic_fn = jax.jit(jax.vmap(lambda q: Go["u_point"](Po, wo, q.at[0].set(wo[1]))))
+    b = draw(jax.random.PRNGKey(5), win, 64, 16, 400, Uic_fn, P0, a.merge_rs)      # 3. the hand-off
+    Qc, Uic = b[3], b[4]
+    rc = np.linalg.norm(np.asarray(Qc[:, 1:4]), axis=1)
+    assert bool(jnp.all(jnp.isfinite(Uic))) and rc.min() >= a.merge_rs - 1e-12 and np.allclose(np.asarray(Qc[:, 0]), T0M)
+    dU = np.asarray(jax.jit(jax.vmap(lambda q: u_point(P0, win, q)))(Qc) - Uic)
+    grp = (("gt", GT), ("At", AT), ("chi", slice(CHI, CHI + 1)), ("Khat", slice(ns["KHAT_IDX"], ns["KHAT_IDX"] + 1)),
+           ("Ghat", GH), ("alpha", slice(AL, AL + 1)), ("beta", BETA))
+    print(f"  3. hand-off: {rc.size} points at |x| = {rc.min():.3f} .. {rc.max():.2f} (none inside {a.merge_rs:g}), the "
+          "two-hole state finite; the fresh ansatz minus it, rms: " + ", ".join(
+              f"{nm} {np.sqrt((dU[:, sl] ** 2).mean()):.2e}" for nm, sl in grp)
+          + "; at |x| > 10: " + ", ".join(f"{nm} {np.sqrt((dU[rc > 10][:, sl] ** 2).mean()):.2e}" for nm, sl in grp))
+    w, unr = ns["flatten_util"].ravel_pytree(P)                     # 4. the gradient of the loss
+    v, g = jax.value_and_grad(lambda ww: total(parts(unr(ww), win, b)))(w)
+    gp = unr(g)
+    print(f"  4. loss {float(v):.3e}, its gradient: {int(jnp.sum(~jnp.isfinite(g)))} non-finite entries of {g.size}"
+          + (f"; d/d(q1, q2) of the mass = {float(gp['mu'][0]):+.2e}, {float(gp['mu'][1]):+.2e}" if a.tpl_mu else ""))
+    assert bool(jnp.isfinite(v)) and bool(jnp.all(jnp.isfinite(g)))
+    print("self check passed")
+    sys.exit(0)
 
 
 if a.self_check:
@@ -1067,9 +1198,10 @@ if a.eval_geom:
             zc = float(cn[0][2])
             for h in range(NH):
                 ch = jnp.asarray(cn[h])
-                coef, nres = find_horizon(Pk, wk, tt, ch, last[h])
+                rh = 1.2 * (MU_INIT / MASS if MERGE else 1.0)             # the search for a first guess ends here
+                coef, nres = find_horizon(Pk, wk, tt, ch, last[h], r_hi=rh)
                 if coef is None and last[h] is not None:                  # the continuation failed: search again
-                    coef, nres = find_horizon(Pk, wk, tt, ch, None)
+                    coef, nres = find_horizon(Pk, wk, tt, ch, None, r_hi=rh)
                 last[h] = coef
                 if coef is None:
                     vals = [np.full(NL, np.nan), np.nan] + [np.nan] * 5
@@ -1116,6 +1248,10 @@ if a.eval_geom:
                      + "; Kretschmann on the horizons x (4/3) M_irr^4, min .. max: " + ", ".join(
                          f"{np.nanmin(row['kret_hor'][h]) * 4 / 3 * row['m_irr'][h] ** 4:.5f} .. "
                          f"{np.nanmax(row['kret_hor'][h]) * 4 / 3 * row['m_irr'][h] ** 4:.5f}" for h in range(NH)) if NH == 2 else
+                     f"; Hawking mass at r = 5 / 12 / 20: {row['hawk_hole'][0][5]:.6f} / {row['hawk_hole'][0][7]:.6f} / "
+                     f"{row['hawk_hole'][0][9]:.6f}; Kretschmann on the horizon x (4/3) M_irr^4, min .. max: "
+                     f"{np.nanmin(row['kret_hor'][0]) * 4 / 3 * row['m_irr'][0] ** 4:.5f} .. "
+                     f"{np.nanmax(row['kret_hor'][0]) * 4 / 3 * row['m_irr'][0] ** 4:.5f}" if MERGE else
                      f"; Hawking mass at r = 1 / 5: {row['hawk_hole'][0][2]:.7f} / {row['hawk_hole'][0][5]:.7f}; Kretschmann x "
                      f"R_areal^6 / (48 m^2) - 1 at r = 0.5 / 1 / 5: " + " / ".join(
                          f"{row['kret_hole'][0][j] * (row['area_hole'][0][j] / (4 * np.pi)) ** 3 / (48 * MASS ** 2) - 1:+.1e}"
@@ -1129,7 +1265,9 @@ if a.eval_geom:
 
 
 # ---- training ----------------------------------------------------------------------------------------
-edges = np.linspace(0.0, a.tfinal, a.N_window + 1)
+edges = np.linspace(T0M if MERGE else 0.0, a.tfinal, a.N_window + 1)
+if MERGE and not a.tfinal > T0M:
+    raise SystemExit(f"--merge_from: --tfinal {a.tfinal:g} is not after the hand-off, t = {T0M:g}")
 mb = ns["_minimize_mod"]
 opts = {"maxiter": a.n_change, "gtol": 0.0, "update_method": "ssbroyden2", "initial_scale": True,
         "line_search": "wolfe", "c2": 0.9, "scale_invariant": True, "max_iter": 100, "alphamin": 1e-15}
@@ -1138,6 +1276,8 @@ P = P_init(jax.random.PRNGKey(a.seed + 1))
 prev, k0 = None, 0
 REP = os.path.join(a.out, "report.npz")
 rep = {"t": [], "dif_rays": [], "nonsph": []} if NH == 2 else {"t": [], "err_rays": [], "nonsph": [], "mass_rays": []}
+if MERGE:
+    rep = {"t": []}
 if a.resume:
     done = sorted(f for f in os.listdir(a.out) if f.startswith("window_") and f.endswith(".pkl"))
     if done:
@@ -1160,6 +1300,9 @@ if a.move:
     SET.update(move=True)
 if a.tpl_mu:
     SET.update(tpl_mu=True, mu_init=MU_INIT, mu_scale=a.mu_scale)
+if MERGE:
+    SET.update(merge_from=os.path.basename(os.path.normpath(a.merge_from)), merge_t0=T0M, merge_rs=a.merge_rs,
+               merge_tau=TAU0M, mu_init=MU_INIT, open_core=True, r_c=a.r_c, r_min=a.r_min)
 STOP_F = os.path.join(a.out, "STOPPED")
 if a.resume and os.path.exists(STOP_F):
     print("nothing to do: " + open(STOP_F).read().strip())
@@ -1170,10 +1313,13 @@ print(f"settings: {a.settings}" + (f" NON-STANDARD ({', '.join(NONSTD)})" if NON
       + f" | points per draw: interior {a.n_int}, end slice {a.n_end}, hand-off slice {a.n_ic}, outer sphere "
         f"{max(a.n_end // 2, 8)} | held {a.n_held} | {a.iters} iterations per window, new draw every {a.n_change} | "
         f"{a.chunks} chunk(s) per batch | "
-        + (f"two holes of mass {MASS:g} at z = +-{0.5 * a.d:g}" if NH == 2 else f"puncture at z = {a.z_c:g}")
+        + (f"two holes of mass {MASS:g} at z = +-{0.5 * a.d:g}" if NH == 2 else
+           f"one hole at the origin continuing {os.path.basename(os.path.normpath(a.merge_from))} from t = {T0M:g} "
+           f"(hand-off at |x| >= {a.merge_rs:g}; template mass {MU_INIT:g}"
+           f"{', trained' if a.tpl_mu else ''}, template time {TAU0M:g} there)" if MERGE else f"puncture at z = {a.z_c:g}")
         + (f", momenta {float(IDD['P']):g} towards each other ({os.path.basename(a.id_file)})" if a.id_file else "")
         + (" | --open_core" if a.open_core else "") + (" | --move (trained trajectory of the centres)" if a.move else "")
-        + (f" | --tpl_mu (trained template mass, mu(0) = {MU_INIT:g})" if a.tpl_mu else "")
+        + (f" | --tpl_mu (trained template mass, mu(0) = {MU_INIT:g})" if a.tpl_mu and not MERGE else "")
         + (" | --spherical" if a.spherical else "")
       + (f" | all points at theta = {a.theta_fixed:g}" if a.theta_fixed is not None else ""), flush=True)
 SET_F = os.path.join(a.out, "settings.json")
@@ -1216,7 +1362,12 @@ PART_NAMES = ("einstein", "gauge", "end", "bc", "ic")
 for k in range(k0, a.N_window):
     t0, t1 = float(edges[k]), float(edges[k + 1])
     win = (jnp.asarray(t0), jnp.asarray(t1))
-    if prev is None:
+    rs_ic = 0.0
+    if prev is None and MERGE:                            # the hand-off from the two-hole run, outside merge_rs only
+        Go, Po, wo = OTH
+        Uic_fn = jax.jit(jax.vmap(lambda q: Go["u_point"](Po, wo, q.at[0].set(wo[1]))))
+        win, rs_ic = win + (jnp.asarray(MU_INIT), jnp.asarray(0.0), jnp.asarray(TAU0M)), a.merge_rs
+    elif prev is None:
         Uic_fn = jax.jit(jax.vmap(U0_point))
         if a.move:
             win = win_first(t1)
@@ -1228,13 +1379,14 @@ for k in range(k0, a.N_window):
             Ap, Bp = Pp["traj"]
             win = win + (0.5 * a.d - zp, -vp)
             P = dict(P, traj=jnp.stack([Ap + 3.0 * Bp * (wp[1] - wp[0]), 0.0 * Bp]))
-        if a.tpl_mu:                                      # mu, d mu/dt and tau go on from the previous window's end
+        if a.tpl_mu or MERGE:                             # mu, d mu/dt and tau go on from the previous window's end
             (m_e, tau_e), (md_e, _) = jax.jvp(lambda tt: mu_of(Pp, wp, tt), (wp[1],), (jnp.ones(()),))
             win = win + (m_e, md_e, tau_e)
-            P = dict(P, mu=jnp.zeros(2))
+            if a.tpl_mu:
+                P = dict(P, mu=jnp.zeros(2))
     w, unr = ns["flatten_util"].ravel_pytree(P)
     key, kh = jax.random.split(key)
-    held = draw(kh, win, a.n_held, a.n_held // 8, a.n_held // 4, Uic_fn, P)
+    held = draw(kh, win, a.n_held, a.n_held // 8, a.n_held // 4, Uic_fn, P, rs_ic)
     hp = {n: float(v) for n, v in parts_jit(unr(w), win, held).items()}
     print(f"window {k}: t in [{t0:g}, {t1:g}], {w.size} parameters; held before training {sum(hp.values()):.6e} ("
           + " ".join(f"{n} {hp[n]:.6e}" for n in PART_NAMES) + ")", flush=True)
@@ -1243,7 +1395,7 @@ for k in range(k0, a.N_window):
     Hq = [None]                                                   # --keep_H: the inverse Hessian, rebuilt in every window
     while it < a.iters:
         key, kd = jax.random.split(key)
-        batch = chunked(draw(kd, win, a.n_int, a.n_end, a.n_ic, Uic_fn, unr(w)))
+        batch = chunked(draw(kd, win, a.n_int, a.n_end, a.n_ic, Uic_fn, unr(w), rs_ic))
         w, qst = qn_segment(mb, lambda v: loss_fn(v, unr, win, batch), lambda v: vg_fn(v, unr, win, batch), w, opts, Hq)
         it += a.n_change
         hp = {n: float(v) for n, v in parts_jit(unr(w), win, held).items()}
@@ -1274,6 +1426,36 @@ for k in range(k0, a.N_window):
     P = unr(w)
     S = {"params": jax.tree_util.tree_map(np.asarray, P), "win": [np.asarray(v) for v in win], "window": k,
          "key": np.asarray(key), "config": vars(a)}
+    if MERGE:
+        rep["t"].append(t1)
+        np.savez(REP, t=np.array(rep["t"]), config=np.array(str(vars(a))))
+        Gm, Ge = grid_map(P, win, 0.5 * (t0 + t1)), grid_map(P, win, t1)
+        cn = np.asarray(CENS)
+        np.savez(os.path.join(a.out, f"grid_w{k:03d}.npz"), z=G_Z, rho=G_RHO, t=np.array([0.5 * (t0 + t1), t1]),
+                 centres=cn, centres_t=np.stack([cn, cn]), r_min=a.r_min, **{nm: np.stack([Gm[nm], Ge[nm]]) for nm in Gm})
+        (m_e, tau_e), (md_e, _) = jax.jvp(lambda tt: mu_of(P, win, tt), (win[1],), (jnp.ones(()),))
+        TRJ_F = os.path.join(a.out, "trajectory.csv")
+        new = not os.path.exists(TRJ_F)
+        with open(TRJ_F, "a") as ft:
+            if new:
+                ft.write("window,t,z_c,dz_c_dt,mu,dmu_dt,tau\n")
+            ft.write(f"{k},{t1},0.0,0.0,{float(m_e)},{float(md_e)},{float(tau_e)}\n")
+        V = Ge["val"]
+        asym = lambda i: np.nanmax(np.abs(V[:, :, i] - V[::-1, :, i]))
+        print(f"  t = {t1:g}: template mass mu = {float(m_e):.6f}, d mu/dt = {float(md_e):+.3e}, template time tau = "
+              f"{float(tau_e):.5f}; reflection z -> -z on the grid (|z| < 8, rho < 8), max |f(z) - f(-z)|: alpha "
+              f"{asym(AL):.2e}, chi {asym(CHI):.2e}, Khat {asym(ns['KHAT_IDX']):.2e}; constraints on the grid, rms: chi H "
+              f"{np.sqrt(np.nanmean(Ge['chiH'] ** 2)):.2e}, chi M {np.sqrt(np.nanmean(Ge['chiM'] ** 2)):.2e}; loss summand on "
+              f"the grid, mean {np.nanmean(Ge['q']):.2e}, max {np.nanmax(Ge['q']):.2e}", flush=True)
+        if abs(MU_INIT - MASS) < 1e-12 and np.min(np.abs(REF_T - t1)) < 1e-6:     # a check run from ONE hole of the table's mass
+            err = report(P, win, t1)[0]
+            out_r = REP_R >= 0.3
+            print(f"  t = {t1:g}: rms vs the 1D reference over r >= 0.3 and the 5 rays: " + ", ".join(
+                f"{nm} {np.sqrt((err[:, out_r, j] ** 2).mean()):.2e}" for nm, j in (("alpha", 8), ("chi", 4), ("Khat", 5), ("B", 9))),
+                  flush=True)
+        pickle.dump(S, open(os.path.join(a.out, f"window_{k:03d}.pkl"), "wb"))
+        prev = (P, win)
+        continue
     if NH == 2:
         dif, non = report2(P, win, t1)
         rep["t"].append(t1)
