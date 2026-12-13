@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 out = sys.argv[1]
-runs = [s.split("=", 1) for s in sys.argv[2:]]
+runs = [s.rsplit("=", 1) for s in sys.argv[2:]]   # the label may contain "="
 COLS = ["#222222", "#e8a33d", "#2a6fdb", "#d1495b", "#1b9e77", "#8a5cd0", "#7a7a7a", "#17a2b8"]
 if len(runs) > len(COLS):  # zip below would silently drop the extra runs (found 2026-11-16)
     sys.exit("plot_1d_loss.py: at most %d runs (got %d)" % (len(COLS), len(runs)))

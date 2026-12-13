@@ -23,7 +23,7 @@ import numpy as np
 out, G = sys.argv[1], np.load(sys.argv[2])
 mt = G["map_t"]
 want = [float(x) for x in sys.argv[3:]] or [mt[0], mt[-1]]
-idx = [int(np.argmin(np.abs(mt - w))) for w in want]
+idx = list(dict.fromkeys(int(np.argmin(np.abs(mt - w))) for w in want))        # each map once
 z, rho, cen, t_all = G["z"], G["rho"], G["centres"], G["t"]
 ext = [z[0] - 0.05, z[-1] + 0.05, 0.0, rho[-1] + 0.05]
 nh = G["m_irr"].shape[1]
@@ -33,6 +33,8 @@ COLS = ["#2a6fdb", "#d1495b", "#1b9e77"]
 for row, i in zip(axs, idx):
     kr, sp = G["map_kret"][i], G["map_spec"][i]
     j = int(np.where(np.isclose(t_all, mt[i]))[0][-1])        # the same time in the horizon tables
+    if "centres_t" in G.files:                                # sing_ax.py --move: the centres at that time
+        cen = G["centres_t"][j]
     for ax, A, title, cmap, lim in ((row[0], np.log10(np.maximum(kr, 1e-16)), "log10 of the Kretschmann scalar", "viridis", (None, None)),
                                     (row[1], np.log10(np.maximum(sp, 1e-12)), "log10 |speciality index - 1|", "magma", (-8, 0.5))):
         im = ax.imshow(A.T, origin="lower", extent=ext, aspect="equal", cmap=cmap, vmin=lim[0], vmax=lim[1])

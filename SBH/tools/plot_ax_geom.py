@@ -6,7 +6,8 @@ GEOM.npz from `sing_ax.py ... --eval_geom GEOM.npz` (one or two holes): at sever
 horizon of each hole, r = h(cos theta) about its puncture (Legendre coefficients `coef`), its area and irreducible
 mass M_irr = sqrt(A / 16 pi), polar and equatorial circumference; the Hawking mass on coordinate spheres about each
 puncture (`hawk_hole`, radii `r_hole`) and, with two holes, about the origin (`hawk_origin`, `r_origin`); the proper
-distance between the two horizons along the axis.
+distance between the two horizons along the axis, the punctures' positions (`centres_t`; they change with --move)
+and the irreducible mass of a common horizon when there is one (`common_m_irr`).
 
 What is a yardstick and what is not:
   M_irr of each hole must stay constant (the area of an isolated horizon); one hole: M_irr = m, and the Hawking
@@ -49,7 +50,7 @@ for lab, f in runs:
         if not two:
             axs[1, 1].semilogy(G["r_hole"], np.maximum(np.abs(G["hawk_hole"][-1, h] / m - 1.0), 1e-12), color=c, marker="o", ms=3,
                                lw=1.2, label=f"{nm}: |Hawking mass / m - 1| at t = {t[-1]:g} against the sphere's radius")
-        print(f"{nm}: M_irr(0) = {M[0]:.8f}" + (f" (m + m^2/(2d) = {m + m * m / (2 * float(G['d'])):.8f})" if two else f" (m = {m:g})")
+        print(f"{nm}: M_irr(0) = {M[0]:.8f}" + (f" (holes at rest, Brill-Lindquist: m + m^2/(2d) = {m + m * m / (2 * float(G['d'])):.8f})" if two else f" (m = {m:g})")
               + f"; max |M_irr(t)/M_irr(0) - 1| = {np.nanmax(np.abs(M / M[0] - 1)):.2e}; at the end {M[-1] / M[0] - 1:+.2e}; mean radius "
               f"{G['coef'][0, h, 0]:.4f} -> {G['coef'][-1, h, 0]:.4f}; C_polar/C_equator - 1: {G['c_polar'][0, h] / G['c_equator'][0, h] - 1:+.2e} -> "
               f"{G['c_polar'][-1, h] / G['c_equator'][-1, h] - 1:+.2e}; largest rms expansion on the surface {np.nanmax(G['rms_exp'][:, h]):.1e}")
@@ -62,7 +63,16 @@ for lab, f in runs:
         for j, R in enumerate(G["r_origin"]):
             if R >= 6:
                 axs[1, 1].plot(t, H0[:, j] - H0[0, j], lw=1.2, marker="o", ms=3, label=f"{lab}: R = {R:g} (t = 0: {H0[0, j]:.5f})")
-        axs[1, 2].plot(t, G["dist"], color=c, marker="o", ms=3, lw=1.2, label=lab)
+        axs[1, 2].plot(t, G["dist"], color=c, marker="o", ms=3, lw=1.2, label=f"{lab}: proper distance between the horizons")
+        if "centres_t" in G.files:                         # the punctures' coordinate distance (it changes with --move)
+            sep = G["centres_t"][:, 0, 2] - G["centres_t"][:, 1, 2]
+            axs[1, 2].plot(t, sep, color=c, ls="--", lw=1.0, label=f"{lab}: coordinate distance between the punctures")
+            print(f"   coordinate distance between the punctures: {sep[0]:.5f} -> {sep[-1]:.5f}")
+        if "common_m_irr" in G.files and np.any(np.isfinite(G["common_m_irr"])):
+            j0 = int(np.where(np.isfinite(G["common_m_irr"]))[0][0])
+            print(f"   a common horizon from t = {t[j0]:g}: M_irr {G['common_m_irr'][j0]:.6f} -> {G['common_m_irr'][-1]:.6f}")
+        else:
+            print("   no common horizon at any of the times")
         print(f"{lab}: |M_irr(hole 1) - M_irr(hole 2)| / M_irr, max over t: {np.nanmax(np.abs(G['m_irr'][:, 0] - G['m_irr'][:, 1]) / G['m_irr'][:, 0]):.2e}")
         print("   Hawking mass about the origin, R = " + " ".join(f"{r:g}" for r in G["r_origin"]) + f"\n      t = {t[0]:g}: "
               + " ".join(f"{v:.6f}" for v in H0[0]) + f"\n      t = {t[-1]:g}: " + " ".join(f"{v:.6f}" for v in H0[-1])
@@ -75,7 +85,7 @@ axs[1, 0].set_title("Hawking mass on spheres about each puncture, against the ra
 axs[1, 0].set_xlabel("radius of the sphere")
 axs[1, 0].set_xscale("log")
 axs[1, 1].set_title("Hawking mass about the origin minus its value at t = 0 (two holes);\none hole: |Hawking mass / m - 1| against the radius (log axes)")
-axs[1, 2].set_title("proper distance between the two horizons along the axis")
+axs[1, 2].set_title("proper distance between the two horizons along the axis\n(dashed: coordinate distance between the punctures)")
 for ax in (axs[0, 0], axs[0, 1], axs[0, 2], axs[1, 2]):
     ax.set_xlabel("t")
 if not any(np.load(f)["m_irr"].shape[1] == 2 for _, f in runs):
