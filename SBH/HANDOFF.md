@@ -493,3 +493,18 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    after the common horizon. OPEN: sing_1d.py's `--tpl_mu` does not scale c, d (self check 8); row 56's verdict
    was obtained with it. Long local computations must be started with nohup (background tasks of the session
    were killed twice when the session ended).
+47. 2026-12-13, later. (a) Row 82 GRADED: points down to r = 0.05 remove the stall of window 3 (9.5e-8 against
+   7.3e-7) but the loss sits at r = 0.05 - 0.1 and grows 2.5 - 6.6 times per window; M_irr to 1.8e-4 at t = 1,
+   as with the larger core. Not a cure. (b) Row 83: the boosted window needs ~62 min (timeout in `short`):
+   `multi`, 90 min per window, jobs 1198237 - 1198240; windows 0, 1 graded (held 1.6e-7, 2.9e-7; z_c, mu move
+   sensibly; Hawking mass at R = 16 loses 1.3e-3 in two windows); windows 2, 3 IN FLIGHT; NOT queued beyond
+   t = 1. (c) BUILT: `sing_ax.py --merge_from` (the single hole after the collision: template of trained mass at
+   the origin, hand-off only outside `--merge_rs`, interior free; README section), TESTED from a one-hole run
+   (rows 84, 85): reproduces the 1D reference outside the horizon (1.5e-6 in alpha) like the normal continuation.
+   (d) Table to t = 24: `reference_1d/sing_bl_m0.5_dense_r3_t24.npz` (on Mendieta too), to be used from t = 8 on
+   (the t = 8 table would be extrapolated). NEXT: grade boosted windows 2, 3 (`--eval_geom` with the run's flags;
+   the scratch script grade_1213.sh shows the commands); then improve the two-hole accuracy before a long run:
+   candidates in README "Points down to r = 0.05 at rest" (mirror symmetry in the network, a smaller rho scale at
+   the punctures, trained mass at rest) - the user has not chosen yet. plot_ax_geom.py / plot_ax_invariants.py
+   have not been run on a `--merge_from` run. A resubmitted window APPENDS to history.csv: remove the rows of a
+   timed-out try (done for row 83; its curve is history_timeout_1198195.csv).

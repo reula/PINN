@@ -3981,3 +3981,139 @@ Loss: `plots/2026-12-13/loss_two_holes_at_rest_to_t1.png`; maps at t = 0.75 and 
 `ax2_T8_d6_P01_cluster_keepH_opencore_rmin005_move_mu`: `--id_file initial_data/bbh_d6_P0.1.pkl --open_core --move
 --tpl_mu --stop_sep 1.5`, base flags with `--r_min 0.05` and no `--r_in`, cluster settings, windows of 0.25, one
 job per window in Mendieta's short partition chained with afterok (windows 0 - 3 first: jobs 1198195 - 1198198).
+
+**The window does not fit in `short` (13 Dec).** Job 1198195 was cancelled by the 1 h limit at iteration 3000 of
+4000, nothing saved (its curve is kept as `history_timeout_1198195.csv` in the run directory): 950 s of compilation
+and 0.66 s per iteration, against 390 s and 0.34 s for the at-rest run (the moving centres, the trained mass and
+the initial data's own network double the cost). Up to there the run was healthy: held 9.1e-3 -> 4.5e-7 and
+falling by a factor 0.75 every 250 iterations (einstein 1.7e-7, gauge 1.2e-7, end 1.5e-7; the at-rest run is at
+4.6e-9 at the same iteration), z_c(0.25) = 2.99906 (the punctures start at rest in the coordinates: beta(0) = 0),
+mu(0.25) = 0.50057, no NaN. The three jobs behind it could never start (afterok) and were cancelled; the chain was
+resubmitted in `multi` with 1 h 30 min per window (jobs 1198237 - 1198240). With the compilation cache of the first
+try the first 250 iterations took 307 s instead of 1116 s. Rule: a boosted window goes to `multi`, 90 minutes.
+
+**The template table ends at t = 8 and the collision may come later.** `sing_template.py` clips the time index but
+not the interpolation weight, so beyond the last snapshot the table is extrapolated by the last cubic, and at t = 8
+the 1D solution still changes by 0.16 per unit of time (0.041 at t = 12, 8.4e-3 at 16, 2.0e-3 at 20, 8.7e-4 at 24).
+New table `reference_1d/sing_bl_m0.5_dense_r3_t24.npz` (`sph_reference.py --mass 0.5 --dr 0.005 --tfinal 24 --snap_dt
+0.02 --r_save 3`, 611 s on the mini; git-ignored, copied to Mendieta): identical to the t <= 8 table on the common
+snapshots (difference 0.0). From the window that starts at t = 8 on, the runs take `--template_file
+reference_1d/sing_bl_m0.5_dense_r3_t24.npz` (the settings file does not hold the table's name, so the run resumes).
+
+**Graded to t = 0.5 (windows 0, 1; 13 Dec).** Held best 1.59e-7, 2.92e-7 (the at-rest control: 1.5e-9, 3.8e-9), a
+window takes 50 - 70 min. Punctures at z = +-2.999101 (t = 0.25, velocity -0.0120) and +-2.991787 (t = 0.5, velocity
+-0.0480): they start at rest in the coordinates and speed up as the shift builds. Template mass 0.500676, 0.502729
+(d mu/dt = +0.0101 at t = 0.5): rising towards the horizon mass 0.5231. Horizons (`--eval_geom`): M_irr 0.5230990
+at t = 0; over t <= 0.5 between 0.5230666 and 0.5233206 (the largest deviation, +4.2e-4, is the upper hole just
+after the seam at t = 0.25; +7.6e-5 at t = 0.5); mean radius 0.2390 -> 0.2975; proper distance between the horizons
+9.43302 -> 8.84310; no common horizon. The Hawking mass about the origin at R = 16 is 1.014895 - 1.014899 through
+window 0, jumps to 1.013976 at the seam and is 1.013582 at t = 0.5: 1.3e-3 lost in two windows, at the hand-off.
+Constraints on the grid, rms: chi H 3.8e-5, 6.3e-5 (the at-rest control 2.5e-6, 5.7e-6). Loss plot of the three
+two-hole runs: `plots/2026-12-13/loss_two_holes_core_r005.png`. Windows 2 and 3 in flight (jobs 1198239, 1198240).
+NOT extended beyond t = 1 yet: at this accuracy the hand-offs would lose the far field long before t = 8.
+
+### Points down to r = 0.05 at rest: the loss moves to the new edge and grows with time (2026-12-13)
+
+`ax2_T1_d3_cluster_keepH_opencore_rmin005` (row 82; jobs 1198191 - 1198194, 26 - 37 min each), against the run with
+points from r = 0.225 (row 81):
+
+| window | t | held best, points from r = 0.225 | held best, points from r = 0.05 |
+|---|---|---|---|
+| 0 | 0 - 0.25 | 3.6e-10 | 1.55e-9 |
+| 1 | 0.25 - 0.5 | 6.0e-10 | 3.83e-9 |
+| 2 | 0.5 - 0.75 | 9.7e-10 | 1.43e-8 |
+| 3 | 0.75 - 1 | 7.3e-7 (stalled from the start) | 9.46e-8 (still falling) |
+
+1. The stall of window 3 is gone, but every window is worse than the one before by a factor 2.5, 3.7, 6.6, and the
+   first three are 4 - 15 times worse than with the larger core.
+2. Where the loss sits (`where2.py` = the scratch tool of row 81 with this base, fresh draw of 8000 interior points):
+   window 3: mean summand 3.0e-8, median 4.3e-9; 26% of the sum at r = 0.05 - 0.06 from the nearest puncture (51
+   points), 29% at 0.06 - 0.1, 15% at 0.1 - 0.2; both holes; worst rows Ghat (15, 17) and At (8), residuals up to
+   2e-2. On the end slice 62% is at r = 0.05 - 0.06. Window 2: mean 4.2e-9, 12% + 21% + 17% in the same three bands.
+   So the trouble is now the innermost layer, deep inside the horizons (radius 0.26 - 0.33).
+3. Reading: at r = 0.05 the network's weight is rho(r_1) rho(r_2) = 2.5e-3 (r_c = 1), and the template there is an
+   isolated hole of mass 0.5 while the local hole is one of mass 0.5417 in coordinates scaled by (1 + m/2d)^2 = 1.17
+   (psi = 1 + m/2r_1 + m/2r_2 = c (1 + (m/c)/2r_1) near hole 1, c = 1 + m/2d): exact at t = 0 through the offset
+   U0 - bg22(0), drifting apart afterwards, and the network has almost no leverage to follow it. With the frozen
+   or the large open core these radii carried no points.
+4. Geometry at t <= 1 (`--eval_geom`): M_irr within 4.4e-5 (upper hole) and 1.8e-4 (lower, at the seam at t = 0.75)
+   of 0.5416667; the run from r = 0.225 had 4.2e-5 and 1.4e-4. Horizon radius 0.2308 -> 0.3277, proper distance
+   5.74052 -> 4.98953, Hawking mass about the origin at R = 16 1.000526 at t = 1, Kretschmann on the horizons x
+   (4/3) M_irr^4 0.9943 .. 1.0135: the same as before to the digits that matter. Outside the horizons the two core
+   settings are equally good to t = 1; they differ in where the unresolved part sits.
+5. In both runs the lower hole is the worse one (jumps of M_irr at the seams 2 - 4 times the upper hole's): the
+   network N(t, r_1, r_2, z) is not mirror symmetric although the data are.
+Verdict: `--r_min 0.05` alone is not the core setting for a long run. Candidates (not run): (i) the reflection
+z -> -z built into the network for equal holes (points in z >= 0 only: twice the density at the same cost);
+(ii) a smaller scale in the network's weight near the punctures (rho with its own radius 0.2: 24 times the weight
+at r = 0.05) with W unchanged; (iii) the template's mass trained in the at-rest run too (it moves the right way in
+the boosted run), and a coordinate scale next to it.
+
+### The single hole after the collision (`sing_ax.py --merge_from`, 2026-12-13)
+
+The user, 11 Dec: "Stop near the collision, after that we should switch to a single black hole." Built as a second
+kind of run that continues a two-hole run from the end of one of its windows:
+
+    sing_ax.py --out runs/NEW --merge_from runs/TWO_HOLE_RUN [--merge_window K] --merge_rs R --mu_init M [--tpl_mu]
+               [--merge_tau TAU] --open_core --r_c .. --r_min .. --N_window n --tfinal T   (+ the base flags)
+
+1. **Ansatz.** One hole at the origin, the one-hole form of sing_ax.py: u = lift[B_mu(tau, r) + rho N(t, r, z) + h]
+   + the six non-spherical functions, rho = r^2/(r^2 + r_c^2) (`--open_core`). B_mu is the table scaled to the mass
+   mu exactly as in the two-hole run (`bg22`'s rule: T(tau, r m0/mu), 1/lam on c, d, Khat, Theta, g; W = exp(-(r/r_c)^p)),
+   mu = `--mu_init` at the hand-off and, with `--tpl_mu`, trained from there with the same two coefficients per
+   window; tau is the template's own time, `--merge_tau` at the hand-off (default: the two-hole run's template time
+   there), then d tau/dt = m0/mu. h is the static far tail of a Brill-Lindquist hole of mass `--mu_init`. For a
+   merged hole of twice the mass every length of the base doubles: `--r_c 2 --r_min 0.1 --inner_hw 0.3`; the table
+   is then read to 3 r_c m0/mu (the same table radius).
+2. **Hand-off with a free interior.** The first window's hand-off target is the two-hole run's state at its end,
+   but the hand-off points all sit at |x| >= `--merge_rs` (the clouds of radii are moved out by merge_rs - r_min);
+   inside, the fields at the hand-off time are not prescribed. Reason: the one-centre ansatz cannot represent two
+   punctures, and it need not: once a common horizon exists, what is inside it reaches the outside only through
+   the gauge (the lapse mode is superluminal), not through the geometry, and with Theta = 0 and Ghat = Gamma~
+   (`--zero_z`) the constraint violations of a freely chosen interior do not leave the horizon either (the argument
+   of "turduckening": Brown et al. 2007/2009, smooth arbitrary data inside the horizon with moving-puncture gauges).
+   So `--merge_rs` must be INSIDE the common horizon of the two-hole run at the hand-off time (read it from
+   `--eval_geom`: `common_coef`); the script does not check this. The evolution equations are imposed everywhere
+   down to r_min from the hand-off time on, so the interior becomes whatever solution is closest to the template.
+   Consequence: the fields outside differ from a run without the replacement by a gauge change that spreads from
+   the interior; the horizon mass, the Hawking masses and the 4D invariants are the quantities to compare.
+3. **How the two-hole state is evaluated.** `load_run(RUN_DIR, window)` executes sing_ax.py's own source a second
+   time, up to the training section, with the flags stored in that window's file (`config`), in a second namespace;
+   its `u_point` is that run's solution whatever its ansatz (two holes, `--move`, `--tpl_mu`, `--id_file`). The
+   hand-off points are redrawn at every redraw as in any window.
+4. **The run's own windows** divide [hand-off time, `--tfinal`] in `--N_window` equal parts; later windows are
+   ordinary hand-offs (all radii). Per window: `grid_wKKK.npz` (the same maps as for two holes; `plot_ax_two.py`),
+   a line in `trajectory.csv` (z_c = 0, mu, d mu/dt, tau), and when the mass is the table's and a 1D-reference
+   snapshot exists at the window's end (a check run from ONE hole) the rms against the 1D reference over r >= 0.3.
+   `--eval_geom` works on such a run (horizon search out to 1.2 mu/m0; Kretschmann on the horizon x (4/3) M_irr^4,
+   which is 1 for Schwarzschild: the measure of the ring-down).
+5. **Checks on the mini** (`--self_check` with `--merge_from`; here from the at-rest two-hole run at t = 0.75 with
+   `--mu_init 1 --r_c 2 --merge_rs 2.5 --r_min 0.1 --tpl_mu`: mechanics only, that state has no common horizon):
+   1. axisymmetry of the residual's invariants under a rotation by 0.9 rad: 7.2e-16;
+   2. the scaled template alone (network 0) with a very wide weight (`--r_c 50`, W = 1): largest residual row
+      1.5e-3 - 4.3e-3 at r = 0.1 - 0.8, which is the shift rows' eta beta term (not scale invariant: self check 8
+      has 1.0e-3 there and 2.2e-5 in the other rows); with r_c = 2 the rows are 0.10 - 0.21, the usual (1 - W) part
+      that the network removes;
+   3. hand-off: 400 points at |x| = 2.526 .. 24, none inside 2.5, the two-hole state finite; the fresh ansatz minus
+      it, rms: chi 2.4e-2, alpha 9.6e-3, At 3.9e-3 (4.0e-4, 1.1e-4, 6.0e-5 at |x| > 10: the mass-1 tail is right);
+   4. gradient of the loss finite (0 non-finite entries of 19518), the mass coefficients included.
+   A training smoke with tiny settings (400 points, 20 iterations per window) ran the first window (held 2.4e-3 ->
+   1.7e-3, mu 1 -> 1.00014, tau 0.75 -> 0.875 = half the elapsed time), a resumed second window (hand-off term 4e-6
+   at its start) and `--eval_geom` on both. The two-hole self check with moving centres and trained mass is
+   unchanged after the edits (reflection 1.8e-13, chi H 2.3e-7, mass scaling 2.2e-5).
+6. **Test with a known answer (13 Dec, in flight on Mendieta).** From the ONE-hole run `ax_T025_rinB_cluster_hw_keepH`
+   at t = 0.25 (horizon radius 0.2836 there): `axm_T05_from_onehole_T025_rs02_rmin005_mu` = `--merge_from` it with
+   `--mu_init 0.5 --merge_rs 0.2 --tpl_mu --open_core --r_min 0.05` (base lengths), one window to t = 0.5 (job
+   1198250); and the control `ax_T05_rinB_cluster_hw_keepH`, the same one-hole run continued normally to t = 0.5
+   (job 1198249). Here the template is the solution, so the stage must reproduce the 1D reference outside the
+   horizon and keep the horizon mass; what is tested is the free interior, the trained mass and the loader.
+   **Result: it does.** rms against the 1D reference at t = 0.5 over the 5 rays: the stage (r >= 0.3) alpha 1.50e-6,
+   chi 1.18e-6, Khat 3.75e-6, B 1.36e-6; the control (r >= 0.225) alpha 2.91e-6, chi 1.21e-6, Khat 2.35e-6, B
+   1.27e-6. The trained mass stays at 0.500004 (d mu/dt = +1.1e-5), tau = 0.50000; reflection asymmetry 4e-7,
+   constraints on the grid 6.7e-7 / 6.3e-7 rms. Held best 1.13e-9 (hand-off term 5e-12) against the control's
+   5.2e-11: the difference is the end slice's points between r = 0.05 and 0.225, which the control does not have.
+   34 min in `short` against 31. Loss plot `plots/2026-12-13/loss_single_hole_stage_test.png`.
+   Geometry (`--eval_geom`, t = 0.25 - 0.5): M_irr 0.5000008 - 0.5000030 (the control 0.5000000 - 0.5000001), horizon
+   radius 0.2836 -> 0.3178 in both, Kretschmann on the horizon x (4/3) M_irr^4 = 0.99999 - 1.00001, Hawking mass at r =
+   5 / 12 / 20 at t = 0.5: 0.500000 / 0.499966 / 0.500406 (the control 0.499997 / 0.500024 / 0.500306: the far zone's
+   6e-4 is the one-hole run's own).
