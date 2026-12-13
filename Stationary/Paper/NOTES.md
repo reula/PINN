@@ -1892,6 +1892,17 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          Twice the points (`mn_b1_r100_st2_rar_n65k`, resumed as job 1196622): at 14500
          iterations 3.3e-14 to 4.9e-14 on its selected samples, still running (2026-12-11).  At 22100
          iterations (21:55 UTC): 1.0e-14, no rejected block since the resume.
+         **Finished** (6.7 h): stopped by the plateau rule at 29200 iterations, loss 3.8e-14 (at
+         the resume) -> 1.28e-14; five fresh samples 1.1e-14 to 7.6e-14, mean 2.4 times the
+         training loss.  `grade_exact.json`: rms dh 6.2e-9 (1.2e-8 in rho 1-3.16, 2.1e-10,
+         3.2e-11, 2.7e-11 beyond), dV 7.4e-11, dpsi 5.1e-11; invariants in rho 1-3.16 1.6e-8 /
+         3.4e-9 / 6.0e-9 / 2.0e-9 (`_v2`: 6.5e-8 / 1.9e-8 / 3.0e-8 / 2.8e-8: 4 to 14 times); surface mass right to 6e-10 at the hole and 3e-11 to 5e-11
+         beyond.  Against the 65536-point stage `_v2` (1.38e-8; 2.7e-8, 4.1e-9, 2.5e-10,
+         7.9e-11; dV 8.0e-10, dpsi 9.7e-10): 2.2 times closer in h over the shell, 20 times in
+         rho 3-10, 8 times in 10-30, 11 times in dV and 19 in dpsi; 42 times closer in h than
+         the first stage (2.6e-7).  Twice the points did help this stage (the author's 91.2),
+         at 3 times the time per iteration (1.4 s against 0.45 s); what is left sits next to
+         the hole.
    e. A cure at the root, not made: in the ansatz
       h_ij = (1 + a) delta_ij + b n_i n_j + c (n_i z_j + z_i n_j) + d z_i z_j one has
       h_phiphi = (1 + a) rho_cyl^2 and h_rhorho - 1 = a + b sin^2(angle), while the chart of the
@@ -2073,8 +2084,9 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          - -1/6 `l20_r64` (1196803): FAILED on the GPU's memory after its first step (3392
            unknowns, 89218 rows; that step took 1290 s; "RESOURCE_EXHAUSTED ... 7.97GiB",
            host memory 22 GB).  1196805 (-1/4, the same size) will meet the same limit.
-         - -1/4 `l14_r64` (1196804): running, first line right (l = 0..14, 64 radial).
-         - -1/6 `big_l20` (1196806): started 21:50 UTC.  -1/4 `l20_r64` (1196805): cancelled at the
+         - -1/4 `l14_r64` (1196804): finished, not converged (the entry above: |r| 3.9e-2, loss
+           1.5e-3 after 14 damped steps; first stage rms dh 1.1e-2, dlambda 4.8e-3 from it).
+         - -1/6 `big_l20` (1196806): finished, converged; item 11.  -1/4 `l20_r64` (1196805): cancelled at the
            author's word (2026-12-11), since it is the size that ran out of memory at -1/6; the
            l <= 20, 48-radial reference at -1/4 is `big_l20` of item 8 (job 1196603), already made.
       9. **More collocation points for the reference?** (author, 2026-12-11: "would more
@@ -2091,6 +2103,15 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          58 GB (`big_l20_n8k` on `ms_s2_025_w2`, job 1196865; variables exported in the shell).
          What it should show if points are the limit: a higher loss on its own points, a lower
          one on fresh points, and the flat 2.3e-7 beyond rho = 3 going down.
+         Result (1196865, 91 min, ran without a memory failure: twice the points IS feasible on
+         one A30 with the platform allocator; first line right: l = 0..20, 48 radial, 2544
+         unknowns, 120818 rows; 1109 s for the first step, 62 s for each further one): **not
+         converged in its 14 steps**, so no answer yet.  Steps 1 to 11 were damped (0.06 to
+         0.5) and moved the loss only from 0.98 to 0.043; step 13, a full step, took it from
+         2.8e-2 to 7.3e-6 (|r| 2.7e-3), where the iteration count ended.  As it stands it is
+         3.8e-4 in h and 1.3e-5 in lambda from the first stage and useless as a yardstick.
+         Resubmitted with the same points and 26 steps (tag `big_l20_n8k_it26`, job 1198183,
+         2026-12-13); the first 14 steps repeat (same seed).
       10. **The two stages compared on geometric invariants** (author, 2026-12-11: "we also can
          compute the geometric invariants and compare them for the two stages").
          `scripts/compare_stage_invariants.py` (new): a static axisymmetric solution has two
@@ -2138,13 +2159,57 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
             7.4e-7 in |dlambda|^2).  That is the reference's far field, now seen without any
             chart: item 8's flat 2.3e-7 in h was the same thing.  A spike at rho = 2 in all
             three curves, the network pair included: the comparison itself is ill-conditioned
-            there (not looked into; a stationary point of lambda would do it).
+            there -- looked into in item 12: the two labels stop being coordinates.
          d. The distance between the charts of the two stages is 1e-7 to 1e-5 (first to
             second), growing outward: the first stage's error has a gauge part of that size.
          e. What the two-network curve is: an estimate of the FIRST stage's error if the
             second is much better, which a and the losses say; it is not an estimate of the
             second stage's error.  For that, at -1/6 and -1/4, a better reference is still
             needed (item 9's test), or a second stage from another seed.
+      11. **l <= 20, 48 radial at -1/6 (`big_l20` on `ms_s2d_w2`, job 1196806, 89 min): it
+         converges, and it resolves the second stage.**  Gauss-Newton reaches |r| = 2.4e-9,
+         loss 5.8e-18 on its own points in 8 steps (l <= 14: 4.8e-7, 2.3e-13), cond(J) 6.9e11;
+         far field clean (P2 slope -3.00 from rho = 20 on, Robin(P) of l = 0 at rho = 30, 50,
+         70: -1.6e-8, 3.2e-9, 4.7e-9; at -1/4 the same basis leaves a flat -3.5e-7).  Graded on
+         the mini (`grade_rotated.py --tag big_l20`), rms over the shell and by region (rho
+         1-3, 3-10, 10-30, 30-100):
+         | | dh | dlambda | dh by region | dlambda by region |
+         |---|---|---|---|---|
+         | first stage `ms_s2d_w2` | 7.75e-7 | 3.69e-8 | 1.60e-6, 7.3e-8, 8.8e-9, 6.0e-9 | 7.3e-8, 2.0e-8, 8.1e-9, 3.2e-9 |
+         | second stage `ms_s2d_st2_rar` | 4.15e-9 | 5.87e-10 | 6.0e-9, 3.3e-9, 3.3e-9, 3.5e-9 | 4.9e-10, 3.3e-10, 6.3e-10, 7.8e-10 |
+         The second stage is 187 times closer in h and 63 times in lambda (against l <= 14 it
+         was 3.0e-8, 4.1e-9: 7 times closer than that reference could show), and the first
+         stage's distance to this reference equals its distance to the second stage (item c:
+         7.75e-7, 3.69e-8) to three digits.  The -1/6 error of the second stage is now a
+         measurement at the 4e-9 level, no longer a bound set by the reference; whose the flat
+         3.3e-9 in h beyond rho = 3 is (at -1/12 the stage is 4.7e-10 from its reference) is
+         not decided.  Not yet done: this reference through the network's loss on fresh
+         samples (item b's column), started on the mini and lost with the session.
+         The angular truncation was the -1/6 floor; the same step at -1/4 (item 8) did not
+         clean that reference's far field.
+      12. **The spike at rho = 2 at -1/4 in item 10** (author, 2026-12-11: "look at it").  It is
+         the labels, not the solutions.  (lambda, s) label the points only where dlambda and
+         ds are independent.  They are parallel on the equator (both even in z; no sample
+         direction lies on it), and along one more curve, which leaves the equator where the
+         level curve of lambda and the level curve of s have the same curvature there.
+         Measured on the second stages (second derivatives at z = 0; dq/d(z^2) along each
+         level curve, q = rho_cyl^2, a chart circle has -1): the level curves of s are nearly
+         vertical everywhere (|dq/d(z^2)| < 0.14); those of lambda are near circles far out
+         and, for strong inner data, bend the other way next to the sphere (+0.10 at rho = 1
+         for -1/12, +2.7 for -1/6, +87 for -1/4).  The two curvatures cross at chart radius
+         **1.54 at -1/6 and 2.05 at -1/4**; at -1/24 and -1/12 they do not cross in the shell
+         (at -1/12 they come close at rho = 1: +0.10 against +0.13).  The sample sphere 1.995
+         at -1/4 is 3% from the crossing: in the two directions next to the equator
+         (cos = +-0.13) the Jacobian of (lambda, s) has condition number 1275 (43 and 79 on the
+         neighbouring spheres), the matched point moves 2.5e-5 and 1.2e-5 instead of 1e-7 to
+         1e-6, and the differences are -7.7e-6 in |dlambda|^2 and -4.1e-5 in K against 1e-7 to
+         8e-7 and 1e-7 to 3e-6 in the other ten directions of that sphere.  Every point matches to
+         1e-15: the match is right, its sensitivity is 1 / sine of the angle between the two
+         gradients.  The curve continues inward off the equator (the determinant changes sign
+         between cos = 0.38 and 0.61 on the sphere 1.585).
+         `compare_stage_invariants.py` now computes that sine (in h, of the first solution of
+         the pair), leaves out the points where it is below `--min-sin` (0.02) and counts them;
+         `--min-sin 0` gives the old figure.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from

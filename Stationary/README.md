@@ -239,7 +239,11 @@ stage): `plots/stages_vs_specref.png`.
 point of equal lambda and equal norm of the axial Killing vector it takes the relative differences
 of |dlambda|^2, |d sqrt(s)|^2, their product and the Kretschmann scalar, for first against second
 stage and for each against the spectral reference (`plots/stage_invariants.png`; Paper/NOTES.md,
-second-stage section, item 14e.10).
+second-stage section, item 14e.10).  Points where the two labels are not coordinates (the sine of
+the angle between dlambda and ds below `--min-sin`, default 0.02) are left out and counted (item
+14e.12).  It also writes `plots/stage_invariants_vacuum.png`: the distance of each solution to 4-D
+vacuum, |R4_ab| / sqrt|K| in the static orthonormal frame, with the spherical (Schwarzschild)
+reference as the roundoff floor of the evaluation (item 14e.13).
 
 `scripts/fresh_sample_loss.py <run> --ref <specref .npz>` (2026-12-11) puts a spectral reference
 through the run's own loss on the run's fresh samples: where its loss is above the network's, a
