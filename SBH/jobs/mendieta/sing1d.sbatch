@@ -28,7 +28,7 @@
 #SBATCH -o runs/slurm_%x_%j.out
 set -uo pipefail
 cd "$SLURM_SUBMIT_DIR"
-export JAX_ENABLE_X64=1 XLA_PYTHON_CLIENT_PREALLOCATE=false MPLBACKEND=Agg XLA_PYTHON_CLIENT_MEM_FRACTION=0.8
+export JAX_ENABLE_X64=1 XLA_PYTHON_CLIENT_PREALLOCATE=false MPLBACKEND=Agg XLA_PYTHON_CLIENT_MEM_FRACTION=${MEMFRAC:-0.8}
 export JAX_COMPILATION_CACHE_DIR=$HOME/.cache/jax_sing1d
 PY=../Stationary/.venv/bin/python
 BASE=${BASE:---hard_ic --no_template --N_window 32 --tfinal 8}
@@ -36,5 +36,16 @@ echo "=== $(hostname) $(nvidia-smi -L | tr '\n' ' ') $OUTDIR  HEAD $(git rev-par
 echo "SCRIPT: ${SCRIPT:-sing_1d.py}  ARGS: $BASE $SING_ARGS"
 "$PY" -c "import jax; d = jax.devices(); print('jax', jax.__version__, d); raise SystemExit(d[0].platform != 'gpu')" \
     || { echo "ERROR: JAX does not see a GPU" >&2; exit 1; }
+# 2026-12-14: a chain of jobs (--dependency=afterany) must not repeat a crash: a job whose program fails leaves
+# runs/OUTDIR/FAILED and exits with the program's code; the jobs behind it stop at once while that file is there
+# (a job killed by its time limit leaves none, so the next one continues). Remove the file to go on.
+# MEMFRAC (default 0.8): the share of the GPU's memory JAX may take; the rest is for loading compiled routines.
+if [ -f "runs/$OUTDIR/FAILED" ]; then
+    echo "ERROR: an earlier job of this run failed ($(cat "runs/$OUTDIR/FAILED")); remove runs/$OUTDIR/FAILED to continue" >&2
+    exit 1
+fi
 "$PY" -u "${SCRIPT:-sing_1d.py}" --out "runs/$OUTDIR" --resume --settings cluster $BASE $SING_ARGS
-echo "=== done $(date -u '+%F %T UTC')"
+rc=$?
+[ $rc -ne 0 ] && echo "job ${SLURM_JOB_ID:-?} exit code $rc $(date -u '+%F %T UTC')" > "runs/$OUTDIR/FAILED"
+echo "=== done $(date -u '+%F %T UTC') exit code $rc"
+exit $rc

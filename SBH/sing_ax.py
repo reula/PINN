@@ -1307,6 +1307,13 @@ STOP_F = os.path.join(a.out, "STOPPED")
 if a.resume and os.path.exists(STOP_F):
     print("nothing to do: " + open(STOP_F).read().strip())
     sys.exit(0)
+if prev is not None and a.move and a.stop_sep > 0 and 2.0 * float(traj(prev[0], prev[1], prev[1][1])[0]) < a.stop_sep:
+    msg = (f"stopped after window {k0 - 1}, t = {float(prev[1][1]):g}: the punctures are "
+           f"{2.0 * float(traj(prev[0], prev[1], prev[1][1])[0]):.4f} apart (--stop_sep {a.stop_sep:g}); the two-hole ansatz "
+           "ends here")                                     # a window saved before its report failed
+    open(STOP_F, "w").write(msg + "\n")
+    print(msg)
+    sys.exit(0)
 if a.id_file:
     SET.update(id_file=os.path.basename(a.id_file), P=float(IDD["P"]))
 print(f"settings: {a.settings}" + (f" NON-STANDARD ({', '.join(NONSTD)})" if NONSTD else "")
@@ -1390,6 +1397,10 @@ for k in range(k0, a.N_window):
     hp = {n: float(v) for n, v in parts_jit(unr(w), win, held).items()}
     print(f"window {k}: t in [{t0:g}, {t1:g}], {w.size} parameters; held before training {sum(hp.values()):.6e} ("
           + " ".join(f"{n} {hp[n]:.6e}" for n in PART_NAMES) + ")", flush=True)
+    if NH == 2 or MERGE:                                  # the maps' and rays' executables are compiled and loaded NOW:
+        grid_map(P, win, t1)                              # after the training the GPU has no room left to load them
+        if NH == 2:                                       # (2026-12-14: CUDA out of memory in grid_map after window 4,
+            report2(P, win, t1)                           # eleven jobs lost their trained window)
     t_start, it = time.time(), 0
     kb_h, kb_w, kb_it = np.inf, None, 0                           # --keep_best: lowest held loss so far
     Hq = [None]                                                   # --keep_H: the inverse Hessian, rebuilt in every window
@@ -1426,6 +1437,7 @@ for k in range(k0, a.N_window):
     P = unr(w)
     S = {"params": jax.tree_util.tree_map(np.asarray, P), "win": [np.asarray(v) for v in win], "window": k,
          "key": np.asarray(key), "config": vars(a)}
+    pickle.dump(S, open(os.path.join(a.out, f"window_{k:03d}.pkl"), "wb"))      # first: a failing report loses nothing
     if MERGE:
         rep["t"].append(t1)
         np.savez(REP, t=np.array(rep["t"]), config=np.array(str(vars(a))))
@@ -1453,21 +1465,9 @@ for k in range(k0, a.N_window):
             print(f"  t = {t1:g}: rms vs the 1D reference over r >= 0.3 and the 5 rays: " + ", ".join(
                 f"{nm} {np.sqrt((err[:, out_r, j] ** 2).mean()):.2e}" for nm, j in (("alpha", 8), ("chi", 4), ("Khat", 5), ("B", 9))),
                   flush=True)
-        pickle.dump(S, open(os.path.join(a.out, f"window_{k:03d}.pkl"), "wb"))
         prev = (P, win)
         continue
     if NH == 2:
-        dif, non = report2(P, win, t1)
-        rep["t"].append(t1)
-        rep["dif_rays"].append(dif)
-        rep["nonsph"].append(non)
-        np.savez(REP, r=REP_R, theta=REP_TH, fields=np.array(FIELDS), nonsph_names=np.array(["gt", "At", "Ghat", "beta"]),
-                 t=np.array(rep["t"]), dif_rays=np.array(rep["dif_rays"]), nonsph=np.array(rep["nonsph"]),
-                 centres=cens_np(P, win, t1), config=np.array(str(vars(a))))
-        Gm, Ge = grid_map(P, win, 0.5 * (t0 + t1)), grid_map(P, win, t1)
-        np.savez(os.path.join(a.out, f"grid_w{k:03d}.npz"), z=G_Z, rho=G_RHO, t=np.array([0.5 * (t0 + t1), t1]),
-                 centres=cens_np(P, win, t1), centres_t=np.stack([cens_np(P, win, 0.5 * (t0 + t1)), cens_np(P, win, t1)]),
-                 r_min=a.r_min, **{nm: np.stack([Gm[nm], Ge[nm]]) for nm in Gm})
         if a.move:
             zm, vm = traj(P, win, win[1])
             line = (f"  t = {t1:g}: punctures at z = +-{float(zm):.6f}, velocity of the upper one {float(vm):+.6f}; trained "
@@ -1484,6 +1484,17 @@ for k in range(k0, a.N_window):
                 if new:
                     ft.write("window,t,z_c,dz_c_dt,mu,dmu_dt,tau\n")
                 ft.write(f"{k},{t1},{float(zm)},{float(vm)},{float(m_e)},{float(md_e)},{float(tau_e)}\n")
+        dif, non = report2(P, win, t1)
+        rep["t"].append(t1)
+        rep["dif_rays"].append(dif)
+        rep["nonsph"].append(non)
+        np.savez(REP, r=REP_R, theta=REP_TH, fields=np.array(FIELDS), nonsph_names=np.array(["gt", "At", "Ghat", "beta"]),
+                 t=np.array(rep["t"]), dif_rays=np.array(rep["dif_rays"]), nonsph=np.array(rep["nonsph"]),
+                 centres=cens_np(P, win, t1), config=np.array(str(vars(a))))
+        Gm, Ge = grid_map(P, win, 0.5 * (t0 + t1)), grid_map(P, win, t1)
+        np.savez(os.path.join(a.out, f"grid_w{k:03d}.npz"), z=G_Z, rho=G_RHO, t=np.array([0.5 * (t0 + t1), t1]),
+                 centres=cens_np(P, win, t1), centres_t=np.stack([cens_np(P, win, 0.5 * (t0 + t1)), cens_np(P, win, t1)]),
+                 r_min=a.r_min, **{nm: np.stack([Gm[nm], Ge[nm]]) for nm in Gm})
         V = Ge["val"]
         asym = lambda i: np.nanmax(np.abs(V[:, :, i] - V[::-1, :, i]))
         near = (REP_R >= a.r_min) & (REP_R < 1.0)
@@ -1494,7 +1505,6 @@ for k in range(k0, a.N_window):
               f"r < 1 about each hole (rms over the rays): alpha {np.sqrt(np.nanmean(dif[:, :, near, 8] ** 2)):.2e}, chi "
               f"{np.sqrt(np.nanmean(dif[:, :, near, 4] ** 2)):.2e}, Khat {np.sqrt(np.nanmean(dif[:, :, near, 5] ** 2)):.2e}",
               flush=True)
-        pickle.dump(S, open(os.path.join(a.out, f"window_{k:03d}.pkl"), "wb"))
         prev = (P, win)
         if a.move and a.stop_sep > 0 and 2.0 * float(traj(P, win, win[1])[0]) < a.stop_sep:
             msg = (f"stopped after window {k}, t = {t1:g}: the punctures are {2.0 * float(traj(P, win, win[1])[0]):.4f} apart "
@@ -1521,6 +1531,5 @@ for k in range(k0, a.N_window):
           f"Khat {np.ptp(err[:, out_r, 5], axis=0).max():.2e}; non-spherical parts, max: gt {non[:, out_r, 0].max():.2e}, "
           f"At {non[:, out_r, 1].max():.2e}, Ghat {non[:, out_r, 2].max():.2e}, beta {non[:, out_r, 3].max():.2e}; "
           f"m/M - 1 at r = 1 on the rays: " + " ".join(f"{np.interp(1.0, REP_R, mm):+.1e}" for mm in m), flush=True)
-    pickle.dump(S, open(os.path.join(a.out, f"window_{k:03d}.pkl"), "wb"))
     prev = (P, win)
 print("done:", a.out)
