@@ -4009,8 +4009,36 @@ after the seam at t = 0.25; +7.6e-5 at t = 0.5); mean radius 0.2390 -> 0.2975; p
 9.43302 -> 8.84310; no common horizon. The Hawking mass about the origin at R = 16 is 1.014895 - 1.014899 through
 window 0, jumps to 1.013976 at the seam and is 1.013582 at t = 0.5: 1.3e-3 lost in two windows, at the hand-off.
 Constraints on the grid, rms: chi H 3.8e-5, 6.3e-5 (the at-rest control 2.5e-6, 5.7e-6). Loss plot of the three
-two-hole runs: `plots/2026-12-13/loss_two_holes_core_r005.png`. Windows 2 and 3 in flight (jobs 1198239, 1198240).
-NOT extended beyond t = 1 yet: at this accuracy the hand-offs would lose the far field long before t = 8.
+two-hole runs: `plots/2026-12-13/loss_two_holes_core_r005.png`. 
+**Graded to t = 1 (windows 2, 3; 13 Dec) and continued (the user, 13 Dec: "I said I want the boosted run going. We
+shall build from there.").**
+
+| window | t | held best | z_c at the end | dz_c/dt | mu | d mu/dt | tau |
+|---|---|---|---|---|---|---|---|
+| 0 | 0 - 0.25 | 1.59e-7 | 2.999101 | -0.0120 | 0.500676 | +0.0052 | 0.24983 |
+| 1 | 0.25 - 0.5 | 2.92e-7 | 2.991787 | -0.0480 | 0.502729 | +0.0101 | 0.49898 |
+| 2 | 0.5 - 0.75 | 1.79e-7 | 2.975352 | -0.0821 | 0.506618 | +0.0186 | 0.74667 |
+| 3 | 0.75 - 1 | 1.92e-7 | 2.951636 | -0.1061 | 0.512305 | +0.0250 | 0.99202 |
+
+1. The held loss does not grow from window to window (the at-rest control's does).
+2. Horizons to t = 1: M_irr/M_irr(0) - 1 between -6e-5 and +7.5e-4, the jumps at the seams (+4e-4 on the upper hole
+   at t = 0.25, +3e-4 / +4e-4 at t = 0.75), +4.7e-4 and +6.1e-4 at t = 1; mean radius 0.2390 -> 0.3478 (the two
+   holes equal to 2e-4); C_polar/C_equator - 1 = 3.3e-4 - 4.6e-4; proper distance between the horizons 9.43302 ->
+   8.35454 while the coordinate distance of the punctures goes 6 -> 5.9033; no common horizon; Kretschmann on the
+   horizons x (4/3) M_irr^4 at t = 1: 0.99782 .. 1.00424.
+3. Far zone: the Hawking mass about the origin changes at the seams, not inside the windows: at R = 12 / 16 / 20 it
+   is 1.014588 / 1.014895 / 1.014963 at t = 0 and 1.013738 / 1.013627 / 1.012941 at t = 1 (-0.8e-3, -1.3e-3,
+   -2.0e-3); at R = 6 and 8 it stays within 1e-4 and 6e-4. The weak point is the hand-off at large radius.
+4. Plots: `plots/2026-12-13/boosted_t1.png` (fields, loss summand, constraints at t = 1: the largest summands are
+   rings around each hole out to r ~ 2 and the region between), `plots/2026-12-13/geom_boosted_to_t1.png`,
+   `plots/2026-12-13/invariants_boosted_t1.png`, loss `plots/2026-12-13/loss_two_holes_core_r005.png`.
+5. **The chain to the collision**: eleven jobs in `multi`, four windows each, 5 h 30 min limit, chained with
+   `afterany` (each resumes from the last finished window, so a failed job does not stop the chain), targets
+   `--N_window 8, 12, .., 48` (t = 2, 3, .., 12), jobs 1198450 - 1198460; all with `--template_file
+   reference_1d/sing_bl_m0.5_dense_r3_t24.npz` (interpolation equal to the t <= 8 table's to 3e-14 for t < 7.9,
+   1.8e-11 in the last interval). `--stop_sep 1.5` ends the run; the jobs behind then exit. From the velocities
+   above the collision is expected near t = 9 - 10. A watcher on the mini (scratch `watch_boosted.sh`, nohup) sends
+   a phone notification at every job's end. If t = 12 is reached without the stop, queue further jobs the same way.
 
 ### Points down to r = 0.05 at rest: the loss moves to the new edge and grows with time (2026-12-13)
 

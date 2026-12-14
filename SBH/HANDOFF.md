@@ -508,3 +508,13 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    the punctures, trained mass at rest) - the user has not chosen yet. plot_ax_geom.py / plot_ax_invariants.py
    have not been run on a `--merge_from` run. A resubmitted window APPENDS to history.csv: remove the rows of a
    timed-out try (done for row 83; its curve is history_timeout_1198195.csv).
+48. 2026-12-13, night. The user: "I said I want the boosted run going. We shall build from there." Row 83 graded
+   to t = 1 (README table) and QUEUED ON: jobs 1198450 - 1198460 (`multi`, 4 windows per job, afterany chain,
+   targets t = 2 .. 12, table to t = 24, `--stop_sep 1.5`). Watcher with phone notifications: scratch
+   `watch_boosted.sh` on the mini (nohup; restart it if the mini rebooted). TO DO as windows arrive: rsync, loss
+   plot, `plot_ax_two.py`, `--eval_geom` (scratch `geom_boosted.sh`: it takes the number of windows from the
+   directory) + `plot_ax_geom.py` + `plot_ax_invariants.py`, README table; watch for the common horizon
+   (`common_m_irr` in geom.npz) - the single-hole stage starts from the first window end where it exists, with
+   `--merge_rs` inside it, `--mu_init` about the common horizon's mass, `--r_c 2 --r_min 0.1 --inner_hw 0.3`.
+   If t = 12 comes without the stop: queue more jobs the same way. Improvements (mirror symmetry, rho scale,
+   far-zone hand-off) are to be tested as separate runs beside this one, not instead of it.
