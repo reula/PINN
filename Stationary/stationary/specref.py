@@ -455,6 +455,9 @@ def main(argv=None):
                     help="override: the lam pin on the GH potential P (Config.pin_lam_potential)")
     ap.add_argument("--outer-shell-fracs", default=None,
                     help="override the Robin ladder (fractions of rho_out), e.g. 1,0.9,0.8,0.7,0.5,0.35")
+    ap.add_argument("--seed", type=int, default=None,
+                    help="seed of the collocation points (default: the run's seed + 4242); another "
+                         "value redraws them, to see how much of the reference is its sample")
     ap.add_argument("--tag", default="",
                     help="suffix of the output files, specref_nonlinear_<tag>.*, so variants do not "
                          "overwrite the reference")
@@ -495,7 +498,9 @@ def main(argv=None):
     cfg_s = cfg.__class__(**{**cfg.__dict__, **over})
     if len(over) > 3:
         print(f"[specref] overrides: { {k: v for k, v in over.items() if k not in ('n_coll', 'n_bnd', 'n_bnd_outer')} }")
-    batch = make_batch(jax.random.PRNGKey(cfg.seed + 4242), cfg_s)
+    if a.seed is not None:
+        print(f"[specref] collocation points drawn with seed {a.seed} (default {cfg.seed + 4242})")
+    batch = make_batch(jax.random.PRNGKey(cfg.seed + 4242 if a.seed is None else a.seed), cfg_s)
     tag = ("nonlinear" if a.nonlinear else "linear") + (f"_{a.tag}" if a.tag else "")
     npz = os.path.join(a.run, f"specref_{tag}.npz")
     if a.reuse and os.path.exists(npz):
