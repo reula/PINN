@@ -2342,7 +2342,12 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          `plots/stage_invariants.*`, `plots/stage_invariants_vacuum.png` and
          `plots/error_vs_sqrtloss.*` now use this reference at -1/12 (`--update --case
          "S2 = -1/12" ...`); item 15 below is unchanged by it (0.056, scatter 0.27).  This
-         reference through the network's loss on fresh samples: running.
+         reference through the network's loss on the five fresh samples: 4.9e-19, 8.0e-19,
+         7.5e-19, 2.2e-18, 3.2e-19 (median 7.5e-19, mean 9.0e-19; own points 4.2e-22), against
+         1.1e-16 to 1.3e-16 for the second stage (median 1.2e-16) and 2.1e-17 for the l <= 14
+         reference: 160 times below the stage, so here, unlike at -1/6 (item 11), the reference
+         is the better approximation by the stage's own measure and 4.3e-10 measures the
+         stage (`runs/ab_none_st2_rar/fresh_samples_ref_specref_nonlinear_big_l20.json`).
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
