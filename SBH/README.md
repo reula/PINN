@@ -4075,7 +4075,68 @@ named setting changed:
    80000 --n_end 20000 --n_ic 32000 --chunks 16`), 4000 iterations (job 1198523);
 2. `ax2_T025_d6_P01_cluster_keepH_opencore_rmin005_move_mu_iters16000`: the baseline's points, `--iters 16000` (job
    1198524).
-Against window 0 of the run itself (held 1.59e-7). IN FLIGHT.
+Against window 0 of the run itself (held 1.59e-7). Result (14 Dec, both ~3 h):
+
+| iteration | the run (baseline points) | the baseline's points, 16000 iterations | four times the points, 4000 iterations |
+|---|---|---|---|
+| 1000 | 1.19e-5 | 1.19e-5 | 8.05e-6 |
+| 2000 | 1.50e-6 | 1.50e-6 | 9.16e-7 |
+| 4000 | 1.59e-7 | 1.59e-7 | 8.13e-8 |
+| 8000 | | 1.90e-8 | |
+| 12000 | | 5.98e-9 | |
+| 16000 | | 2.64e-9 | |
+| seconds | 2784 | 10532 | 10882 |
+
+(held loss; the train loss equals it within 7% in all three at every check.)
+1. **Iterations, not points.** For four times the cost the points buy a factor 2 and the iterations a factor 60. At
+   16000 iterations the loss still falls (x 0.72 over the last 2000). The first 4000 iterations of the 16000-iteration
+   test are identical to the run's window 0 (the same key).
+2. On the grid at t = 0.25: rms of chi H / chi M 6.56e-6 / 3.34e-6 with 16000 iterations, 3.85e-5 / 2.03e-5 with four
+   times the points (the run: 3.8e-5); reflection z -> -z of alpha 2.1e-5 against 7.6e-5.
+3. The trained trajectory is not converged at 4000 iterations: z_c(0.25) = 2.999250, velocity -0.01112, mu = 0.500558
+   with 16000 iterations; 2.999101, -0.01204, 0.500676 in the run; 2.999094, -0.01179, 0.500726 with four times the
+   points. The displacement of the puncture in the first window (7.5e-4 against 9.0e-4) differs by 17%.
+4. Loss plot of the three: `plots/2026-12-14/loss_points_vs_iterations_w0.png`.
+5. What this does not show: window 0 starts from scratch; the later windows start from the previous window's network,
+   and in the run the trouble comes after t = 1.5 (below), where the loss stops falling smoothly. Hence rows 88 - 90:
+   window 8 (t = 2 - 2.25) again from the run's window 7 with 16000 iterations (job 1198733) and with four times the
+   points (job 1198734), and a SECOND BOOSTED RUN with 16000 iterations per window from t = 0
+   (`ax2_T8_d6_P01_cluster_keepH_opencore_rmin005_move_mu_iters16000`, window 0 = the test's; jobs 1198735 - 1198738,
+   three windows each, to t = 3.25, ~3 h per window). The first run goes on as it is; the six new jobs were given
+   `nice=200` so that its chain keeps its place in the queue. Watcher: scratch `watch_second.sh`. QUEUED 14 Dec 20:50
+   (Mendieta's estimate of the start: 16 Dec, usually pessimistic).
+
+**The boosted run to t = 2.75 (14 Dec, 20:45; job 1198525 did windows 4 - 7 in 3 h 05, job 1198526 waited 5 h for a
+node and is on window 11).**
+
+| window | t | held best | z_c at the end | dz_c/dt | mu | d mu/dt | tau | M_irr at the end, upper / lower |
+|---|---|---|---|---|---|---|---|---|
+| 4 | 1 - 1.25 | 2.03e-7 | 2.923085 | -0.1214 | 0.519362 | +0.0295 | 1.23435 | 0.5233819 / 0.5235482 |
+| 5 | 1.25 - 1.5 | 2.31e-7 | 2.891411 | -0.1313 | 0.527212 | +0.0321 | 1.47323 | 0.5234815 / 0.5235582 |
+| 6 | 1.5 - 1.75 | 3.71e-7 | 2.857729 | -0.1377 | 0.534725 | +0.0284 | 1.70864 | 0.5235613 / 0.5234469 |
+| 7 | 1.75 - 2 | 6.68e-7 | 2.822791 | -0.1415 | 0.540781 | +0.0209 | 1.94109 | 0.5236927 / 0.5234571 |
+| 8 | 2 - 2.25 | 1.58e-6 | 2.787179 | -0.1432 | 0.544156 | +0.0082 | 2.17152 | 0.5237524 / 0.5235859 |
+| 9 | 2.25 - 2.5 | 1.66e-6 | 2.751254 | -0.1441 | 0.544480 | -0.0021 | 2.40117 | 0.5237236 / 0.5234654 |
+| 10 | 2.5 - 2.75 | 1.01e-6 | 2.715125 | -0.1449 | 0.543148 | -0.0062 | 2.63102 | 0.5237637 / 0.5233926 |
+
+1. **The held loss climbs from t = 1.5**: 2.0e-7 to window 5, then 3.7e-7, 6.7e-7, 1.6e-6, 1.7e-6, 1.0e-6 (window 11
+   at iteration 3000: 6.1e-7). In windows 7 - 9 it no longer falls smoothly: it jumps at the redraws (window 8: best
+   1.58e-6 at iteration 3750, 1.33e-5 at 4000; `--keep_best` keeps the best). Both the Einstein and the end-slice
+   parts grow; on the grid at t = 2.75 against t = 1 the summand is ~3 times larger everywhere and 4 times within 0.3
+   of a puncture (mean 1.05e-6, max 1.8e-5; at t = 2.5 the max is 8.1e-4), the Khat row grows most (x 8); Khat at the
+   punctures has grown from 0.06 to 0.69. `plots/2026-12-14/loss_boosted_to_t275.png`, `boosted_t275.png`.
+2. The coordinate velocity of the punctures levels off at -0.145 (gauge: it is minus the shift at the puncture), the
+   template mass peaks at 0.5445 at t = 2.5 and comes down, the template time lags t by 0.12.
+3. Horizons: both found at every time, M_irr/M_irr(0) - 1 up to +1.75e-3 (upper, start of window 10) and +1.24e-3
+   (lower), +1.27e-3 / +5.6e-4 at t = 2.75 (it was within 7.5e-4 to t = 1: a slow upward drift with jumps at the
+   seams; the two holes differ by up to 7.1e-4); mean radius 0.2390 -> 0.4320; proper distance between the horizons
+   9.43302 -> 7.17204, coordinate distance of the punctures 6 -> 5.43025; no common horizon; Kretschmann on the
+   horizons x (4/3) M_irr^4 at t = 2.75: 0.99680 .. 1.00117. Hawking mass about the origin at R = 12 / 16 / 20 at
+   t = 2.75: 1.012044 / 1.015223 / 1.015924 (1.014588 / 1.014895 / 1.014963 at t = 0), still moving at the seams.
+   `plots/2026-12-14/geom_boosted_to_t275.png`, `invariants_boosted_t275.png`.
+4. `report.npz` of this run holds eleven extra entries at t = 1.25 (one per lost job of the night: the rays' report was
+   stored before the maps failed). Take the last entry of each time when reading it; the job in flight holds the
+   list in memory, so the file is not to be edited while the chain runs.
 
 ### Points down to r = 0.05 at rest: the loss moves to the new edge and grows with time (2026-12-13)
 

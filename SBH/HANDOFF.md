@@ -529,3 +529,17 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    window 0, jobs 1198523, 1198524; grade both against window 0 of row 83 (loss plot of the three), then ask /
    apply to the run: the settings file fixes points and iterations per run, so a change means a new run from
    t = 0 (or a deliberate edit of settings.json).
+50. 2026-12-14, 20:45. The fix of item 49 worked: job 1198525 saved windows 4 - 7, job 1198526 windows 8 - 10 and is
+   on window 11 (row 83 is at t = 2.75; jobs 1198527 - 1198536 behind it). Rows 86, 87 graded: ITERATIONS, NOT
+   POINTS (window 0: held 1.59e-7 at 4000 iterations, 8.13e-8 with four times the points, 2.64e-9 with 16000
+   iterations, equal cost; README "More points or more iterations per window?"). But in the run the held loss
+   climbs from t = 1.5 (2e-7 -> 1.6e-6 in windows 8, 9) and turns noisy there, and window 0 says nothing about
+   that. Queued (nice=200, so the first run's chain goes first): row 88 (window 8 again from window 7, 16000
+   iterations, job 1198733), row 89 (the same with four times the points, job 1198734), row 90 = THE SECOND
+   BOOSTED RUN, 16000 iterations per window from t = 0 (jobs 1198735 - 1198738, three windows each, to t = 3.25).
+   Watchers on the mini (nohup, scratch): `watch_boosted.sh` (first run), `watch_second.sh` (rows 88 - 90).
+   TO DO when they end: rows 88 / 89 against window 8 of row 83 (loss plot of the three); row 90 against row 83
+   window by window (held, z_c, mu, M_irr drift, Hawking mass at the seams); the user has not yet been asked
+   whether the first run should be replaced by the second if it proves better (the user's rule: the requested run
+   is kept going). `report.npz` of row 83 has eleven duplicate entries at t = 1.25 (README); not edited while the
+   chain runs. Geometry to t = 2.75: no common horizon, M_irr drift up to 1.75e-3.
