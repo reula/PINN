@@ -2348,6 +2348,29 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          reference: 160 times below the stage, so here, unlike at -1/6 (item 11), the reference
          is the better approximation by the stage's own measure and 4.3e-10 measures the
          stage (`runs/ab_none_st2_rar/fresh_samples_ref_specref_nonlinear_big_l20.json`).
+      16. **A better spectral reference at -1/4: an intermediate basis, and other samples**
+         (author, 2026-12-14: "we could try something intermediate between the one that worked
+         and the one it didn't or try another seed").  Where it stands: l <= 20 with 48 radial
+         modes converges (item 8, loss 1.19e-12 on its points) but leaves both stages on a flat
+         2.3e-7 in h beyond rho = 3; 64 radial modes did not converge in 14 steps (item 7,
+         l <= 14: still descending with steps of 1/8 when the count ended, cond(J) 6e12) and
+         with l <= 20 did not fit the card; twice the points moved the floor to 5.7e-7
+         (item 9), which says the floor depends on the sample of points.
+         `stationary/specref.py --seed N` (new) redraws the collocation points (default as
+         before: the run's seed + 4242); Gauss-Newton still starts from the spherical
+         (Schwarzschild) reference.  Four jobs on `runs/ms_s2_025_w2`, all with 4000 + 600
+         points (Mendieta, 2026-12-14, variables exported in the shell):
+         | tag | basis | what differs from `big_l20` / `l14_r64` | job |
+         |---|---|---|---|
+         | `l20_r56` | l <= 20, 56 radial (2968 unknowns) | the intermediate basis; platform allocator, 58 GB; 30 steps | 1198522 |
+         | `big_l20_s1` | l <= 20, 48 radial | `--seed 1`; 30 steps | 1198519 |
+         | `l14_r64_it40` | l <= 14, 64 radial | 40 steps instead of 14 (the first 14 repeat) | 1198520 |
+         | `l14_r64_s1` | l <= 14, 64 radial | `--seed 1`, 40 steps | 1198521 |
+         What each would show: `big_l20_s1` against `big_l20` is the reference's own spread
+         between samples (if the flat 2.3e-7 is the sample, the two references differ by that
+         much and the stages sit at another level); `l20_r56` says whether more radial modes
+         lower the floor before the conditioning spoils the fit; the two 64-radial runs
+         separate "too few steps" from "an unlucky sample".  Results: pending.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
