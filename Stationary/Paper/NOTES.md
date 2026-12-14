@@ -2112,6 +2112,30 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          3.8e-4 in h and 1.3e-5 in lambda from the first stage and useless as a yardstick.
          Resubmitted with the same points and 26 steps (tag `big_l20_n8k_it26`, job 1198183,
          2026-12-13); the first 14 steps repeat (same seed).
+         **Result of the 26-step run (79 min): converged, and the answer is no -- twice the
+         points do not help.**  Gauss-Newton stops moving at step 16: |r| = 3.9e-6, loss
+         1.52e-11 on its own 8000 + 1200 points (4000 + 600 points: 1.09e-6, 1.19e-12), cond(J)
+         2.9e11.  Far field no cleaner: Robin(P) of l = 0 flat at -1.4e-6 from rho = 20 to 70
+         (4000 points: -3.5e-7), P2 slope -3.00 to -3.08, -3.5 at 100.  Graded on the mini
+         (`grade_rotated.py --tag big_l20_n8k_it26`), with the 4000-point `big_l20` numbers of
+         item 8 in brackets:
+         | | dh | dlambda | dh by region | dlambda by region |
+         |---|---|---|---|---|
+         | first stage `hs_025_n65k_w3` | 8.74e-7 (7.24e-7) | 1.66e-7 (5.3e-8) | 1.47e-6, 5.65e-7, 5.67e-7, 6.02e-7 (1.44e-6, 2.31e-7, 2.28e-7, 2.35e-7) | 8.5e-8, 1.3e-7, 1.9e-7, 2.2e-7 (6.4e-8, 4.0e-8, 5.0e-8, 5.5e-8) |
+         | second stage `hs_025_n65k_st2_rar` | 5.83e-7 (2.65e-7) | 1.60e-7 (4.2e-8) | 5.97e-7, 5.66e-7, 5.65e-7, 6.01e-7 (3.59e-7, 2.26e-7, 2.26e-7, 2.34e-7) | 4.9e-8, 1.3e-7, 1.9e-7, 2.2e-7 (2.5e-8, 3.7e-8, 4.7e-8, 5.2e-8) |
+         (the width-20 network `ms_s2_025_w2`: 6.58e-6, 4.08e-7; unchanged, its own error.)  Of
+         the three things points would have shown, one happened (a higher loss on its own
+         points, 13 times) and the decisive one went the other way: the flat distance of both
+         stages beyond rho = 3 went UP, from 2.3e-7 to 5.7e-7 in h and from 4e-8..5e-8 to
+         1.3e-7..2.2e-7 in lambda, and the two stages still sit on it together to three digits.
+         The floor moves when the reference's points change and the networks do not move
+         relative to each other: it is the reference's, once more.  Reading (mine): this basis,
+         l <= 20 with 48 radial modes, cannot hold the -1/4 solution to better than a few 1e-7;
+         on 4000 points it fits its points more closely than it fits the solution, on 8000 it
+         is forced nearer its true level (0.056 sqrt(1.5e-11) = 2.2e-7 by item 15's rule).  The
+         reference's loss on fresh samples was not computed.  A better -1/4 reference needs
+         a larger basis that converges (item 7: 64 radial modes do not, as built), not more
+         points.
       10. **The two stages compared on geometric invariants** (author, 2026-12-11: "we also can
          compute the geometric invariants and compare them for the two stages").
          `scripts/compare_stage_invariants.py` (new): a static axisymmetric solution has two
@@ -2184,8 +2208,21 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          7.75e-7, 3.69e-8) to three digits.  The -1/6 error of the second stage is now a
          measurement at the 4e-9 level, no longer a bound set by the reference; whose the flat
          3.3e-9 in h beyond rho = 3 is (at -1/12 the stage is 4.7e-10 from its reference) is
-         not decided.  Not yet done: this reference through the network's loss on fresh
-         samples (item b's column), started on the mini and lost with the session.
+         not decided.  This reference through the network's loss on fresh samples (item b's
+         column; `fresh_sample_loss.py runs/ms_s2d_st2_rar --ref ...`, 2026-12-13): 1.2e-14,
+         1.3e-13, 2.0e-13, 1.4e-13, 9.1e-15 (mean 9.8e-14, median 1.3e-13), against 5.8e-18 on
+         its own points.  The second stage on the SAME five samples: 1.0e-14, 6.3e-14, 7.4e-13,
+         1.1e-13, 7.6e-15 (median 6.3e-14).  Two things follow.  By the loss on new points the
+         l <= 20 reference is no better than the second stage (with l <= 14 it was 7.0e-12, 100
+         times worse than the stage: l <= 20 gained those two orders and no more), so the
+         4.1e-9 between them is the distance between two approximations of equal standing, an
+         estimate of the error of either and not a measurement of the stage's.  And the two
+         follow each other sample by sample (both near 1e-14 on the first and last sample,
+         both near 1e-13 on the other three): what sets the loss on those three samples is
+         common to an l <= 20 spectral fit and a network, i.e. it is where the points fall and
+         not which approximation is used.  Not looked into (item 13c: both are 100 or more
+         times worse on the inner sphere than next to it, at this amplitude and at -1/4 only;
+         points drawn very close to that sphere are the first suspect).
          The angular truncation was the -1/6 floor; the same step at -1/4 (item 8) did not
          clean that reference's far field.
       12. **The spike at rho = 2 at -1/4 in item 10** (author, 2026-12-11: "look at it").  It is
@@ -2279,6 +2316,33 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
             5e-8 of item 8.  Not checked directly (sign and angular shape of that difference),
             and whose it is the comparison cannot say; by item 13 both are at 1e-9 and below
             from vacuum there at -1/6, and at -1/4 the reference is the farther one.
+      15. **l <= 20, 48 radial at -1/12 (`big_l20` on `ab_none_w2`, job 1198314, 58 min;
+         author, 2026-12-13: "we should use l <= 20 for 1/12 case").**  Gauss-Newton to
+         |r| = 2.0e-11, loss 4.2e-22 on its own points in 4 steps (l <= 14: 1.6e-18); far field
+         clean (P2 slope -3.00 from rho = 20, Robin(P) of l = 0 falling from -1.7e-8 at 30 to
+         -2.5e-10 at 70).  Graded on the mini (`grade_rotated.py --tag big_l20`; l <= 14 in
+         brackets):
+         | | dh | dlambda | dh by region | dlambda by region |
+         |---|---|---|---|---|
+         | first stage `ab_none_w2` | 1.444e-7 (1.444e-7) | 5.75e-9 (5.75e-9) | 2.97e-7, 3.3e-8, 2.2e-9, 8.0e-10 | 1.0e-8, 4.6e-9, 2.5e-9, 1.8e-9 |
+         | second stage `ab_none_st2_rar` | 4.32e-10 (4.71e-10) | 4.26e-11 (4.38e-11) | 8.9e-10, 7.8e-11, 1.25e-11, 9.8e-12 (9.7e-10, 8.1e-11, 2.3e-11, 2.4e-11) | 7.6e-11, 4.0e-11, 1.4e-11, 5.1e-12 |
+         The second stage moved by 8% in h over the shell and by a factor 2 beyond rho = 10:
+         at this amplitude l <= 14 already resolved it inside rho = 10, and its outer two
+         regions were the reference's.  Second stage against first: 334 times closer in h, 135
+         in lambda.  Distance to vacuum of this reference (item 13's table; l <= 14 in
+         brackets): sphere 1 2.0e-8 (2.7e-7) | 4.8e-11 (6.9e-10) | 1.1e-11 (2.1e-11) | 1.3e-12
+         (5.1e-12) | 3.8e-13 (2.0e-12) | sphere 100 1.9e-10 (6.4e-10): 120 to 250 times closer
+         than the second stage in the interior (l <= 14: 13 to 60), and no longer farther than
+         it on the inner sphere.  Invariants, second stage against this reference, |dlambda|^2
+         and K by region: 4.5e-9, 7.5e-8 | 4.3e-10, 1.2e-9 | 4.3e-10, 8.7e-10 | 1.2e-9, 9.6e-10
+         (l <= 14: 4.9e-9, 7.7e-8 | 5.6e-10, 1.3e-9 | 8.1e-10, 1.4e-9 | 2.0e-9, 3.1e-9); sphere
+         by sphere the second stage is 80 to 810 times closer to the reference than the first
+         in every invariant (35 to 600 at -1/24), and "first against second" equals "first
+         against spectral reference" to 1% at every sphere (2% at -1/24).
+         `plots/stage_invariants.*`, `plots/stage_invariants_vacuum.png` and
+         `plots/error_vs_sqrtloss.*` now use this reference at -1/12 (`--update --case
+         "S2 = -1/12" ...`); item 15 below is unchanged by it (0.056, scatter 0.27).  This
+         reference through the network's loss on fresh samples: running.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
@@ -2314,7 +2378,7 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
    tar (`runs/_cluster` is ignored by git; the table itself is `plots/error_vs_sqrtloss.json`).
    a. The yardstick: the exact solution for the Weyl two-rod, Kerr and Manko-Novikov runs (rms_dh,
       rms_dlam of `report.json`); for the quadrupolar data the spectral reference
-      (`grade_rotated_<tag>.json`: l <= 14 at -1/24, -1/12, l <= 20 at -1/6), and at -1/4 and -0.30,
+      (`grade_rotated_<tag>.json`: l <= 14 at -1/24, l <= 20 at -1/12 and -1/6), and at -1/4 and -0.30,
       where the reference does not resolve the networks (item 14), the points are upper bounds,
       drawn open and left out of the numbers below.
    b. Which loss: the median of the loss on five fresh samples (`fresh_samples.json`), the training
@@ -2353,3 +2417,7 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
    iterations are now "passes" (18 places, a commit of its own: revert that commit to undo it).
    Built with latexmk into a scratch directory (no undefined reference; the 7 overfull boxes
    are in the older tables); `Paper/paper.pdf` was not touched.
+   Update, same day: the -1/12 row of the table, the text and the three figures use the l <= 20
+   reference (item 14e.15); a sentence says that at -1/6 the reference's loss on fresh samples
+   is no lower than the second stage's, so that distance estimates the error of either (item
+   14e.11).

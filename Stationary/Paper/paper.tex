@@ -712,11 +712,12 @@ We train a second stage (Sec.~\ref{sec:code}) on the networks of four amplitudes
 For the first three the first stage is the width-20 network with the center-of-mass condition, and the second stage takes 1.4 to 1.8 hours on one A30; for $S_2=-1/4$ the first stage is the width-40 network on 65536 points of Sec.~\ref{sec:moments}, and the second has width 60 and 131072 points (18.5 hours on two A30).
 On fresh samples the loss falls by five orders of magnitude at the first two amplitudes, by 3.6 at $-1/6$ and by 2.7 at $-1/4$.
 
-At this accuracy the spectral reference used so far ($L=10$, $J=36$) no longer suffices: at $S_2=-1/12$ the second stage is at $1.7\times10^{-8}$ in $h$ from it, which is the distance between that reference and the one with $L=14$, $J=48$, and at $4.7\times10^{-10}$ from the latter.
-We therefore grade against larger bases: $L=14$, $J=48$ at $-1/24$ and $-1/12$, and $L=20$, $J=48$ (2544 unknowns, on 4000 interior and 600 boundary points) at $-1/6$ and $-1/4$.
-At $-1/6$ the reference with $L=14$ stalls at a loss of $2.3\times10^{-13}$, above that of the second stage, and the one with $L=20$ reaches $5.8\times10^{-18}$.
-Against these references the second stage is 550, 310 and 190 times closer than the first in $h$, and 100, 130 and 63 times in $\lambda$, at $S_2=-1/24$, $-1/12$ and $-1/6$: its error is $1.9\times10^{-10}$, $4.7\times10^{-10}$ and $4.1\times10^{-9}$ in $h$, more than six orders of magnitude below the perturbation.
+At this accuracy the spectral reference used so far ($L=10$, $J=36$) no longer suffices: at $S_2=-1/12$ the second stage is at $1.7\times10^{-8}$ in $h$ from it, which is the distance between that reference and the one with $L=14$, $J=48$; it is at $4.7\times10^{-10}$ from the latter and at $4.3\times10^{-10}$ from one with $L=20$.
+We therefore grade against larger bases: $L=14$, $J=48$ at $-1/24$, and $L=20$, $J=48$ (2544 unknowns, on 4000 interior and 600 boundary points) at the other three amplitudes.
+At $-1/6$ the reference with $L=14$ stalls at a loss of $2.3\times10^{-13}$, above that of the second stage, and the one with $L=20$ reaches $5.8\times10^{-18}$ ($4\times10^{-22}$ at $-1/12$).
+Against these references the second stage is 550, 330 and 190 times closer than the first in $h$, and 100, 135 and 63 times in $\lambda$, at $S_2=-1/24$, $-1/12$ and $-1/6$: its error is $1.9\times10^{-10}$, $4.3\times10^{-10}$ and $4.1\times10^{-9}$ in $h$, more than six orders of magnitude below the perturbation.
 At $-1/6$ the distance of the first stage to the reference ($7.75\times10^{-7}$ in $h$, $3.69\times10^{-8}$ in $\lambda$) equals its distance to the second stage to three digits.
+At this amplitude the loss of the reference on the fresh samples of the network, $1.3\times10^{-13}$, is no lower than that of the second stage, so the distance between the two estimates the error of either, and is not a measurement of the error of the stage alone.
 
 \begin{table*}
 \caption{First and second stage at four amplitudes: loss (median over five fresh samples) and rms distance to the spectral reference, over the shell and, for $h$, by radial region. At $S_2=-1/4$ the reference does not resolve the networks and the distances are upper bounds of their errors (see the text).}
@@ -729,8 +730,8 @@ $S_2$ & & loss & $\lambda$ & $h$ & \multicolumn{4}{c}{$h$ by region} \\
 \hline
 $-1/24$ & first & $3.2\times10^{-12}$ & $2.6\times10^{-9}$ & $1.0\times10^{-7}$ & $2.2\times10^{-7}$ & $1.3\times10^{-8}$ & $2.5\times10^{-9}$ & $2.3\times10^{-9}$ \\
  & second & $3.8\times10^{-17}$ & $2.7\times10^{-11}$ & $1.9\times10^{-10}$ & $3.8\times10^{-10}$ & $6.4\times10^{-11}$ & $1.3\times10^{-11}$ & $9.0\times10^{-12}$ \\
-$-1/12$ & first & $1.3\times10^{-11}$ & $5.7\times10^{-9}$ & $1.4\times10^{-7}$ & $3.0\times10^{-7}$ & $3.3\times10^{-8}$ & $2.1\times10^{-9}$ & $7.6\times10^{-10}$ \\
- & second & $1.2\times10^{-16}$ & $4.4\times10^{-11}$ & $4.7\times10^{-10}$ & $9.7\times10^{-10}$ & $8.1\times10^{-11}$ & $2.3\times10^{-11}$ & $2.4\times10^{-11}$ \\
+$-1/12$ & first & $1.3\times10^{-11}$ & $5.7\times10^{-9}$ & $1.4\times10^{-7}$ & $3.0\times10^{-7}$ & $3.3\times10^{-8}$ & $2.2\times10^{-9}$ & $8.0\times10^{-10}$ \\
+ & second & $1.2\times10^{-16}$ & $4.3\times10^{-11}$ & $4.3\times10^{-10}$ & $8.9\times10^{-10}$ & $7.8\times10^{-11}$ & $1.3\times10^{-11}$ & $9.8\times10^{-12}$ \\
 $-1/6$ & first & $2.5\times10^{-10}$ & $3.7\times10^{-8}$ & $7.7\times10^{-7}$ & $1.6\times10^{-6}$ & $7.3\times10^{-8}$ & $8.8\times10^{-9}$ & $6.0\times10^{-9}$ \\
  & second & $6.3\times10^{-14}$ & $5.9\times10^{-10}$ & $4.1\times10^{-9}$ & $6.0\times10^{-9}$ & $3.3\times10^{-9}$ & $3.3\times10^{-9}$ & $3.5\times10^{-9}$ \\
 $-1/4$ & first & $2.0\times10^{-10}$ & $5.3\times10^{-8}$ & $7.2\times10^{-7}$ & $1.4\times10^{-6}$ & $2.3\times10^{-7}$ & $2.3\times10^{-7}$ & $2.4\times10^{-7}$ \\
@@ -743,13 +744,13 @@ $-1/4$ & first & $2.0\times10^{-10}$ & $5.3\times10^{-8}$ & $7.2\times10^{-7}$ &
 A static axisymmetric solution has two scalars that label its points, $\lambda$ and $s = h(\partial_\phi,\partial_\phi)$, the squared norm of the axial Killing vector in $h$ (Weyl's $\rho_c^2$).
 For a point of one solution we find the point of the other with the same $(\lambda,s)$ and compare there $|\dd\lambda|^2_h$, $|\dd\sqrt s|^2_h$ and $\dd\lambda\cdot\dd\sqrt s$, which in the coordinates $(\lambda,\sqrt s,\phi)$ are all the components of $h^{-1}$, and the Kretschmann scalar $K$ of $g=-\lambda\,\dd t^2+h/\lambda$ (Fig.~\ref{fig:stageinv}).
 The labels are coordinates only where $\dd\lambda$ and $\dd s$ are independent; they are parallel on the equator and, for $S_2=-1/6$ and $-1/4$, on one more curve, which meets the equator at $\rho=1.54$ and $2.05$ where the level curves of $\lambda$ and of $s$ have the same curvature, and we leave out the points where the sine of the angle between the two gradients is below 0.02 (8 of 1008).
-At $S_2=-1/24$ and $-1/12$ the difference between the two stages and the difference between the first stage and the spectral reference coincide to two digits at every radius, and the second stage is 50 to 250 times closer to the reference than the first in every invariant; at $-1/6$ it is 160 times closer at $\rho=2$ and 14 times at $\rho=10$ (in $|\dd\lambda|^2_h$).
+At $S_2=-1/24$ and $-1/12$ the difference between the two stages and the difference between the first stage and the spectral reference coincide to 2\% at every radius, and the second stage is 30 to 800 times closer to the reference than the first, sphere by sphere and in every invariant; at $-1/6$ it is 160 times closer at $\rho=2$ and 14 times at $\rho=10$ (in $|\dd\lambda|^2_h$).
 What the two networks differ by is, then, the error of the first, and none of it is a difference of charts.
 All these relative differences grow outwards like $\rho$: the gradients decay like $\rho^{-2}$, and a difference of $\lambda$ that does not decay, such as the $3$--$8\times10^{-10}$ measured at $-1/6$, accounts for the growth within a factor of two.
 
 \paragraph{Distance to vacuum.} Each solution can also be tested alone: the four-dimensional Ricci tensor of $g=-\lambda\,\dd t^2+h/\lambda$ vanishes for an exact solution (Fig.~\ref{fig:stagevac}).
 Between the boundary spheres, $|R^{(4)}_{ab}|/\sqrt K$ of the second stage goes from $5\times10^{-9}$, $9\times10^{-9}$ and $5\times10^{-8}$ next to the inner sphere to $6\times10^{-11}$, $9\times10^{-11}$ and $6\times10^{-10}$ beyond $\rho=30$ for $S_2=-1/24$, $-1/12$ and $-1/6$, 160 to 310 times below the first stage at the first two amplitudes and 90 to 150 times at the third.
-The spectral references are closer to vacuum still, by three orders of magnitude at $-1/24$ and one at $-1/12$ and $-1/6$.
+The spectral references are closer to vacuum still, by three orders of magnitude at $-1/24$, two at $-1/12$ and one at $-1/6$.
 On the inner sphere itself, where no interior point is drawn, the second stage is at $1.0\times10^{-7}$ and $1.6\times10^{-7}$ at the two smaller amplitudes but at $1.3\times10^{-5}$ and $1.5\times10^{-5}$ at the two larger ones, less than four times below the first stage.
 
 \paragraph{The largest amplitude.} At $S_2=-1/4$ the order is reversed.
@@ -974,7 +975,7 @@ The Weyl figure (Fig.~\ref{fig:weyl}): \texttt{python -m stationary.plane runs/w
 \item The spectral reference of Sec.~\ref{sec:quadrupole}: \texttt{stationary/specref.py} with the settings of \texttt{SPEC} in \texttt{Paper/hub\_mass.sh} (loss $1.6\times10^{-13}$, 6 minutes on one A30); the larger one, phase C of \texttt{Paper/hub\_recipe.sh}.
 \item Stationary tests (Sec.~\ref{sec:stattests}): phases N (Kerr runs \texttt{kerr\_a06}, \texttt{kerr\_a06\_r100}, \texttt{kerr\_a06\_wgt}), O (the Sobolev fits, \texttt{scripts/fit\_kerr.py}), P (\texttt{kerr\_a06\_r100\_src}), Q (Manko--Novikov, \texttt{mn\_b1}), X (\texttt{mn\_b1\_r100}, \texttt{mn\_b1\_r100\_src}) and Y, Z (the rotated configuration, \texttt{mn\_b1\_rot45\_r100}, \texttt{mn\_b1\_rot45\_r100\_src}) of \texttt{Paper/hub\_recipe.sh}; the exact solutions \texttt{stationary/kerr.py} and \texttt{stationary/manko\_novikov.py}, checked by \texttt{tests/test\_kerr.py}, \texttt{tests/test\_manko\_novikov.py} and \texttt{scripts/check\_manko\_novikov.py}; grading \texttt{scripts/grade\_kerr.py}, \texttt{scripts/grade\_exact.py}, \texttt{scripts/kerr\_error\_multipoles.py} and \texttt{scripts/geometry\_stationary\_runs.py}.
 \item The second stages (Sec.~\ref{sec:secondstage}, Table~\ref{tab:stages}): phase h of \texttt{Paper/hub\_recipe.sh} with \texttt{ST2\_BASE} set to the first stage (\texttt{ms\_s2h\_st2\_rar}, \texttt{ab\_none\_st2\_rar}, \texttt{ms\_s2d\_st2\_rar}, and those on the exact solutions, \texttt{wr\_*\_st2\_rar}, \texttt{kerr\_a06*\_st2\_*}, \texttt{mn\_b1*\_st2\_rar*}) and phase i (\texttt{hs\_025\_n65k\_st2\_rar}).
-The larger spectral references: \texttt{mendieta\_specref.sbatch} with the tags \texttt{l14} ($L=14$, $J=48$) and \texttt{big\_l20} ($L=20$, $J=48$).
+The larger spectral references: \texttt{mendieta\_specref.sbatch} with the tags \texttt{l14} ($L=14$, $J=48$) and \texttt{big\_l20} ($L=20$, $J=48$, one hour on one A30).
 Figures~\ref{fig:stageinv} and~\ref{fig:stagevac}: \texttt{scripts/compare\_stage\_invariants.py}; Fig.~\ref{fig:errloss}: \texttt{scripts/plot\_error\_vs\_sqrtloss.py}.
 \item Grading and moments: \texttt{scripts/grade\_rotated.py}, \texttt{scripts/fresh\_sample\_loss.py}, \texttt{scripts/gh\_moments\_runs.py}, \texttt{scripts/tail\_decay.py}.
 \end{itemize}

@@ -9,9 +9,9 @@
   "loss_fresh_mean": 1.2331509820476814e-11,
   "family": "quadrupolar data (spectral reference)",
   "case": "S2 = -1/12",
-  "yardstick": "specref l14",
-  "dh": 1.4442798497845408e-07,
-  "dlam": 5.7471723007054325e-09
+  "yardstick": "specref big_l20",
+  "dh": 1.4442475344104566e-07,
+  "dlam": 5.748722531533719e-09
  },
  {
   "run": "hs_025_n65k_w3",
@@ -247,9 +247,9 @@
   "loss_fresh_mean": 1.2045065717634062e-16,
   "family": "quadrupolar data (spectral reference)",
   "case": "S2 = -1/12",
-  "yardstick": "specref l14",
-  "dh": 4.708620858030192e-10,
-  "dlam": 4.375602864994766e-11
+  "yardstick": "specref big_l20",
+  "dh": 4.322366645741883e-10,
+  "dlam": 4.257969323846149e-11
  },
  {
   "run": "hs_025_n65k_st2_rar",
