@@ -198,7 +198,11 @@ def solve(cfg, exact_fields, batch, ls=(2,), n_radial=32, nonlinear=False, iters
         if nonlinear and not ok:
             print("[specref] no step length reduces the residual: stopping", flush=True)
             break
-        if nonlinear and it > 0 and step["residual"] > 0.999 * info["steps"][-2]["residual"]:
+        # converged = a FULL step that no longer lowers the residual.  A damped step that lowers it
+        # by less than 0.1% is slow, not converged (S2 = -1/4 on the sample --seed 1 was stopped
+        # here after six steps of length 1/32 to 1/1024, at loss 0.69): go on with those.
+        if (nonlinear and it > 0 and t == 1.0
+                and step["residual"] > 0.999 * info["steps"][-2]["residual"]):
             break
     return model, c, info
 
@@ -455,6 +459,10 @@ def main(argv=None):
                     help="override: the lam pin on the GH potential P (Config.pin_lam_potential)")
     ap.add_argument("--outer-shell-fracs", default=None,
                     help="override the Robin ladder (fractions of rho_out), e.g. 1,0.9,0.8,0.7,0.5,0.35")
+    ap.add_argument("--init", default=None,
+                    help="start Gauss-Newton from the coefficients of this specref .npz (same --ls and "
+                         "--n-radial) instead of the spherical background: a warm start, e.g. the "
+                         "same basis solved on another sample of points or at a smaller amplitude")
     ap.add_argument("--seed", type=int, default=None,
                     help="seed of the collocation points (default: the run's seed + 4242); another "
                          "value redraws them, to see how much of the reference is its sample")
@@ -510,8 +518,16 @@ def main(argv=None):
         c, info = jnp.asarray(z["c"]), json.loads(str(z["info"]))
         print(f"[specref] reusing {npz}")
     else:
+        c0 = None
+        if a.init:
+            zi = np.load(a.init)
+            if tuple(int(v) for v in zi["ls"]) != tuple(ls) or int(zi["n_radial"]) != a.n_radial:
+                raise SystemExit(f"--init {a.init}: its basis (l = {tuple(int(v) for v in zi['ls'])}, "
+                                 f"{int(zi['n_radial'])} radial) is not the one asked for")
+            c0 = zi["c"]
+            print(f"[specref] Gauss-Newton starts from {a.init}", flush=True)
         ref_model, c, info = solve(cfg_s, exact_fields, batch, ls=ls, n_radial=a.n_radial,
-                                   nonlinear=a.nonlinear, iters=a.iters, rcond=a.rcond)
+                                   nonlinear=a.nonlinear, iters=a.iters, rcond=a.rcond, c0=c0)
         np.savez(npz, c=np.asarray(c), ls=np.asarray(ls), n_radial=a.n_radial,
                  info=json.dumps(info))
 
