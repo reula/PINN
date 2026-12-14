@@ -2371,6 +2371,17 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          much and the stages sit at another level); `l20_r56` says whether more radial modes
          lower the floor before the conditioning spoils the fit; the two 64-radial runs
          separate "too few steps" from "an unlucky sample".  Results: pending.
+         **The two references that exist, against each other** (`scripts/compare_specrefs.py`,
+         new: distance between spectral references by region, no network involved):
+         `big_l20` (4000 + 600 points) against `big_l20_n8k_it26` (8000 + 1200): rms dh 3.67e-7
+         (max 2.9e-6), dlambda 1.20e-7; by region dh 4.2e-7, 3.4e-7, 3.4e-7, 3.7e-7, dlambda
+         3.8e-8, 8.9e-8, 1.4e-7, 1.6e-7.  The same basis on two samples of points differs by
+         3.4e-7 in h, flat beyond rho = 3 -- and that is exactly the difference of the two
+         floors (the stages are 2.3e-7 from one and 5.7e-7 from the other: 5.7 - 2.3 = 3.4), so
+         the flat part is ONE direction of the basis whose amplitude the fit does not fix and
+         each sample sets differently (the flat Robin(P) of l = 0, -3.5e-7 and -1.4e-6, is the
+         same thing seen in the far field).  The floor is the reference's, with a spread of
+         its own size between samples.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from

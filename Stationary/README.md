@@ -241,6 +241,13 @@ rms dh = 0.056 sqrt(loss) within a factor 2 over 12 decades of loss (Paper/NOTES
 section, item 15).  It reads `report.json`, `config.json`, `fresh_samples.json` of the runs under
 `--roots` (default `runs/_cluster runs/_remote runs`).
 
+`scripts/compare_specrefs.py runs/<run> A.npz B.npz ...` (2026-12-14) gives the distance between
+spectral references of the same problem, pair by pair, over the shell and by radial region (no
+network is evaluated; `<run>` only gives the problem).  Two references that differ in their sample
+of collocation points (`stationary.specref --seed N`, new the same day; default unchanged) measure
+the spread of the reference itself: at S2 = -1/4 the 4000-point and 8000-point l <= 20 references
+are 3.4e-7 apart in h beyond rho = 3 (Paper/NOTES.md, second-stage section, item 14e.16).
+
 `scripts/compare_stage_invariants.py --case <label> <first stage> <second stage> <specref .npz> ...`
 (2026-12-11) compares two solutions of a static axisymmetric problem without their charts: at the
 point of equal lambda and equal norm of the axial Killing vector it takes the relative differences
