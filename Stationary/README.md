@@ -248,7 +248,12 @@ of collocation points (`stationary.specref --seed N`, new the same day; default 
 the spread of the reference itself: at S2 = -1/4 the 4000-point and 8000-point l <= 20 references
 are 3.4e-7 apart in h beyond rho = 3 (Paper/NOTES.md, second-stage section, item 14e.16).
 
-`scripts/compare_stage_invariants.py --case <label> <first stage> <second stage> <specref .npz> ...`
+`scripts/specref_difference_modes.py` (2026-12-14) prints what the S2 = -1/4 spectral references
+and the two stages disagree on: the l = 0 and l = 2 parts of h_rr, of the tangential half trace and
+of lambda, sphere by sphere, each minus the `big_l20` reference (`plots/specref_difference_modes.json`).
+They differ by a constant shift of h_zz beyond rho = 5 (item 14e.16).  `stationary.specref --init
+<npz>` (same day) starts Gauss-Newton from another reference's coefficients.
+
 (2026-12-11) compares two solutions of a static axisymmetric problem without their charts: at the
 point of equal lambda and equal norm of the axial Killing vector it takes the relative differences
 of |dlambda|^2, |d sqrt(s)|^2, their product and the Kretschmann scalar, for first against second

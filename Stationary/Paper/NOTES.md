@@ -2370,18 +2370,94 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          between samples (if the flat 2.3e-7 is the sample, the two references differ by that
          much and the stages sit at another level); `l20_r56` says whether more radial modes
          lower the floor before the conditioning spoils the fit; the two 64-radial runs
-         separate "too few steps" from "an unlucky sample".  Results: pending.
+         separate "too few steps" from "an unlucky sample".  Results below (the first lines of
+         the four logs were right: seed 1 reported, 2968 unknowns at 56 radial).
          **The two references that exist, against each other** (`scripts/compare_specrefs.py`,
          new: distance between spectral references by region, no network involved):
          `big_l20` (4000 + 600 points) against `big_l20_n8k_it26` (8000 + 1200): rms dh 3.67e-7
          (max 2.9e-6), dlambda 1.20e-7; by region dh 4.2e-7, 3.4e-7, 3.4e-7, 3.7e-7, dlambda
          3.8e-8, 8.9e-8, 1.4e-7, 1.6e-7.  The same basis on two samples of points differs by
          3.4e-7 in h, flat beyond rho = 3 -- and that is exactly the difference of the two
-         floors (the stages are 2.3e-7 from one and 5.7e-7 from the other: 5.7 - 2.3 = 3.4), so
-         the flat part is ONE direction of the basis whose amplitude the fit does not fix and
-         each sample sets differently (the flat Robin(P) of l = 0, -3.5e-7 and -1.4e-6, is the
-         same thing seen in the far field).  The floor is the reference's, with a spread of
-         its own size between samples.
+         floors (the stages are 2.3e-7 from one and 5.7e-7 from the other: 5.7 - 2.3 = 3.4).
+         Reading (not checked mode by mode): the flat part is one direction of the basis whose
+         amplitude the fit does not fix and each sample sets differently; the flat Robin(P) of
+         l = 0, -3.5e-7 and -1.4e-6, would be the same thing seen in the far field.  Measured:
+         the floor is the reference's, with a spread of its own size between samples.
+         **Results of the four jobs (2026-12-14):**
+         - `l20_r56` (1198522, 89 min): converged at step 19, |r| = 7.17e-7, loss 5.14e-13 on
+           its points (48 radial: 1.09e-6, 1.19e-12), cond(J) 7.8e12.  Far field WORSE:
+           Robin(P) of l = 0 flat at +2.05e-6 to +2.28e-6 from rho = 20 to 70 (48 radial
+           -3.5e-7, twice the points -1.4e-6), P2 slope -3.0 to rho = 50, -2.88 at 70, -2.33
+           at 100.  Graded (`grade_rotated.py --tag l20_r56`): first stage `hs_025_n65k_w3`
+           rms dh 1.85e-6, dlambda 2.60e-7 (dh by region 2.12e-6, 1.71e-6, 1.71e-6, 1.85e-6;
+           dlambda 1.1e-7, 1.9e-7, 3.0e-7, 3.6e-7); second stage `hs_025_n65k_st2_rar` 1.72e-6,
+           2.61e-7 (dh 1.61e-6, 1.71e-6, 1.71e-6, 1.85e-6; dlambda 9.5e-8, 1.9e-7, 3.0e-7,
+           3.6e-7); width-20 `ms_s2_025_w2` 6.74e-6, 4.63e-7.  A lower loss on its own points
+           and seven times farther from both stages than `big_l20`: not a better yardstick.
+         - References against each other (`compare_specrefs.py`), dh by region:
+           `big_l20` - `l20_r56` 1.76e-6, 1.93e-6, 1.93e-6, 2.08e-6 (dlambda 9.5e-8 to 4.1e-7);
+           `big_l20_n8k_it26` - `l20_r56` 2.11e-6, 2.27e-6, 2.27e-6, 2.45e-6 (1.3e-7 to 5.8e-7).
+           With the stages at 2.3e-7, 5.7e-7 and 1.71e-6 from the three (regions beyond
+           rho = 3): 2.3 + 17.1 = 19.4 and 5.7 + 17.1 = 22.8 -- the three references and the
+           stages are on one line, the stages between `l20_r56` on one side and the two
+           48-radial ones on the other, in the order of the far-field Robin(P) of l = 0
+           (+2.3e-6 | stages | -3.5e-7, -1.4e-6).  Interpolating between `big_l20` and
+           `l20_r56`, zero distance to the stages falls at Robin(P) = -4e-8, i.e. at a clean
+           far field (an interpolation between two references, not a measurement).
+         - `l14_r64_it40` (1198520, 46 min): with 40 steps allowed the 64-radial basis DOES
+           converge, at step 21 (three full steps after 18 damped ones): |r| 3.79e-5, loss
+           1.43e-9, cond 1.2e13.  It is 7.0e-5 in h and 3.4e-6 in lambda from each l <= 20
+           reference (flat over the shell), the width-20 network 7.0e-5 from it: not a
+           yardstick, as at -1/6.
+         - `l14_r64_s1` (1198521, 51 min): converged at step 18, |r| 5.9e-5, loss 3.46e-9, cond
+           2.6e13, and the width-20 network is 9.9e-3 in h, 2.2e-3 in lambda from it: fitted on
+           its points and wrong between them.  The 64-radial route stays closed.
+         - `big_l20_s1` (1198519): NO ANSWER -- stopped after six steps at loss 0.685 with steps
+           of 1/32 to 1/1024, by the solver's stall test (residual above 0.999 of the previous
+           one), which took slow damped steps for convergence.  Fixed in `specref.py`: stop
+           only when a FULL step no longer lowers the residual; and `--init <npz>` (new) starts
+           Gauss-Newton from another reference's coefficients (same basis).  Tested on the
+           mini on a small basis (l = 0, 2, 8 radial at -1/6: the warm start on `--seed 1`
+           converges in two steps; a different basis is refused).  Requeued (cluster checkout
+           at 6a6d22a): `big_l20_s1_init`, `big_l20_s2_init` (seeds 1 and 2, started from
+           `big_l20`; jobs 1198570, 1198571) and `big_l20_s1_cold` (seed 1 from the spherical
+           background with the new stop rule; 1198572).  Pending.
+         **What the references disagree on, mode by mode**
+         (`scripts/specref_difference_modes.py`, new -> `plots/specref_difference_modes.json`:
+         l = 0 and l = 2 parts of h_rr, of the tangential half trace (tr h - h_rr)/2 and of
+         lambda on 13 spheres, each solution minus `big_l20`).  Values at rho = 10 to 40, where
+         every column is constant to a few %:
+         | minus `big_l20` | h_rr l=0 | h_tan l=0 | h_rr l=2 | h_tan l=2 | lambda l=0 (rho = 10 -> 100) |
+         |---|---|---|---|---|---|
+         | `big_l20_n8k_it26` | -8.3e-8 | -8.3e-8 | -2.6e-7 | +1.2e-7 | +1.2e-7 -> +1.66e-7 |
+         | `l20_r56` | +6.86e-7 | +6.86e-7 | +1.27e-6 | -6.1e-7 | -3.0e-7 -> -4.19e-7 |
+         | first stage `hs_025_n65k_w3` | +8.8e-8 | +8.8e-8 | +1.47e-7 | -6.7e-8 | -4.6e-8 -> -5.6e-8 |
+         | second stage `hs_025_n65k_st2_rar` | +8.7e-8 | +8.6e-8 | +1.42e-7 | -6.9e-8 | -4.3e-8 -> -5.2e-8 |
+         In every row the two l = 0 parts are equal and the l = 2 parts are in the ratio -0.46
+         to -0.48: that is a CONSTANT TENSOR added to h, M = diag(m_x, m_x, m_z) with
+         m_z = (l=0) + (l=2 of h_rr), m_x = (l=0) - (l=2 of h_rr)/2:
+         m_z = -3.4e-7, +1.96e-6, +2.35e-7, +2.29e-7 and m_x = +5e-8, +5e-8, +1.4e-8, +1.6e-8.
+         So the solutions differ by a shift of h_zz alone, constant from rho = 5 to the outer
+         sphere, and |m_z| IS the flat distance of the gradings (3.4e-7, 1.93e-6, 2.3e-7).  With
+         it come a shift of lambda that tends to a constant (-0.2 to -0.5 of m_z) and, in the
+         last decade of radius, a part of the l = 2 metric growing like rho^2 (`l20_r56`:
+         h_rr l=2 from 1.27e-6 at rho = 10 to 2.37e-6 at 100; the stages minus `big_l20`
+         1.4e-7 to 2.5e-7).  Inside rho = 3 the rows differ in shape (h_rr at the inner sphere
+         is not data).  The two stages agree with each other in every column to 2e-9 beyond
+         rho = 5.
+         Reading: a constant delta h = m zz is what the linear map z -> (1 - m/2) z does to
+         h = delta, and linear maps keep harmonic coordinates and the field equations, so the
+         interior equations do not see this direction at first order: only the two boundaries
+         fix it.  This is the direction the networks once drifted along ("a constant l = 2
+         metric part in the bulk", "h drifting to a multiple of the identity": the section "Are
+         the Robin ladder and the averaged pins still needed?").  In the spectral basis at -1/4
+         it is fixed to no better than 1e-7 to 2e-6, differently for each basis and sample.
+         How the order-3 Robin condition on h (which multiplies a constant by 24) lets it
+         through at rho_out has not been looked at.
+         Test queued: `big_l20` with the outer condition on four shells
+         (`--outer-shell-fracs 1,0.9,0.8,0.7`, started from `big_l20`; tag `big_l20_ladder`,
+         job 1198581) -- if the outer condition is what leaves m free, the stages should come
+         closer than 2.3e-7 to this one.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
