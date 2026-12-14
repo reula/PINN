@@ -518,3 +518,14 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    `--merge_rs` inside it, `--mu_init` about the common horizon's mass, `--r_c 2 --r_min 0.1 --inner_hw 0.3`.
    If t = 12 comes without the stop: queue more jobs the same way. Improvements (mirror symmetry, rho scale,
    far-zone hand-off) are to be tested as separate runs beside this one, not instead of it.
+49. 2026-12-14. THE CHAIN OF ITEM 48 PRODUCED NOTHING: eleven jobs each trained window 4 and died in its report
+   (GPU out of memory loading grid_map) before the window was saved; exit code 0, afterany, so each repeated it.
+   Cause: the three-times-larger t <= 24 table (my untested change). FIXED (bd1919a: window saved before the
+   report, report routines loaded before training, FAILED marker in sing1d.sbatch, MEMFRAC) and REQUEUED: jobs
+   1198525 - 1198536 (t <= 8 table to window 31, then `sing_bl_m0.5_dense_r3_t24_dt006.npz`), to t = 13. FIRST
+   THING TO CHECK: that job 1198525 wrote window_004.pkl. If a job with the dt 0.06 table would start a window
+   below t = 8 (the chain slipped), cancel it: that table is only good for tau >= 7. The user, 14 Dec: "we need
+   to put many more points per window" -> rows 86 (four times the points) and 87 (four times the iterations) on
+   window 0, jobs 1198523, 1198524; grade both against window 0 of row 83 (loss plot of the three), then ask /
+   apply to the run: the settings file fixes points and iterations per run, so a change means a new run from
+   t = 0 (or a deliberate edit of settings.json).

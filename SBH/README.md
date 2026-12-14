@@ -4040,6 +4040,43 @@ shall build from there.").**
    above the collision is expected near t = 9 - 10. A watcher on the mini (scratch `watch_boosted.sh`, nohup) sends
    a phone notification at every job's end. If t = 12 is reached without the stop, queue further jobs the same way.
 
+**That chain lost the night (14 Dec): every job trained the window t = 1 - 1.25 and none saved it.** All eleven jobs
+ended COMPLETED after 53 - 76 min with the same log: window 4 trained to held 2.03e-7, then `grid_map` of the
+window's report failed with `CUDA_ERROR_OUT_OF_MEMORY` ("Failed to load in-memory CUBIN"): after the training JAX's
+pool holds the GPU and the driver has no room to load one more compiled routine. The window file was written after
+the report, so the trained window was lost; the job script ended with exit code 0, and with `afterany` the next job
+repeated the same window. Host memory 39.5 GB of the 31 GB asked. The one thing changed with respect to windows 0 - 3
+(which ran) was the table: the t <= 24 table is three times the t <= 8 one, and it is a constant inside every
+compiled routine. My mistake twice over: an input changed without a probe, and a chain left without having seen its
+first window saved. Fixes (commit bd1919a):
+1. `sing_ax.py` writes `window_KKK.pkl` right after the training, then the trajectory line, then the report; the
+   stop rule is also checked at resume (a window saved before a failed report).
+2. The report's routines (`grid_map`, `report2`) are run once BEFORE the training of each window, so they are
+   compiled and loaded while the GPU is still free.
+3. `jobs/mendieta/sing1d.sbatch` returns the program's exit code, leaves `runs/OUTDIR/FAILED` when the program
+   fails, and a job that finds that file stops at once (a chain cannot repeat a crash; a job killed by the time
+   limit leaves no file and the next continues). `MEMFRAC` sets JAX's share of the GPU (default 0.8).
+4. The table for t <= 8 again up to window 31; from window 32 on `reference_1d/sing_bl_m0.5_dense_r3_t24_dt006.npz`:
+   the t <= 24 table with every third snapshot (dt 0.06, 401 snapshots, the size of the t <= 8 table). Its cubic
+   interpolation in time differs from the fine table's by 2.9e-9 for tau in 7 - 10 and 8.2e-9 in 10 - 24 (1.2e-7 and
+   4.0e-7 in d/dtau), exact at tau = 0 (the offset's node); below tau = 7 it must not be used (4.5e-7 at 4 - 7,
+   4.7e-5 at 1 - 4, 3.7e-4 at 0 - 1). The eleven trainings of window 4 were identical (the same key); their rows are
+   out of history.csv (kept in `history_with_lost_window4_x11.csv`).
+5. **New chain** (14 Dec, `multi`, four windows per job, `afterany`, `--mem=48G`, `MEMFRAC=0.7`): jobs 1198525 -
+   1198531 to t = 8 (t <= 8 table), 1198532 - 1198536 to t = 13 (the dt 0.06 table). Watcher: scratch
+   `watch_boosted.sh` (reports the number of windows saved, says so when a job adds none).
+
+**More points or more iterations per window? (14 Dec; the user: "it seems we need to put many more points per
+window. The loss is still falling very fast there.")** At the end of each window the loss still falls by a factor
+0.8 every 250 iterations, and train and held agree (window 0: 1.53e-7 and 1.59e-7), so the sample is not what limits
+it at 4000 iterations. Two tests on window 0 of the boosted run at the same cost, four times the baseline's, only the
+named setting changed:
+1. `ax2_T025_d6_P01_cluster_keepH_opencore_rmin005_move_mu_points4x`: 80000 / 20000 / 32000 points per draw (`--n_int
+   80000 --n_end 20000 --n_ic 32000 --chunks 16`), 4000 iterations (job 1198523);
+2. `ax2_T025_d6_P01_cluster_keepH_opencore_rmin005_move_mu_iters16000`: the baseline's points, `--iters 16000` (job
+   1198524).
+Against window 0 of the run itself (held 1.59e-7). IN FLIGHT.
+
 ### Points down to r = 0.05 at rest: the loss moves to the new edge and grows with time (2026-12-13)
 
 `ax2_T1_d3_cluster_keepH_opencore_rmin005` (row 82; jobs 1198191 - 1198194, 26 - 37 min each), against the run with
