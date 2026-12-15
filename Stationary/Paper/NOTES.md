@@ -2601,6 +2601,24 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          more points (item 9) was confounded by the constant.  On the mini: the four-shell
          references at -1/6 and -1/4 through the second stage's loss on fresh samples (the
          "equal standing" question of item 11).
+         **The four-shell references through the second stage's loss on five fresh samples**
+         (`fresh_sample_loss.py --ref`, mini, 2026-12-15):
+         - -1/6: 4.2e-15, 1.35e-13, 2.10e-13, 1.22e-13, 1.2e-15 (median 1.2e-13; one shell
+           1.2e-14, 1.3e-13, 2.0e-13, 1.4e-13, 9.1e-15; the second stage 1.0e-14, 6.3e-14,
+           7.4e-13, 1.1e-13, 7.6e-15).  On the two samples where everything is low the
+           four-shell reference is 2.4 and 6 times below the stage and 3 and 7 times below the
+           one-shell one; on the other three all of them are at 1e-13.  The median says "no
+           better than the stage" as before, but that level is set by those three samples and
+           is common to a network and two spectral fits: something in the samples, not in the
+           solutions (breakdown by term and radius running: `scratchpad fresh_parts.py`).
+         - -1/4: 4.9e-8, 3.0e-7, 2.4e-7, 2.4e-7, 1.4e-7 (median 2.4e-7) against 1.2e-12 on its
+           own points, and against 2.1e-13 to 1.2e-12 for the second stage (median 4.3e-13).
+           By the loss on new points the -1/4 reference is five to six orders WORSE than the
+           second stage: its 4000 points do not hold the l <= 20 basis down at this amplitude.
+           That is the spread next to the sphere seen above from the other side, and it is
+           what the 8000-point runs test.
+         Mendieta: every node of `multi` is draining for a reboot ("Reboot ASAP", set
+         2026-12-15 17:26 local); 1198905 and 1198906 wait for it.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
