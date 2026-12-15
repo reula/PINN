@@ -4109,6 +4109,18 @@ Against window 0 of the run itself (held 1.59e-7). Result (14 Dec, both ~3 h):
    second boosted run is the main line from here: its jobs' nice back to 0, its chain extended to t = 7 (jobs
    1198848 - 1198852, three windows per job). The 4000-iteration run goes on as the scout (45 min per window: it
    reaches the collision first, for the stop rule and the single-hole stage).
+7. **The 16000-iteration run to t = 0.75 (15 Dec; job 1198735 started 03:57, ~2 h 55 per window): the gain carries
+   through the windows.** Held best 2.64e-9, 4.97e-9, 5.8e-9 against 1.59e-7, 2.92e-7, 1.79e-7 with 4000 iterations
+   (at iteration 4000 of its own windows 1 and 2 it has 2.2e-7 and 7.4e-8: the better start alone gives little).
+   Window 2 flattens after iteration 10000 (9.7e-9 -> 5.8e-9 in the last 6000; the end-slice part stalls at 3.7e-9).
+   Horizons: M_irr/M_irr(0) - 1 within 2.1e-5 (7.5e-4 with 4000 iterations), no jumps at the seams, the two holes
+   equal to 3.5e-5. Grid at t = 0.75: loss summand mean 4.2e-10 against 1.5e-8, constraints rms 4e-6 .. 1.8e-5 (chi
+   H) and 1e-5 .. 5e-5 (chi M) against 2.7e-5 .. 1.7e-4 and 2e-5 .. 7e-4. Trajectory at t = 0.5: z_c = 2.992127,
+   velocity -0.04715, mu = 0.502320 (4000 iterations: 2.991787, -0.04801, 0.502729). Not cured: the Hawking mass
+   about the origin at R = 16 / 20 rises by 5e-4 / 1.1e-3 during window 0 and stays there (with 4000 iterations it
+   jumps at the seams instead); and a ring at r = 3 about each puncture, the edge of the template's table, now
+   shows in the loss and chi H maps at the 1e-8 level. `plots/2026-12-15/loss_16000_vs_4000_iterations.png`,
+   `geom_16000_vs_4000_iterations.png`, `boosted_16000_t075.png`.
 
 **The boosted run to t = 2.75 (14 Dec, 20:45; job 1198525 did windows 4 - 7 in 3 h 05, job 1198526 waited 5 h for a
 node and is on window 11).**
