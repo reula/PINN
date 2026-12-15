@@ -2525,6 +2525,27 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          there.  `big_l20_ladder` against the one-shell references (`compare_specrefs.py`), dh
          beyond rho = 3: 2.3e-7 (`big_l20`), 5.3e-7 (seed 1), 1.2e-6 (seed 2), 1.71e-6 (56
          radial) -- the distances the stages had to each of them.
+         **Without the charts, against the four-shell reference**
+         (`compare_stage_invariants.py --case "S2 = -1/4" ... big_l20_ladder.npz --out
+         plots/stage_invariants_ladder`; the paper's `plots/stage_invariants.*` not touched
+         yet).  Second stage against reference, rms over rho 3 to 30: |dlambda|^2 1.23e-7,
+         |d sqrt s|^2 1.36e-9, cross 8.5e-8, K 2.40e-7 (first against second: 1.72e-7, 3.67e-8,
+         1.17e-7, 8.1e-7).  |d sqrt s|^2 now separates the stages at every radius (27 times
+         over 3 to 30, falling to 1e-11 at rho = 100).  The three invariants that contain
+         lambda do not: second stage against reference is FLAT from rho = 3 to 100, 1.3e-7 in
+         |dlambda|^2 and 2.7e-7 in K, twice as much.  That is what a difference of mass does:
+         at equal lambda the radius scales like M, so |dlambda|^2 changes by -2 dM/M and K by
+         -4 dM/M -- a relative mass difference of 6.5e-8 between the second stage and the
+         reference.  The chart grading says the same: dlambda falls like 1/rho (1.3e-8, 5.0e-9,
+         1.7e-9 in the three outer regions), dM = dlambda rho / 2 about 3.6e-8 with M = 0.58,
+         i.e. 6e-8.  So after the constant is removed the stage and the reference differ
+         beyond rho = 3 by their mass alone, at 6e-8.  Which of the two is off is open: the
+         mass is set next to the sphere, where the reference is 100 times farther from vacuum
+         than the second stage on the sphere itself (6e-4 against 6.6e-6) and 7 times in rho 3
+         to 10 (1.2e-7 against 1.8e-8; the four shells do not change the reference's distance
+         to vacuum, as expected of a constant); the other-sample run (1198847) gives the
+         reference's own spread in it.  `plots/stage_invariants_ladder.png`,
+         `plots/stage_invariants_ladder_vacuum.png`.
          **Consequences.**  (1) The one-shell references at -1/6 and -1/12 carry the same mode
          at their level (the flat 3.3e-9 to 3.5e-9 of the second stage beyond rho = 3 at -1/6
          is the suspect): queued with four shells, started from their `big_l20`
