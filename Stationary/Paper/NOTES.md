@@ -2458,6 +2458,82 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          (`--outer-shell-fracs 1,0.9,0.8,0.7`, started from `big_l20`; tag `big_l20_ladder`,
          job 1198581) -- if the outer condition is what leaves m free, the stages should come
          closer than 2.3e-7 to this one.
+      17. **Why the outer Robin condition does not fix the constant, and the cure** (author,
+         2026-12-14: "look at 184 in mini and compute why the Robin conditions are not acting
+         correctly").
+         **The other samples first** (item 16's jobs, started from `big_l20`): `big_l20_s1_init`
+         (1198570): one step, loss 2.23e-12, Robin(P) of l = 0 flat at -2.1e-6; `big_l20_s2_init`
+         (1198571): loss 1.32e-12, Robin(P) -9.4e-6.  Both stages sit at 5.3e-7 (seed 1) and
+         1.2e-6 (seed 2) in h beyond rho = 3 from them, against 2.3e-7 from `big_l20` (seed
+         4242): the same basis, the same loss to a factor 2, and a floor that moves by 5 times
+         with the sample.  `big_l20_s1_cold` (1198572, seed 1 from the spherical background,
+         new stop rule): stuck at loss 0.685 after 7 steps, "no step length reduces the
+         residual" -- from the spherical start that sample ends in a local minimum; the warm
+         start is what makes other samples usable.
+         **The computation** (`scripts/specref_robin_layer.py`, new; exact, from the Chebyshev
+         coefficients, no sampling).  The outer condition on h is (L+2)(L+3)(L+4)(h - delta)
+         = (L^3 + 9 L^2 + 26 L + 24)(h - delta) = 0 on rho_out, L = rho d_rho: it annihilates
+         rho^-2, rho^-3, rho^-4 and multiplies a constant by 24.  In the spectral basis it acts
+         on each radial function alone.  For the l = 0 function multiplying delta_ij in
+         `big_l20`: the fit f = M + a rho^-2 + b rho^-3 + c rho^-4 on 20 <= rho <= 90 gives
+         M = -8.64e-8, and the Robin expression is
+         | rho | 20 | 50 | 90 | 98 | 99 | 99.5 | 99.9 | 100 |
+         |---|---|---|---|---|---|---|---|---|
+         | `big_l20` | -2.15e-6 | -2.07e-6 | -2.07e-6 | -2.04e-6 | -1.61e-6 | -1.04e-6 | -2.6e-7 | +4e-11 |
+         | `big_l20_s2_init` | -9.19e-6 | -9.13e-6 | -9.23e-6 | -1.05e-5 | -8.8e-6 | -5.8e-6 | -1.5e-6 | +4e-11 |
+         | `big_l20_ladder` | -8.0e-8 | -1.1e-9 | +7.7e-10 | -3.8e-8 | -9.1e-8 | -8.5e-8 | -2.7e-8 | +6e-11 |
+         i.e. equal to 24 M at every radius from 20 to 98 and brought to zero only across the
+         last Chebyshev cell (the outer 0.51 in rho for 48 modes, 0.37 for 56).  Term by term
+         only L^3 f changes there: 9.03e-5 at rho_out where the smooth continuation (and the
+         ladder reference) has 8.84e-5; 24 f, 26 L f and 9 L^2 f are the same to three digits.
+         The third radial derivative of T_47 at the end point is 7.2e8 (5.9e7 after the factor
+         of L^3), so a change of 3.5e-14 in the last coefficient cancels 24 M = 2.07e-6: the
+         condition is met ON the sphere by a wiggle of the top modes that is invisible in f
+         (f(100) is the same to three digits with and without it) and in the interior
+         equations (of the 4000 collocation points 7 lie beyond rho = 99, 3 beyond 99.5, none
+         beyond 99.9).  A third-order condition imposed at one radius constrains one
+         combination of f and its first three derivatives at one point, and a spectral series
+         can always pay it with the third.  So the condition does not act as a decay condition
+         and M is left to whatever else weakly fixes it; the constant parts of the l = 0 delta
+         function are -8.6e-8 (`big_l20`), -1.7e-7 (twice the points), -1.9e-7 (seed 1),
+         -3.8e-7 (seed 2), +6.0e-7 (56 radial), and of the l = 2 n n function -2.3e-7, -6.9e-7,
+         -5.8e-7, -1.4e-6, +2.0e-6 (together the shift of h_zz of item 16).  At the smaller
+         amplitudes the same fit gives 1.0e-9 (-1/6) and -4e-12 (-1/12) for the l = 0 delta
+         function.  (The l = 2 n n constants of the clean references, 1.4e-8 at -1/4, 1.0e-8
+         at -1/6, 2.7e-9 at -1/12, scale with the datum: a limit of this four-term fit, not
+         the mode.)
+         **The cure: the condition on four shells** (`--outer-shell-fracs 1,0.9,0.8,0.7`, tag
+         `big_l20_ladder`, job 1198581, started from `big_l20`, 92 min): one full step, loss
+         1.20e-12 on its 73018 rows (one shell: 1.19e-12 on 60418) -- the constraint costs
+         nothing -- cond(J) 1.4e11 (one shell 6.9e11).  Far field clean: Robin(P) of l = 0
+         -2.4e-7, -3.5e-8, -2.7e-9, -3.0e-10 at rho = 20, 30, 50, 70 (one shell: flat -3.5e-7),
+         P2 slope -3.00 from 30 to 100.  M of the l = 0 delta function: -2.7e-10.  A wiggle
+         cannot meet the condition on four radii at once.  Graded (`grade_rotated.py --tag
+         big_l20_ladder`), with the one-shell `big_l20` numbers in brackets:
+         | | dh | dlambda | dh by region | dlambda by region |
+         |---|---|---|---|---|
+         | first stage `hs_025_n65k_w3` | 6.89e-7 (7.24e-7) | 3.27e-8 (5.3e-8) | 1.43e-6, 7.2e-8, 5.3e-9, 2.2e-9 (1.44e-6, 2.31e-7, 2.28e-7, 2.35e-7) | 6.5e-8, 1.65e-8, 8.2e-9, 5.2e-9 |
+         | second stage `hs_025_n65k_st2_rar` | 1.46e-7 (2.65e-7) | 1.53e-8 (4.2e-8) | 3.03e-7, 4.6e-9, 2.8e-10, 2.8e-10 (3.59e-7, 2.26e-7, 2.26e-7, 2.34e-7) | 2.8e-8, 1.3e-8, 5.0e-9, 1.7e-9 |
+         | width 20 `ms_s2_025_w2` | 6.56e-6 | 3.80e-7 | 1.35e-5, 1.03e-6, 1.0e-7, 6.0e-8 | 7.9e-7, 4.9e-8, 1.2e-8, 1.2e-8 |
+         The flat floor is gone: beyond rho = 10 the second stage is 2.8e-10 from this reference
+         (it was 2.3e-7), the first 5.3e-9 and 2.2e-9, and the reference now tells the stages
+         apart at every radius (16, 19 and 8 times in the three outer regions, 4.7 times over
+         the shell).  The networks never had the constant: the two stages agreed with each
+         other to 2e-9 there (item 16), and that is now also their distance to the reference.
+         What remains at -1/4 is the region next to the sphere, 3.0e-7 in h (max 6.7e-6), where
+         the reference is farther from vacuum than the second stage (item 13): still a bound
+         there.  `big_l20_ladder` against the one-shell references (`compare_specrefs.py`), dh
+         beyond rho = 3: 2.3e-7 (`big_l20`), 5.3e-7 (seed 1), 1.2e-6 (seed 2), 1.71e-6 (56
+         radial) -- the distances the stages had to each of them.
+         **Consequences.**  (1) The one-shell references at -1/6 and -1/12 carry the same mode
+         at their level (the flat 3.3e-9 to 3.5e-9 of the second stage beyond rho = 3 at -1/6
+         is the suspect): queued with four shells, started from their `big_l20`
+         (`runs/ms_s2d_w2` job 1198845, `runs/ab_none_w2` job 1198846), and at -1/4 the
+         four-shell reference on another sample (`big_l20_ladder_s1`, job 1198847) for its
+         spread.  (2) The paper's -1/4 row and its "bound" wording, and the -1/6 caveat, are
+         to be revised when those are in.  (3) The networks train with one shell (the recipe,
+         `ab_none`) and do not show the mode at 2e-9: a network of width 20 to 60 does not make
+         a layer 0.5 wide at rho = 100 -- observed, not proved.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
