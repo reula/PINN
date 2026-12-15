@@ -543,3 +543,12 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    whether the first run should be replaced by the second if it proves better (the user's rule: the requested run
    is kept going). `report.npz` of row 83 has eleven duplicate entries at t = 1.25 (README); not edited while the
    chain runs. Geometry to t = 2.75: no common horizon, M_irr drift up to 1.75e-3.
+51. 2026-12-14, 23:00. The user, on rows 86 / 87: "So we should use more iterations per window". DECIDED: two-hole
+   runs use 16000 iterations per window. Row 90 (the second boosted run, 16000 iterations from t = 0) is now the
+   main line: its jobs' nice set back to 0, chain extended to t = 7 (jobs 1198848 - 1198852 after 1198738; three
+   windows per job, 11 h limit; t <= 8 table throughout). Beyond window 31 use the dt 0.06 table as in item 49.
+   Row 83 (4000 iterations) is kept going as the scout: at 45 min per window it reaches the collision first and
+   lets the stop rule and the single-hole stage be exercised before the 16000-iteration run gets there. It was at
+   t = 3.0 (window 11 held 5.3e-7: the climb of windows 6 - 9 turned around). Mendieta full on the night of 14 Dec
+   (all 36 GPUs): every job pending. Rows 88, 89 (window 8 again) still queued with nice 200.
+

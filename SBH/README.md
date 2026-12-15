@@ -4105,6 +4105,10 @@ Against window 0 of the run itself (held 1.59e-7). Result (14 Dec, both ~3 h):
    three windows each, to t = 3.25, ~3 h per window). The first run goes on as it is; the six new jobs were given
    `nice=200` so that its chain keeps its place in the queue. Watcher: scratch `watch_second.sh`. QUEUED 14 Dec 20:50
    (Mendieta's estimate of the start: 16 Dec, usually pessimistic).
+6. **Decided (the user, 14 Dec: "So we should use more iterations per window"): 16000 iterations per window.** The
+   second boosted run is the main line from here: its jobs' nice back to 0, its chain extended to t = 7 (jobs
+   1198848 - 1198852, three windows per job). The 4000-iteration run goes on as the scout (45 min per window: it
+   reaches the collision first, for the stop rule and the single-hole stage).
 
 **The boosted run to t = 2.75 (14 Dec, 20:45; job 1198525 did windows 4 - 7 in 3 h 05, job 1198526 waited 5 h for a
 node and is on window 11).**
