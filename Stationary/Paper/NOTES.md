@@ -2555,6 +2555,52 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          to be revised when those are in.  (3) The networks train with one shell (the recipe,
          `ab_none`) and do not show the mode at 2e-9: a network of width 20 to 60 does not make
          a layer 0.5 wide at rho = 100 -- observed, not proved.
+      18. **Four shells at -1/6 and -1/12, and the four-shell reference's own spread at -1/4**
+         (2026-12-15; jobs 1198845, 1198846, 1198847, each one step from its start, clean far
+         field: Robin(P) of l = 0 1e-10 to 3e-10 at rho = 70, P2 slope -3.00 from 20 to 100).
+         **-1/6 (`runs/ms_s2d_w2`, `big_l20_ladder`, loss 2.57e-17; one shell 5.82e-18).**
+         The two references differ by a FLAT 3.3e-9 in h (by region 3.15e-9, 3.29e-9, 3.29e-9,
+         3.47e-9; dlambda 1.7e-10 to 7.8e-10 growing outward) -- the floor the second stage
+         had (item 11); constant part of the l = 0 delta function 1.0e-9 with one shell (Robin
+         expression flat at 2.5e-8 from rho = 50 to 99), -4.3e-11 with four.  Graded against
+         the four-shell reference, one shell in brackets:
+         | | dh | dlambda | dh by region | dlambda by region |
+         |---|---|---|---|---|
+         | first stage `ms_s2d_w2` | 7.75e-7 (7.75e-7) | 3.70e-8 (3.69e-8) | 1.60e-6, 7.3e-8, 1.11e-8, 9.4e-9 (1.60e-6, 7.3e-8, 8.8e-9, 6.0e-9) | 7.3e-8, 2.1e-8, 8.7e-9, 4.0e-9 |
+         | second stage `ms_s2d_st2_rar` | 2.57e-9 (4.15e-9) | 2.28e-10 (5.87e-10) | 5.3e-9, 3.5e-10, 5.4e-11, 4.4e-11 (6.0e-9, 3.3e-9, 3.3e-9, 3.5e-9) | 4.5e-10, 1.45e-10, 3.9e-11, 1.05e-11 (4.9e-10, 3.3e-10, 6.3e-10, 7.8e-10) |
+         The second stage is 300 times closer than the first in h over the shell (was 190),
+         160 in lambda (was 63), and 200 times beyond rho = 10 (was 2.7 and 1.7: the floor).
+         **-1/12 (`runs/ab_none_w2`, `big_l20_ladder`, loss 3.73e-18; one shell 4.17e-22).**
+         Four orders more loss -- the Robin condition is exact only at infinity, and on the
+         shells at 70, 80, 90 its own truncation is paid -- but the reference moves by only
+         1.2e-11 in h beyond rho = 3 (6.6e-11 next to the sphere), 6e-12 to 2e-11 in lambda;
+         no constant in either (-4.5e-12, -4.0e-12).  Second stage `ab_none_st2_rar`: dh
+         4.24e-10 (4.32e-10), by region 8.7e-10, 7.8e-11, 8.7e-12, 5.1e-12 (8.9e-10, 7.8e-11,
+         1.25e-11, 9.8e-12); dlambda 3.89e-11 (4.26e-11), by region 7.2e-11, 2.9e-11, 6.6e-12,
+         1.6e-11 (7.6e-11, 4.0e-11, 1.4e-11, 5.1e-12).  First stage unchanged (1.44e-7,
+         5.76e-9).  At this amplitude the one-shell reference was already right; beyond
+         rho = 10 the stage's 1e-11 is the distance between the two references, so those two
+         entries are bounds.
+         **-1/4 on another sample (`big_l20_ladder_s1`, seed 1, loss 2.25e-12).**  The two
+         four-shell references against each other: dh by region 1.07e-6, 1.0e-8, 7.9e-10,
+         1.5e-10 (max 1.7e-5), dlambda 1.25e-7, 4.1e-8, 1.5e-8, 5.3e-9 -- falling like 1/rho,
+         i.e. the two samples differ in MASS, by dlambda rho/2 = 1.1e-7 to 1.3e-7, about 2e-7
+         of M.  The second stage against the seed-1 one: dh 4.30e-7, by region 8.9e-7, 1.04e-8,
+         9.3e-10, 1.8e-10; dlambda 7.8e-8, by region 1.5e-7, 5.4e-8, 2.0e-8, 7.0e-9.  So with
+         the constant gone the reference agrees with itself to 1e-9 beyond rho = 10, but next
+         to the sphere its two samples are 1.07e-6 apart, farther than the second stage is
+         from either (3.0e-7, 8.9e-7), and their mass difference (2e-7) is three times the
+         stage's distance in mass to the first of them (6.5e-8, item 17).  At -1/4 the second
+         stage is therefore still not resolved: its distance to the reference is the
+         reference's spread at every radius (1e-6, 1e-8, 1e-9, 2e-10 by region in h).  The
+         first stage is resolved beyond rho = 3 (7.2e-8, 5.3e-9, 2.2e-9).
+         What limits the reference now is its fit next to the sphere on 4000 points.  Queued
+         (2026-12-15): four shells with 8000 interior points (boundary points unchanged), on
+         two samples, started from `big_l20_ladder`: `big_l20_ladder_c8k` (job 1198905),
+         `big_l20_ladder_c8k_s1` (1198906); platform allocator, 58 GB.  The earlier test of
+         more points (item 9) was confounded by the constant.  On the mini: the four-shell
+         references at -1/6 and -1/4 through the second stage's loss on fresh samples (the
+         "equal standing" question of item 11).
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
