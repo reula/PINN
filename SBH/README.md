@@ -4121,6 +4121,18 @@ Against window 0 of the run itself (held 1.59e-7). Result (14 Dec, both ~3 h):
    jumps at the seams instead); and a ring at r = 3 about each puncture, the edge of the template's table, now
    shows in the loss and chi H maps at the 1e-8 level. `plots/2026-12-15/loss_16000_vs_4000_iterations.png`,
    `geom_16000_vs_4000_iterations.png`, `boosted_16000_t075.png`.
+8. **State on 15 Dec, 19:30.** The 16000-iteration run is at t = 1 (job 1198735: three windows in 8 h 51): held best
+   2.64e-9, 4.97e-9, 5.72e-9, 7.52e-9 (rising slowly); M_irr within 2.1e-5, +3.6e-6 / +8.0e-6 at t = 1; grid at
+   t = 1: loss summand mean 4.7e-10, but 1.5e-8 (max 2.6e-7) within 0.3 of a puncture: the inner zone starts to
+   carry the loss; z_c(1) = 2.952590, velocity -0.10495, mu = 0.510904 (4000 iterations: 2.951636, -0.10613,
+   0.512305). The scout (4000 iterations) is at t = 4 (job 1198527, windows 12 - 15): held best 3.4e-7, 3.9e-7,
+   2.5e-7, 2.2e-7 (back to the early level after the hump of 1.7e-6 at t = 2.25 - 2.5); z_c(4) = 2.529714, velocity
+   -0.1518 (still levelling), mu down to 0.5361; M_irr +1.25e-3 (upper) and +1.9e-4 (lower), the two holes differ by
+   up to 1.1e-3; horizon radius peaked at 0.432 near t = 2.75 and is 0.428 at t = 4; proper distance between the
+   horizons 6.660 (it falls by 0.36 per unit time), coordinate distance of the punctures 5.059; no common horizon.
+   At these velocities the stop at separation 1.5 is beyond the chain's t = 13: more jobs will be needed. Both next
+   jobs (1198528, 1198736) and rows 88, 89 wait in the queue. `plots/2026-12-15/scout_t4.png`,
+   `invariants_scout_t4.png`, `boosted_16000_t1.png`; the two comparison plots redrawn.
 
 **The boosted run to t = 2.75 (14 Dec, 20:45; job 1198525 did windows 4 - 7 in 3 h 05, job 1198526 waited 5 h for a
 node and is on window 11).**

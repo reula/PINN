@@ -551,4 +551,11 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    lets the stop rule and the single-hole stage be exercised before the 16000-iteration run gets there. It was at
    t = 3.0 (window 11 held 5.3e-7: the climb of windows 6 - 9 turned around). Mendieta full on the night of 14 Dec
    (all 36 GPUs): every job pending. Rows 88, 89 (window 8 again) still queued with nice 200.
+52. 2026-12-15, 19:30. Row 90 (16000 iterations, the main line) at t = 1: held 2.6e-9 .. 7.5e-9, M_irr within
+   2.1e-5: the gain carries through the windows (README item 7, 8 of "More points or more iterations"). Row 83
+   (the scout) at t = 4: held back to 2.2e-7, z_c = 2.5297, velocity -0.152, no common horizon, proper distance
+   6.66 and falling 0.36 per unit time: the collision is later than t = 13, so the scout's chain (ends at window
+   51) will need more jobs with the dt 0.06 table (good to tau = 24). Queue on Mendieta is the bottleneck: the
+   16000-iteration run did three windows in 9 h and then waited; rows 88, 89 have not started. At 3 h per window
+   the main line needs ~6.5 days of GPU to t = 13: told the user.
 
