@@ -254,6 +254,16 @@ of lambda, sphere by sphere, each minus the `big_l20` reference (`plots/specref_
 They differ by a constant shift of h_zz beyond rho = 5 (item 14e.16).  `stationary.specref --init
 <npz>` (same day) starts Gauss-Newton from another reference's coefficients.
 
+`scripts/specref_robin_layer.py runs/<run> A.npz ...` (2026-12-14) evaluates the outer Robin
+condition on h of a spectral reference term by term and radius by radius, exactly from its
+Chebyshev coefficients, and fits the constant part of each radial function.  It shows the one-shell
+references meeting the third-order condition on rho_out with a wiggle of the top modes while a
+constant stays in h (item 14e.17).  **Spectral references should be made with the outer condition
+on four shells** (`stationary.specref --outer-shell-fracs 1,0.9,0.8,0.7`, tag `big_l20_ladder`):
+same loss, clean far field, and at S2 = -1/4 the second stage is 2.8e-10 from it beyond rho = 10
+instead of 2.3e-7.
+
+`scripts/compare_stage_invariants.py --case <label> <first stage> <second stage> <specref .npz> ...`
 (2026-12-11) compares two solutions of a static axisymmetric problem without their charts: at the
 point of equal lambda and equal norm of the axial Killing vector it takes the relative differences
 of |dlambda|^2, |d sqrt(s)|^2, their product and the Kretschmann scalar, for first against second
