@@ -2719,8 +2719,13 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          to second stage 280 in h, 144 in lambda (four shells on random points: 300, 160).  The
          cap defect was worth 1.6e-9 in rho < 3 and under 1e-10 beyond, 3.6 to 8 times less than
          the second stage's distance in each region: the -1/6 grades stand, and this is the
-         reference to quote.  (Its loss on fresh samples: running, `scratchpad fresh_grid.sh`;
-         the first attempt was killed for memory, two evaluations at once.)
+         reference to quote.  Its loss on the five fresh samples of the second stage
+         (`fresh_sample_loss.py --ref`, `runs/ms_s2d_st2_rar/fresh_samples_ref_specref_nonlinear_big_l20_ladder_grid.json`):
+         1.48e-16, 1.45e-16, 1.51e-16, 1.43e-16, 1.44e-16.  The same on every sample (random
+         points: 4.2e-15, 1.35e-13, 2.10e-13, 1.22e-13, 1.2e-15), and 68, 430, 4900, 770 and 53
+         times below the stage (1.0e-14, 6.3e-14, 7.4e-13, 1.1e-13, 7.6e-15).  The caveat of
+         item 15, that at -1/6 the reference stood no better than the stage, is gone: the
+         distances measure the stage.
          *-1/4* (`runs/ms_s2_025_w2`, same tag and grid): the old solution has |r| = 4.8e-3 on
          the grid (loss 2.3e-5); two steps give 2.07e-10 on 73434 rows (random points: 1.20e-12),
          cond 1.31e11.  The cap is gone here too (pole of the sphere 1.5e-5, 1.2e-4, 2.6e-5; was
@@ -2755,6 +2760,32 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          `l32_ladder_grid` (l <= 32, 96x66 nodes, 3984 unknowns), both `--mem=58G` with the
          platform allocator.  The two losses on the grid against 2.07e-10 give the rate of
          convergence in l, and the l <= 32 one is the candidate yardstick.
+      21. **The -1/6 case of the paper moved to the grid reference** (2026-12-16).
+         `compare_stage_invariants.py --update --case "S2 = -1/6" ... big_l20_ladder_grid`
+         (`plots/stage_invariants*`, copied to `Paper/figs`): first against second stage and
+         first against the reference now coincide at every radius (0.6% in |dlambda|^2, 1.3% in
+         K on the interior spheres; 3.4% in |dlambda|^2 on a boundary sphere), as at -1/24 and
+         -1/12, and the second stage is 25 to 2900 times closer to the reference than the first
+         over all spheres and invariants (rms over rho 3 - 30: |dlambda|^2 9.2e-10, |d sqrt s|^2
+         1.7e-10, cross 7.2e-10, K 8.1e-9; first stage 2.9e-7, 2.8e-8, 1.8e-7, 7.3e-7).  Its
+         differences are level at 1e-9 out to rho = 30 and rise to 1e-8 at the outer sphere; the
+         growth like rho seen with the one-shell reference (2.7e-9 to 6e-7) was that reference's
+         constant.  Distance to 4-D vacuum of the grid reference by region 3.0e-8, 1.1e-9,
+         3.3e-10, 9.6e-11: 4 to 16 times below the second stage between the boundary spheres
+         (35 at rho = 1.26), where the random-point reference was 10 to 40 times below it in the
+         bulk and 2.8e-6 on the inner sphere (grid: 6.6e-8).  So in the bulk the reference is
+         five times, not an order, closer to vacuum than the stage.
+         `plot_error_vs_sqrtloss.py`: the -1/6 runs graded with `big_l20_ladder_grid`; the law is
+         dh = 0.0552 sqrt(loss), scatter 0.28 decades (was 0.056, 0.27), dlambda 0.00303, 0.50.
+         Paper (`paper.tex`, second-stage subsection): the two defects of the reference and
+         their cures (four shells, grid) in five sentences; -1/6 row of the table (second stage
+         2.6e-10, 2.7e-9; 5.7e-9, 3.5e-10, 5.2e-11, 4.2e-11; first stage's outer two regions
+         1.1e-8, 9.4e-9); ratios 280 and 144; the "equal standing" caveat replaced by the
+         reference's loss on fresh samples (1.4e-16 to 1.5e-16, 50 to 5000 times below the
+         stage) and by where the stage's sample-to-sample spread comes from; chart-free
+         paragraph (three amplitudes coincide to 3%; level to rho = 30, then rising); vacuum
+         (factor five at -1/6); 0.055 sqrt L; reproducibility line.  The -1/4 row and its
+         "upper bound" wording are unchanged and wait for the l <= 26, 32 references.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from

@@ -163,9 +163,9 @@
   "loss_fresh_mean": 2.5391118499830336e-10,
   "family": "quadrupolar data (spectral reference)",
   "case": "S2 = -1/6",
-  "yardstick": "specref big_l20",
-  "dh": 7.749252121750639e-07,
-  "dlam": 3.690511169468216e-08
+  "yardstick": "specref big_l20_ladder_grid",
+  "dh": 7.75047926587293e-07,
+  "dlam": 3.70241653355703e-08
  },
  {
   "run": "ms_s2h_w2",
@@ -541,9 +541,9 @@
   "loss_fresh_mean": 1.8551279559539593e-13,
   "family": "quadrupolar data (spectral reference)",
   "case": "S2 = -1/6",
-  "yardstick": "specref big_l20",
-  "dh": 4.147173768589362e-09,
-  "dlam": 5.868048893183906e-10
+  "yardstick": "specref big_l20_ladder_grid",
+  "dh": 2.7481339364445803e-09,
+  "dlam": 2.5706581829382833e-10
  },
  {
   "run": "ms_s2h_st2_rar",
