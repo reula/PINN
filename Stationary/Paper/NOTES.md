@@ -2610,7 +2610,7 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
            one-shell one; on the other three all of them are at 1e-13.  The median says "no
            better than the stage" as before, but that level is set by those three samples and
            is common to a network and two spectral fits: something in the samples, not in the
-           solutions (breakdown by term and radius running: `scratchpad fresh_parts.py`).
+           solutions (it is the points in the polar caps of the inner sphere: item 19).
          - -1/4: 4.9e-8, 3.0e-7, 2.4e-7, 2.4e-7, 1.4e-7 (median 2.4e-7) against 1.2e-12 on its
            own points, and against 2.1e-13 to 1.2e-12 for the second stage (median 4.3e-13).
            By the loss on new points the -1/4 reference is five to six orders WORSE than the
@@ -2619,6 +2619,89 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
            what the 8000-point runs test.
          Mendieta: every node of `multi` is draining for a reboot ("Reboot ASAP", set
          2026-12-15 17:26 local); 1198905 and 1198906 wait for it.
+      19. **What carries the loss on fresh samples: a cap at each pole of the inner sphere, which
+         the spectral reference's points do not sample** (mini, 2026-12-15; scratch scripts
+         `fresh_parts.py`, `axis_probe.py`, no project files written).
+         *By term and radius* (the three interior terms carry everything; the boundary terms
+         are below 1e-17 times their weight 100).  -1/6, `ms_s2d_st2_rar`, 32768 points:
+         - the bad sample (1): four-shell reference 1.35e-13, of which 1.33e-13 from five points,
+           all among the 160 with rho < 1.02; the second stage 6.3e-14, of which 5.6e-14 from
+           five points in the same bin.  The largest point is the same one for both: rho - 1 =
+           4.9e-3, 1.57 degrees from the axis.
+         - leaving out rho < 1.02 the two samples agree: reference 1.7e-15 (bad sample) and
+           1.4e-15 (clean one), stage 7.5e-15 and 7.8e-15.  All the sample dependence of the
+           loss is in the innermost 2%.
+         - between rho = 1.1 and 30: reference 6.4e-17 on both samples, stage 3.7e-15 and
+           4.3e-15, a factor 60 (8 in the residual).  Beyond rho = 30 they are level (5.1e-16,
+           5.5e-16), and in rho > 90 the reference's lambda equation is ABOVE the stage's
+           (1.7e-16 and 2.6e-16 from the bins 90-99 and 99-100, against 1.2e-17 and 3.4e-18): the
+           reference has a residual layer at the outer sphere too (seen before as its vacuum
+           distance rising in the last region, item 17).
+         -1/4, `hs_025_n65k_st2_rar`, 131072 points, sample 0: the four-shell reference's 4.9e-8
+         is 4.7e-8 from five points with rho < 1.02 on the axis; 1.7e-9 from 1.02 - 1.1, 3.5e-11
+         from 1.1 - 1.5, 4.7e-13 from 1.5 - 90, 2.2e-12 from 90 - 100.  The second stage's whole
+         loss on that sample is 2.1e-13: the reference's residual is above the stage's in every
+         band.
+         *The residual around the worst point* (rms per point over the components of each
+         equation, on lines through it; it is the same at six azimuths to three digits and is
+         finite on the axis itself, so it is a smooth feature and not rounding):
+         - -1/6, spectral reference: 2.9e-5, 4.3e-5, 3.1e-5 (Ricci, gauge, lambda) at the point;
+           flat for theta < 0.05, 1.8e-5 at theta = 0.1, 3e-6 at 0.2, 6e-7 at 0.4, 1e-8 at 0.8;
+           largest ON the inner sphere (5.7e-5, 7.4e-5, 5.3e-5), halved at rho - 1 = 5e-3, 1e-6
+           to 4e-6 at 0.02.  At theta = 0.4 it is 1.5e-6 on the sphere and 5e-9 from rho - 1 =
+           0.05 on.
+         - -1/6, second stage: 2.0e-5, 3.2e-5, 1.7e-5 at the point; flat for theta < 0.02, 4e-6
+           at 0.1, 3e-7 at 0.4; on the axis the lambda equation is 2.3e-4 on the sphere and 2e-5
+           at rho - 1 = 0.01, the Ricci part 2e-5 as far as 0.02 and below 1e-6 at 0.1.  The
+           same place as the reference, and about the same size.
+         - -1/4, spectral reference: 0.12, 0.14, 0.05 at the pole of the inner sphere (the
+           perturbation itself is 0.08 there); 0.04 to 0.05 at rho - 1 = 0.01, 0.01 at 0.02,
+           2e-3 at 0.05, 1e-5 at 0.3; flat for theta < 0.05, half at 0.1, 3e-4 at 0.2.  Away from
+           the caps it is 1e-6 to 1e-5.
+         - -1/4, second stage: 2.2e-3, 3.5e-3, 5e-4 at the pole of the sphere, 4e-4 at rho - 1 =
+           2e-3, 6e-5 at 0.01, 1e-5 at 0.02; at theta = 0.4 it is 4e-6 on the sphere and below
+           1e-6 beyond.  The stage has the same spike, 50 times lower and thinner in rho.
+         *Why the reference is wrong there.*  The cap theta < 0.15, rho - 1 < 0.01 is one angular
+         cell of l <= 20 (pi/20 = 0.157) by two radial cells of 48 Chebyshev modes (the first
+         cell is 5.1e-3 in log rho).  Of 4000 points drawn log-uniformly in rho and uniformly in
+         direction, 0.10 are expected in the two caps (0.19 of 8000): the least-squares fit has
+         no interior row there, only the inner datum on the sphere itself, and it is free to
+         leave its truncation error in them.  That is how a fit with loss 1.2e-12 on its own
+         points has 2.4e-7 on new ones.  A stage sees the caps: 0.8 points per draw of 32768
+         (3.2 of 131072), redrawn every 100 iterations with half the points chosen by residual.
+         The steep rise with the amplitude (loss of the reference on fresh samples 7.5e-19,
+         1.2e-13, 2.4e-7 at -1/12, -1/6, -1/4) is that of a truncation error.
+         So the sample-to-sample spread of every "loss on fresh samples" in these notes counts
+         the points that fall in the two caps; it is a statement about the caps, for the network
+         and for the reference, and not about the rest of the shell.  Item 18's reading of the
+         -1/6 numbers ("something in the samples") is this; its reading of -1/4 ("4000 points do
+         not hold the basis down") is right only for the caps, and more random points do not
+         help:
+         *The 8000-point four-shell reference at -1/4* (`big_l20_ladder_c8k`, job 1198905, warm
+         from `big_l20_ladder`, 98 min): the 4000-point solution has |r| = 8.2e-4 on the 8000
+         points (loss 6.8e-7, the fresh-sample level); two steps bring it to 1.50e-11 on 125018
+         rows (4000 points: 1.20e-12), cond 1.4e11.  It differs from the 4000-point one by dh
+         2.8e-7, 7.1e-9, 6.5e-10, 2.6e-10 and dlambda 6.6e-8, 2.7e-8, 1.0e-8, 3.6e-9 by region,
+         and from the other 4000-point sample (`big_l20_ladder_s1`) by 9.6e-7, 4.8e-9, 3.2e-10,
+         1.8e-10 and 6.8e-8, 1.4e-8, 4.9e-9, 1.7e-9.  Second stage `hs_025_n65k_st2_rar` against
+         it: dh 1.69e-7, dlambda 4.92e-8; by region 3.5e-7, 7.7e-9, 7.7e-10, 2.1e-10 and 9.1e-8,
+         4.1e-8, 1.5e-8, 5.3e-9.  First stage `hs_025_n65k_w3`: 6.79e-7, 6.49e-8; 1.40e-6,
+         7.3e-8, 5.1e-9, 2.1e-9 and 1.25e-7, 4.4e-8, 1.9e-8, 8.7e-9.  Doubling the points moved
+         the reference as much as redrawing them did, and the second stage is as far from each
+         of the three as they are from each other (the lambda differences all fall like 1/rho,
+         mass differences of about 1e-7 of M): still not resolved.  The second sample at 8000
+         points (1198906) is running.
+         *The test: collocation on the grid of the basis.*  `stationary.specref --grid NSxNMU`
+         (new, `grid_points`) replaces the random interior points by the tensor grid of NS
+         Chebyshev-Gauss nodes in s (log rho) and NMU Gauss-Legendre nodes in mu, each at a
+         random azimuth.  96x42 = 4032 points (twice the modes each way) has its first radial
+         nodes at rho - 1 = 3.1e-4, 2.8e-3, 7.7e-3 and its last polar nodes at 3.2, 7.4, 11.7
+         degrees: 12 nodes in the two caps instead of 0.1.  Boundary points, basis, four shells
+         unchanged.  Queued warm from the four-shell references, tag `big_l20_ladder_grid`:
+         1199042 (-1/6, `runs/ms_s2d_w2`), 1199043 (-1/4, `runs/ms_s2_025_w2`).  Expected: the
+         loss on its own points rises to the true truncation level of l <= 20 with 48 radial
+         modes; if at -1/4 that level is not below the second stage's, the basis needs more l,
+         not more points.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
