@@ -4333,7 +4333,9 @@ horizon is expected between t = 1 and 2 from 1.6 apart and before t = 1 from 1.2
 **Runs (queued 15 Dec, 22:20 Mendieta time; TRIES rows 91 - 94).** Flags of the boosted run with the new file and
 `--stop_sep 0.5` (the two-hole ansatz is usable down to about that separation):
 
-1. Probes in `short`, 500 iterations, window 0: jobs 1199011 (1.6 apart), 1199019 (1.2 apart).
+1. Probes in `short`, 500 iterations, window 0: jobs 1199011 (1.6 apart), 1199019 (1.2 apart). Both ended well
+   (26 min): held at iteration 250 / 500 4.15e-3 / 3.88e-4 and 4.65e-3 / 6.55e-4, against 2.42e-3 / 2.81e-4 of the
+   run 6 apart: the overlap of the templates raises the start (1.5e-2) but not the rate of fall.
 2. 1.6 apart, 4000 iterations per window, to t = 2.5 (`ax2_T25_d16_P02_cluster_keepH_opencore_rmin005_move_mu`):
    jobs 1199012 - 1199014, the first one only if the probe ends well (`afterok`).
 3. 1.2 apart, 4000 iterations per window, to t = 2.5 (`ax2_T25_d12_P02_cluster_keepH_opencore_rmin005_move_mu`):

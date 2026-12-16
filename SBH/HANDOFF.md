@@ -572,4 +572,5 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    before training); after each job `--eval_geom` for the first common horizon, then the single-hole stage
    (`--merge_from`, item 47 / README "The single hole after the collision"); grade with the loss plot. Watcher:
    scratch `watch_close.sh` (nohup). Rows 88, 89 (window 8 again) were running at 22:20 (jobs 1198733, 1198734).
-
+   23:25: both probes ended well (held at 500 iterations 3.9e-4 and 6.6e-4, row 83 had 2.8e-4 there): the close
+   data train at the rate of the far ones. The chains' first jobs (1199012, 1199015, 1199020) wait by priority.
