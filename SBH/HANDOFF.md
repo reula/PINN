@@ -558,4 +558,18 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    51) will need more jobs with the dt 0.06 table (good to tau = 24). Queue on Mendieta is the bottleneck: the
    16000-iteration run did three windows in 9 h and then waited; rows 88, 89 have not started. At 3 h per window
    the main line needs ~6.5 days of GPU to t = 13: told the user.
+53. 2026-12-15, 22:30. The user: "I think we should make a run with the two bh closer and with a bigger speed so
+   that they meet at around t=2, at most. That was the run I proposed." THE CLOSE RUNS ARE NOW THE MAIN LINE. The
+   data 6 apart with momentum 0.1 were my misjudgement (collision later than t = 13; the critical separation of
+   Brill-Lindquist data is 0.767, not 1.5; README "Closer and faster"). New data: holes 1.6 and 1.2 apart, momentum
+   0.2 each (`initial_data/bbh_d1.6_P0.2.pkl`, `bbh_d1.2_P0.2.pkl`; no common horizon at t = 0, self-check clean).
+   The common-horizon search was checked on Brill-Lindquist data at rest (found at 0.6 and 0.72, none from 0.8).
+   Queued on Mendieta (rows 91 - 94): probes 1199011, 1199019 in `short`; 1.6 apart with 4000 iterations
+   1199012 - 1199014; 1.2 apart with 4000 iterations 1199020 - 1199022; 1.6 apart with 16000 iterations
+   1199015 - 1199018; all to t = 2.5, `--stop_sep 0.5`. The runs 6 apart (rows 83, 90) wait behind with nice 500;
+   the user was asked whether to cancel them and has not answered. Mendieta's nodes are draining for a reboot.
+   TO DO: look at the probes (held loss at 500 iterations; the templates overlap at these separations, held 1.5e-2
+   before training); after each job `--eval_geom` for the first common horizon, then the single-hole stage
+   (`--merge_from`, item 47 / README "The single hole after the collision"); grade with the loss plot. Watcher:
+   scratch `watch_close.sh` (nohup). Rows 88, 89 (window 8 again) were running at 22:20 (jobs 1198733, 1198734).
 

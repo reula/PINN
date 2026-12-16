@@ -3822,8 +3822,9 @@ from the area of the coordinate sphere) is 1e-16 at t = 0 and, up to t = 0.5, 1e
 
 Two holes at rest, d = 3, open cores, window 0 (`plots/2026-12-11/invariants_two_holes_open_cores_w0.png`):
 
-1. No common horizon at t = 0 - 0.25 (expected: d = 3 is well above the separation, about 1.5 in these units, below
-   which Brill-Lindquist data have one).
+1. No common horizon at t = 0 - 0.25 (expected: d = 3 is well above the separation below which Brill-Lindquist data
+   have one: 0.767 in these units, total bare mass 1. This line said "about 1.5" until 15 Dec: wrong, see "Closer
+   and faster" at the end of this file, where the search is checked on both sides of 0.767).
 2. On each horizon the Kretschmann scalar times (4/3) M_irr^4 is 1.0040 at the pole facing the other hole, 1.0029
    at the far pole and 0.9983 on the equator at t = 0 (the tidal field of the companion: 0 deviation for an
    isolated hole); at t = 0.25: 1.0053 / 1.0036 / 0.9978. The two holes agree to 3e-5.
@@ -3845,6 +3846,8 @@ other. Why these numbers: from rest at d = 3 a common horizon is expected only a
 arrive slowly; with d = 6 and P = 0.1 (velocity P / M_irr = 0.19 each) a Newtonian fall with the total mass 1.03
 brings the separation from 6 to 2 in t = 7.2, to which the slowing of the coordinate motion by the collapsing
 lapse adds: a collision near t = 7 - 9, an estimate good to perhaps 30%.
+**This estimate was wrong (15 Dec):** at t = 4 the punctures are still 5.06 apart and the collision is later than
+t = 13. Why, and the data that replace these for the collision: "Closer and faster" at the end of this file.
 
 **The initial data (`bbh_id.py`).** Conformally flat, maximal, Bowen-York extrinsic curvature (a closed solution
 of the momentum constraint), and the conformal factor psi = 1 + sum m / (2 r_i) + u with u from the Hamiltonian
@@ -4271,3 +4274,77 @@ kind of run that continues a two-hole run from the end of one of its windows:
    radius 0.2836 -> 0.3178 in both, Kretschmann on the horizon x (4/3) M_irr^4 = 0.99999 - 1.00001, Hawking mass at r =
    5 / 12 / 20 at t = 0.5: 0.500000 / 0.499966 / 0.500406 (the control 0.499997 / 0.500024 / 0.500306: the far zone's
    6e-4 is the one-hole run's own).
+
+### Closer and faster: two holes 1.6 and 1.2 apart with momentum 0.2, for a collision by t = 2 (2026-12-15)
+
+The user, 15 Dec: "I think we should make a run with the two bh closer and with a bigger speed so that they meet at
+around t=2, at most. That was the run I proposed." (11 Dec: "a collision at say t = 8".)
+
+**Why the data 6 apart with momentum 0.1 miss it.** Two errors of mine in the estimate of 11 Dec:
+
+1. The coordinate velocity of a puncture is minus the shift there, not P / M: it starts at zero and levels off at
+   0.15 (the scout at t = 4: z_c = 2.5297 from 3, velocity -0.1518). The proper distance between the horizons
+   falls by 0.36 per unit time from 9.43. A Newtonian fall in coordinate time does not describe this.
+2. The separation below which two Brill-Lindquist holes at rest share a horizon was taken as "about 1.5": it is
+   0.767 (total bare mass 1). So the holes had to come twice as close as assumed.
+
+At t = 4 the punctures are 5.06 apart: no collision before t = 13, the end of the scout's chain.
+
+**The common-horizon search of `--eval_geom` checked for the first time where a common horizon exists.**
+Brill-Lindquist data at rest, t = 0 only (`sing_ax.py ... --d D --open_core --eval_geom OUT.npz` with an empty
+`--out`: the hard initial condition is exact, no training needed):
+
+| separation d | individual M_irr | proper distance between the horizons | common horizon |
+|---|---|---|---|
+| 0.6 | 0.7083267 | | found, M_irr 0.996294 |
+| 0.72 | 0.6736080 | 2.42894 | found, M_irr 0.991648 |
+| 0.8 | 0.6562480 | 2.57335 | none |
+| 1.0 | 0.6249993 | | none |
+| 1.4 | 0.5892856 | | none |
+| 1.7 | 0.5735294 | | none |
+
+Found on one side of 0.767 and not on the other; the individual masses are m (1 + m / (2 d)) to 7 digits. The
+search (from z_c + r_min + 0.05 to r = 6 about the origin) is therefore usable to detect the merger.
+
+**The new data** (`bbh_id.py --d D --P 0.2 --iters 8000 --n_change 500`, on the mini, 94 and 99 min; files
+`initial_data/bbh_d1.6_P0.2.pkl`, `bbh_d1.2_P0.2.pkl`, in git). Momentum twice the old one, and two separations
+because the collision time is not known better than a factor 2:
+
+| | 6 apart, P = 0.1 (old) | 1.6 apart, P = 0.2 | 1.2 apart, P = 0.2 |
+|---|---|---|---|
+| Hamiltonian residual of the plain superposition (mean square) | | 3.12e-4 | 1.85e-4 |
+| residual of the solution, held points (rms / max) | | 9.8e-7 / 1.8e-4 | 9.6e-7 / 1.6e-4 |
+| M_ADM | 1.015037 | 1.020149 | 1.013985 |
+| M_irr of each hole at t = 0 | 0.5230990 | 0.5833678 | 0.6082895 |
+| mean coordinate radius of each horizon | 0.2390 | 0.2146 | 0.2059 |
+| proper distance between the horizons | 9.43302 | 3.98358 | 3.34815 |
+| common horizon at t = 0 | none | none | none |
+| Kretschmann on the horizons x (4/3) M_irr^4 | 0.99826 .. 1.00363 | 0.98866 .. 1.02556 | 0.98113 .. 1.04633 |
+
+`--self_check` with both files: the initial condition is exact (1e-16), chi H of the initial data 3.9e-8 and
+6.1e-8 (max), reflection symmetry 2.5e-11 and 1.5e-13, no non-finite gradient. What is harder than at 6 apart: the
+two templates overlap (W(1.6) = 0.077 with r_c = 1), so the superposed templates alone leave a residual of 0.30 and
+0.33 (largest row at t = 0.17) and a held loss of 1.5e-2 and 1.2e-2 before training: the network carries more.
+
+**Expectation (a guess, to be replaced by the runs).** The punctures start at rest in the coordinates and move
+perhaps 0.2 - 0.5 each by t = 2, while the horizons grow in coordinate radius (0.24 -> 0.43 in the scout). A common
+horizon is expected between t = 1 and 2 from 1.6 apart and before t = 1 from 1.2 apart.
+
+**Runs (queued 15 Dec, 22:20 Mendieta time; TRIES rows 91 - 94).** Flags of the boosted run with the new file and
+`--stop_sep 0.5` (the two-hole ansatz is usable down to about that separation):
+
+1. Probes in `short`, 500 iterations, window 0: jobs 1199011 (1.6 apart), 1199019 (1.2 apart).
+2. 1.6 apart, 4000 iterations per window, to t = 2.5 (`ax2_T25_d16_P02_cluster_keepH_opencore_rmin005_move_mu`):
+   jobs 1199012 - 1199014, the first one only if the probe ends well (`afterok`).
+3. 1.2 apart, 4000 iterations per window, to t = 2.5 (`ax2_T25_d12_P02_cluster_keepH_opencore_rmin005_move_mu`):
+   jobs 1199020 - 1199022, the same way.
+4. 1.6 apart, 16000 iterations per window (the decided setting), to t = 2.5
+   (`ax2_T25_d16_P02_cluster_keepH_opencore_rmin005_move_mu_iters16000`): jobs 1199015 - 1199018, three windows each.
+5. The runs 6 apart stay queued behind these (`nice=500` on jobs 1198528 - 1198536, 1198736 - 1198738,
+   1198848 - 1198852); whether to cancel them is the user's call (asked 15 Dec).
+6. Most of Mendieta's nodes are draining for a reboot ("Reboot ASAP", 15 Dec 17:26): jobs start as nodes come back.
+
+**What follows.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
+stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
+--r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
+
