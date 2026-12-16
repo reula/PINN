@@ -574,3 +574,13 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    scratch `watch_close.sh` (nohup). Rows 88, 89 (window 8 again) were running at 22:20 (jobs 1198733, 1198734).
    23:25: both probes ended well (held at 500 iterations 3.9e-4 and 6.6e-4, row 83 had 2.8e-4 there): the close
    data train at the rate of the far ones. The chains' first jobs (1199012, 1199015, 1199020) wait by priority.
+54. 2026-12-16, 07:30. Both 4000-iteration close runs (rows 92, 93) are at t = 1: held 1e-7 .. 4.6e-7, NO COMMON
+   HORIZON yet; proper distance between the horizons 3.04 (1.6 apart) and 2.49 (1.2 apart), falling 0.9 per unit
+   time; rough mark for the merger: 2.5 (Brill-Lindquist at rest), i.e. soon for 1.2 apart, t ~ 1.6 for 1.6 apart.
+   Next jobs 1199013 and 1199021 (to t = 2) pending; the 16000-iteration close run (row 94) is in window 1 (window
+   0 held 1.4e-9). Rows 88, 89 graded: window 8 of the run 6 apart is cured neither by 16000 iterations (4.0e-7,
+   noisy) nor by four times the points (1.57e-6, smooth); README. The runs 6 apart are running again (scout in
+   window 17, 16000-iteration run in window 4); the user has still not said whether to cancel them.
+   TO DO at each job's end: rsync, scratch `geom_close.sh RUN ID_FILE`, plots as in `plots/2026-12-16/`; at the
+   first common horizon the single-hole stage.
+

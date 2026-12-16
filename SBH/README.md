@@ -4108,6 +4108,13 @@ Against window 0 of the run itself (held 1.59e-7). Result (14 Dec, both ~3 h):
    three windows each, to t = 3.25, ~3 h per window). The first run goes on as it is; the six new jobs were given
    `nice=200` so that its chain keeps its place in the queue. Watcher: scratch `watch_second.sh`. QUEUED 14 Dec 20:50
    (Mendieta's estimate of the start: 16 Dec, usually pessimistic).
+   **Result of the two window-8 tests (16 Dec; jobs 1198733, 1198734, 2 h 57 each): neither cures window 8.** Held
+   best: the run 1.58e-6; 16000 iterations 4.02e-7, reached only at the last iteration, with 2.9e-5 at 8000, 2.2e-5
+   at 14000, 4.4e-6 at 15000 (it jumps at the redraws all the way); four times the points 1.57e-6, falling smoothly
+   (no jumps) to the run's level. So where the run is in trouble the points remove the noise and the iterations
+   buy a factor 4 at most (60 in window 0): the hump of windows 6 - 9 is not a matter of sample or of iterations
+   within the window. Open: whether the 16000-iteration run, which arrives at window 8 from better windows, has
+   the hump at all. `plots/2026-12-16/loss_window8_iterations_vs_points.png`.
 6. **Decided (the user, 14 Dec: "So we should use more iterations per window"): 16000 iterations per window.** The
    second boosted run is the main line from here: its jobs' nice back to 0, its chain extended to t = 7 (jobs
    1198848 - 1198852, three windows per job). The 4000-iteration run goes on as the scout (45 min per window: it
@@ -4345,6 +4352,39 @@ horizon is expected between t = 1 and 2 from 1.6 apart and before t = 1 from 1.2
 5. The runs 6 apart stay queued behind these (`nice=500` on jobs 1198528 - 1198536, 1198736 - 1198738,
    1198848 - 1198852); whether to cancel them is the user's call (asked 15 Dec).
 6. Most of Mendieta's nodes are draining for a reboot ("Reboot ASAP", 15 Dec 17:26): jobs start as nodes come back.
+
+**State on 16 Dec, 07:30: both 4000-iteration runs at t = 1, no common horizon yet.**
+
+| | 1.6 apart | 1.2 apart |
+|---|---|---|
+| held best, windows 0 - 3 | 9.9e-8, 1.6e-7, 1.8e-7, 2.5e-7 | 1.1e-7, 1.8e-7, 2.2e-7, 4.6e-7 |
+| z_c at t = 0.25, 0.5, 0.75, 1 | 0.798800, 0.789512, 0.769583, 0.741426 | 0.599012, 0.591245, 0.574660, 0.551536 |
+| puncture velocity at t = 1 | -0.1249 | -0.1019 |
+| template mass mu at t = 1 | 0.537802 | 0.543353 |
+| max of M_irr/M_irr(0) - 1, upper / lower hole | 9.3e-4 / 6.7e-4 | 5.1e-4 / 1.2e-3 |
+| mean horizon radius, t = 0 -> 1 | 0.2146 -> 0.2877 | 0.2059 -> 0.2685 |
+| proper distance between the horizons, t = 0 -> 1 | 3.98358 -> 3.03758 | 3.34815 -> 2.48967 |
+| coordinate distance of the punctures at t = 1 | 1.48285 | 1.10307 |
+| common horizon | none to t = 1 | none to t = 1 |
+| grid at t = 1: loss summand mean / max | 1.2e-8 / 1.7e-6 | 1.5e-8 / 2.7e-6 |
+
+1. The held loss is at the level of the run 6 apart with the same iterations (1.6e-7 .. 2.9e-7 in its first windows):
+   the overlap of the templates does not cost accuracy so far. The loss sits next to the punctures (mean 2e-7 and
+   4e-7 within 0.3 of one). The constraints on the grid are 1e-4 (chi H) and 3e-4 (chi M) rms, flat out to 2 from
+   the punctures: higher than at 6 apart (2.7e-5 .. 1.7e-4 at t = 0.75).
+2. The proper distance between the horizons falls by 0.95 (1.6 apart) and 0.86 (1.2 apart) per unit time, almost
+   all of it by the growth of the horizons in the coordinates: the punctures have moved 0.06 and 0.05 each.
+3. M_irr drifts by up to 1e-3 with jumps at the seams, as the 4000-iteration run 6 apart did; the Hawking mass
+   about the origin jumps by up to 1.5e-3 at the seams (R = 20).
+4. When will they merge? For scale only: Brill-Lindquist data at rest get their common horizon when the horizons
+   are 2.5 apart in proper distance (table above). The run 1.2 apart is there at t = 1; the run 1.6 apart would be
+   near t = 1.6. The evolved slices are not Brill-Lindquist slices, so this is a rough mark: the next jobs decide.
+5. The 16000-iteration run 1.6 apart has window 0 (held 1.42e-9 against 9.9e-8) and is in window 1.
+6. Queue: job 1199013 (1.6 apart, to t = 2) is next for a node; job 1199021 (1.2 apart, to t = 2) waits by priority.
+   The runs 6 apart got nodes during the night (scout in window 17, 16000-iteration run in window 4).
+
+Plots: `plots/2026-12-16/loss_close_runs_t1.png`, `geom_close_runs_t1.png`, `close_d16_t1.png`, `close_d12_t1.png`,
+`invariants_close_d12_t1.png`.
 
 **What follows.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
