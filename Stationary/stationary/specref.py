@@ -484,8 +484,9 @@ def main(argv=None):
     ap.add_argument("--outer-shell-fracs", default=None,
                     help="override the Robin ladder (fractions of rho_out), e.g. 1,0.9,0.8,0.7,0.5,0.35")
     ap.add_argument("--init", default=None,
-                    help="start Gauss-Newton from the coefficients of this specref .npz (same --ls and "
-                         "--n-radial) instead of the spherical background: a warm start, e.g. the "
+                    help="start Gauss-Newton from the coefficients of this specref .npz (its --ls and "
+                         "--n-radial the same or contained in the ones asked for; new modes start "
+                         "at zero) instead of the spherical background: a warm start, e.g. the "
                          "same basis solved on another sample of points or at a smaller amplitude")
     ap.add_argument("--seed", type=int, default=None,
                     help="seed of the collocation points (default: the run's seed + 4242); another "
@@ -560,11 +561,22 @@ def main(argv=None):
         c0 = None
         if a.init:
             zi = np.load(a.init)
-            if tuple(int(v) for v in zi["ls"]) != tuple(ls) or int(zi["n_radial"]) != a.n_radial:
-                raise SystemExit(f"--init {a.init}: its basis (l = {tuple(int(v) for v in zi['ls'])}, "
-                                 f"{int(zi['n_radial'])} radial) is not the one asked for")
-            c0 = zi["c"]
-            print(f"[specref] Gauss-Newton starts from {a.init}", flush=True)
+            ls_i, n_i = tuple(int(v) for v in zi["ls"]), int(zi["n_radial"])
+            if not set(ls_i) <= set(ls) or n_i > a.n_radial:
+                raise SystemExit(f"--init {a.init}: its basis (l = {ls_i}, {n_i} radial) is not "
+                                 f"contained in the one asked for")
+            # the same function in the larger basis: the new l and the new Chebyshev modes start at 0
+            blocks, i = {}, 0
+            for l in ls_i:
+                m = (3 if l == 0 else 5) * n_i
+                blocks[l] = np.asarray(zi["c"][i:i + m]).reshape(-1, n_i)
+                i += m
+            c0 = np.concatenate([
+                np.pad(blocks[l], ((0, 0), (0, a.n_radial - n_i))).reshape(-1) if l in blocks
+                else np.zeros((3 if l == 0 else 5) * a.n_radial) for l in ls])
+            print(f"[specref] Gauss-Newton starts from {a.init}"
+                  + ("" if (ls_i, n_i) == (tuple(ls), a.n_radial)
+                     else f" (l <= {max(ls_i)}, {n_i} radial, embedded in the larger basis)"), flush=True)
         ref_model, c, info = solve(cfg_s, exact_fields, batch, ls=ls, n_radial=a.n_radial,
                                    nonlinear=a.nonlinear, iters=a.iters, rcond=a.rcond, c0=c0)
         np.savez(npz, c=np.asarray(c), ls=np.asarray(ls), n_radial=a.n_radial,
