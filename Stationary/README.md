@@ -252,14 +252,17 @@ are 3.4e-7 apart in h beyond rho = 3 (Paper/NOTES.md, second-stage section, item
 and the two stages disagree on: the l = 0 and l = 2 parts of h_rr, of the tangential half trace and
 of lambda, sphere by sphere, each minus the `big_l20` reference (`plots/specref_difference_modes.json`).
 They differ by a constant shift of h_zz beyond rho = 5 (item 14e.16).  `stationary.specref --init
-<npz>` (same day) starts Gauss-Newton from another reference's coefficients.
+<npz>` (same day) starts Gauss-Newton from another reference's coefficients.  Since 2026-12-16 that
+reference may be in a smaller basis (fewer l or radial modes), which is how a larger basis is started.
 
 `stationary.specref --grid NSxNMU` (2026-12-15) puts the interior collocation points on the grid
 of the basis (Chebyshev-Gauss nodes in log rho times Gauss-Legendre nodes in mu, e.g. `96x42` for
 48 radial modes and l <= 20) instead of `--n-coll` random points.  Reason (NOTES 14e.19): random
 points leave the caps at the poles of the inner sphere (theta < 0.15, within 1% of it) empty, and
 there the fitted reference has a residual 1e3 (at -1/6) to 1e5 (at -1/4) times the rest, which is
-all of its loss on a fresh sample.
+all of its loss on a fresh sample.  Result (14e.20): at -1/6 the grid removes the caps and the
+reference moves by 1.6e-9 at most (tag `big_l20_ladder_grid`, the one to quote); at -1/4 it shows
+that l <= 20 is too small a basis (loss 2.1e-10 on the grid), so larger l are being run.
 
 `scripts/specref_robin_layer.py runs/<run> A.npz ...` (2026-12-14) evaluates the outer Robin
 condition on h of a spectral reference term by term and radius by radius, exactly from its

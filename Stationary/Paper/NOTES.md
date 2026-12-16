@@ -2702,6 +2702,59 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          loss on its own points rises to the true truncation level of l <= 20 with 48 radial
          modes; if at -1/4 that level is not below the second stage's, the basis needs more l,
          not more points.
+      20. **Collocation on the grid: the -1/6 reference is confirmed, the -1/4 one is limited by
+         l <= 20** (jobs 1198906, 1199042, 1199043, 2026-12-16; graded on the mini).
+         *-1/6* (`runs/ms_s2d_w2`, tag `big_l20_ladder_grid`, 96x42 nodes, warm from the
+         four-shell reference): the old solution has |r| = 3.1e-6 on the grid (loss 9.9e-12); one
+         step gives loss 7.18e-16 on 73434 rows (random points: 2.57e-17), cond 1.27e11.  The cap
+         is gone: at the old worst point the residual is 7e-8, 1.3e-7, 1.7e-7 (Ricci, gauge,
+         lambda; was 2.9e-5, 4.3e-5, 3.1e-5), at the pole of the sphere 6e-8, 1.8e-7, 1.5e-7 (was
+         5.9e-5, 7.7e-5, 5.4e-5); it is now level at about 1e-7 all round the sphere (theta =
+         0.4: 3e-8, 1.1e-7, 1.0e-7) and 2e-9 to 6e-8 from rho - 1 = 0.3 on.  The reference moved
+         by dh 1.59e-9, 7.8e-11, 6.5e-12, 7.1e-12 and dlambda 1.8e-10, 2.4e-11, 5.5e-12, 4.4e-12
+         by region (max 1.3e-8 in h).  Gradings against it: second stage `ms_s2d_st2_rar` dh
+         2.75e-9 (max 8.0e-8), dlambda 2.57e-10; by region 5.68e-9, 3.52e-10, 5.19e-11, 4.15e-11
+         and 5.16e-10, 1.21e-10, 3.39e-11, 6.92e-12.  First stage `ms_s2d_w2`: 7.75e-7, 3.70e-8;
+         1.60e-6, 7.32e-8, 1.11e-8, 9.36e-9 and 7.29e-8, 2.07e-8, 8.72e-9, 3.96e-9.  Ratio first
+         to second stage 280 in h, 144 in lambda (four shells on random points: 300, 160).  The
+         cap defect was worth 1.6e-9 in rho < 3 and under 1e-10 beyond, 3.6 to 8 times less than
+         the second stage's distance in each region: the -1/6 grades stand, and this is the
+         reference to quote.  (Its loss on fresh samples: running, `scratchpad fresh_grid.sh`;
+         the first attempt was killed for memory, two evaluations at once.)
+         *-1/4* (`runs/ms_s2_025_w2`, same tag and grid): the old solution has |r| = 4.8e-3 on
+         the grid (loss 2.3e-5); two steps give 2.07e-10 on 73434 rows (random points: 1.20e-12),
+         cond 1.31e11.  The cap is gone here too (pole of the sphere 1.5e-5, 1.2e-4, 2.6e-5; was
+         0.12, 0.14, 0.05), but the residual is now 1e-5 to 1e-4 everywhere near the sphere
+         (equator at rho - 1 = 9e-3: 1.4e-5, 4.6e-5, 1.5e-5, five times what the random-point
+         fit had there) and 1e-6 to 2e-6 at rho = 2.  The second stage has 2e-7 to 9e-7 outside
+         its own spike.  The reference moved by dh 2.35e-6, 8.5e-8, 8.4e-9, 1.0e-9 (max 4.1e-5)
+         and dlambda 9.7e-7, 4.7e-7, 1.8e-7, 6.2e-8, falling like 1/rho: a change of mass about
+         ten times the spread of the random-point references.  Gradings against it: second
+         stage `hs_025_n65k_st2_rar` dh 1.19e-6, dlambda 5.48e-7 (by region 2.46e-6, 8.5e-8,
+         8.5e-9, 9.1e-10 and 9.95e-7, 4.84e-7, 1.83e-7, 6.3e-8); first stage `hs_025_n65k_w3`
+         1.37e-6, 5.59e-7 (2.83e-6, 1.23e-7, 8.1e-9, 1.8e-9 and 1.02e-6, 4.87e-7, 1.86e-7,
+         6.7e-8).  Both stages and the four random-point four-shell references sit within
+         about 1e-7 of each other and 1e-6 from this one.  Reading: with the caps enforced,
+         l <= 20 cannot hold the -1/4 solution to better than 1e-5 in the residual, 30 to 100
+         times above the second stage, and the fit pays with the mass; the random-point fits
+         were closer to the stages because their truncation error sat in the unsampled caps.
+         At -1/4 the l <= 20 basis is the limit, not the points.
+         *The second 8000-point sample at -1/4* (`big_l20_ladder_c8k_s1`, 1198906): loss
+         4.33e-12 on 125018 rows.  It differs from the first 8000-point one by dh 3.2e-7,
+         1.1e-8, 1.1e-9, 2.1e-10 and dlambda 1.1e-7, 6.1e-8, 2.3e-8, 8.0e-9 (two 4000-point
+         samples: 1.07e-6, 1.0e-8, 7.9e-10, 1.5e-10 and 1.25e-7, 4.1e-8, 1.5e-8, 5.3e-9): the
+         spread next to the sphere fell three times, the mass spread did not fall.  The second
+         stage is at dh 9.5e-8, dlambda 1.8e-8 from it (1.97e-7, 5.8e-9, 4.7e-10, 2.4e-10 and
+         3.0e-8, 2.0e-8, 7.6e-9, 2.6e-9), inside the spread: not resolved, as with every
+         random-point reference.
+         *Next: more l on the grid at -1/4.*  `--init` now accepts a reference in a smaller
+         basis (fewer l or fewer radial modes; the new modes start at zero, so the start is the
+         same function: checked on a small case, the larger basis starts at the converged
+         residual of the smaller).  Queued warm from the l <= 20 grid reference, four shells,
+         48 radial: 1199102 `l26_ladder_grid` (l <= 26, 96x54 nodes, 3264 unknowns) and 1199103
+         `l32_ladder_grid` (l <= 32, 96x66 nodes, 3984 unknowns), both `--mem=58G` with the
+         platform allocator.  The two losses on the grid against 2.07e-10 give the rate of
+         convergence in l, and the l <= 32 one is the candidate yardstick.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
