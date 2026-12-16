@@ -262,7 +262,8 @@ points leave the caps at the poles of the inner sphere (theta < 0.15, within 1% 
 there the fitted reference has a residual 1e3 (at -1/6) to 1e5 (at -1/4) times the rest, which is
 all of its loss on a fresh sample.  Result (14e.20): at -1/6 the grid removes the caps and the
 reference moves by 1.6e-9 at most (tag `big_l20_ladder_grid`, the one to quote); at -1/4 it shows
-that l <= 20 is too small a basis (loss 2.1e-10 on the grid), so larger l are being run.
+that l <= 20 is too small a basis (loss 2.1e-10 on the grid); with l <= 32 (`l32_ladder_grid`,
+loss 1.4e-12) the second stage is at 1.25e-8 in h from the reference (14e.22).
 
 `scripts/specref_robin_layer.py runs/<run> A.npz ...` (2026-12-14) evaluates the outer Robin
 condition on h of a spectral reference term by term and radius by radius, exactly from its

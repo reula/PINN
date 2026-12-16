@@ -2786,6 +2786,45 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          paragraph (three amplitudes coincide to 3%; level to rho = 30, then rising); vacuum
          (factor five at -1/6); 0.055 sqrt L; reproducibility line.  The -1/4 row and its
          "upper bound" wording are unchanged and wait for the l <= 26, 32 references.
+      22. **More l on the grid at -1/4: the references converge onto the second stage**
+         (jobs 1199102, 1199103, 2026-12-16; four shells, 48 radial, warm from the l <= 20 grid
+         reference embedded; graded on the mini).
+         | reference (grid) | unknowns, nodes | loss on its grid | second stage `hs_025_n65k_st2_rar`: dh, dlambda | dh by region | dlambda by region |
+         |---|---|---|---|---|---|
+         | l <= 20 `big_l20_ladder_grid` | 2544, 96x42 | 2.07e-10 | 1.19e-6, 5.48e-7 | 2.46e-6, 8.5e-8, 8.5e-9, 9.1e-10 | 9.95e-7, 4.84e-7, 1.83e-7, 6.3e-8 |
+         | l <= 26 `l26_ladder_grid` | 3264, 96x54 | 2.07e-12 | 7.40e-8, 3.66e-8 | 1.53e-7, 5.8e-9, 5.4e-10, 1.2e-10 | 6.7e-8, 3.1e-8, 1.2e-8, 4.1e-9 |
+         | l <= 32 `l32_ladder_grid` | 3984, 96x66 | 1.39e-12 | 1.25e-8, 5.79e-9 | 2.56e-8, 2.9e-9, 2.9e-10, 1.4e-10 | 1.11e-8, 4.0e-9, 1.5e-9, 5.6e-10 |
+         (cond 1.3e11, 2.6e11, 4.5e11; 2.6 h and 3.9 h on one A30, of which 47 and 80 min the
+         first step with its compilation.)  First stage `hs_025_n65k_w3` against l <= 32: dh
+         6.71e-7, dlambda 2.78e-8; by region 1.39e-6, 7.2e-8, 5.3e-9, 2.2e-9 and 5.7e-8, 7.8e-9,
+         4.9e-9, 4.0e-9: the second stage is 54 times closer in h and 4.8 in lambda.  The old
+         figure (2.7e-7 in h against the one-shell l <= 20 reference, called a bound) was the
+         reference's error, 20 times the stage's distance now.
+         The references themselves: l <= 32 minus l <= 26 is dh 6.56e-8 (1.36e-7, 4.8e-9,
+         4.8e-10, 5.5e-11), dlambda 3.11e-8 (5.7e-8, 2.7e-8, 1.0e-8, 3.5e-9), again a mass
+         difference; l <= 26 minus l <= 20 (grid) 1.13e-6, 5.12e-7.  So each enlargement moves
+         the reference by 5 to 15 times the distance at which the second stage then sits from
+         the larger one: the sequence l <= 20, 26, 32 approaches the stage (1.19e-6, 7.4e-8,
+         1.25e-8 in h), and the stage is not yet resolved by it.  The loss on new samples
+         predicts 0.055 sqrt(4.3e-13) = 3.6e-8 in h for the stage, three times the distance to
+         l <= 32.
+         What limits the reference now.  From l <= 26 to 32 the loss on the grid fell only 1.5
+         times after falling 100 times from 20 to 26.  The residual of both along the axis is
+         the same function of rho to within 30%: Ricci part 2e-6 to 6.5e-6 from rho - 1 = 5e-3
+         to 0.3 and 2e-6 at rho = 2, oscillating; off the axis (theta = 0.4) it fell from 2e-6
+         to 4e-7 with the six more l.  A residual on the axis that does not depend on l points
+         at the 48 radial modes.  (The second stage has 7e-7 there.)  Outer condition of
+         l <= 32: constants of the l = 0 parts -2.2e-10 and 8.9e-10, Robin expression below
+         1e-8 at rho = 50, 90, 100.
+         The l <= 20 grid reference through the stage's loss on five fresh samples: 1.84e-10,
+         1.60e-10, 2.02e-10, 1.41e-10, 1.96e-10, its loss on the grid, as expected.
+         Queued (2026-12-16), both four shells, `--mem=58G`, platform allocator: 1199354
+         `l26_r64_ladder_grid` (l <= 26, 64 radial, 128x54 nodes, 4352 unknowns, warm from
+         l <= 26: does the axis residual fall, and how far does the solution move), 1199355
+         `l38_ladder_grid` (l <= 38, 48 radial, 96x78 nodes, 4704 unknowns, warm from l <= 32:
+         does it move by less than 1.25e-8).  Running on the mini: the chart-free comparison of
+         the -1/4 case against l <= 32 (`plots/stage_invariants_l32`) and the loss of that
+         reference on fresh samples.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
