@@ -76,6 +76,30 @@ def chebyshev(n: int, s):
     return jnp.stack(out[:n])
 
 
+def grid_points(key, cfg, ns: int, nmu: int):
+    """Interior collocation points on the spectral grid of the basis, (ns * nmu, 3).
+
+    Chebyshev-Gauss nodes in s (the variable of the radial series, linear in log rho) times
+    Gauss-Legendre nodes in mu, each node at a random azimuth (the fields are axisymmetric, the
+    residual components are not, so the azimuths are spread).  Why not random points: the
+    residual of a fit on log-uniform, direction-uniform points is unconstrained where they do not
+    fall, and they do not fall in the caps |theta| < 0.15 at the poles of the inner sphere, within
+    1% of it in rho -- 0.1 points of 4000 expected -- which is one angular cell of l <= 20 by two
+    radial cells of 48 modes, and where the solution is steepest.  Measured on the -1/6
+    reference (big_l20_ladder, 2026-12-15): pointwise residual 3e-5 to 7e-5 in those caps against
+    1e-8 elsewhere, which is all of its loss on a fresh sample.  The nodes of the grid crowd
+    there by themselves: in s like the Chebyshev cells, in mu like the zeros of P_nmu.
+    """
+    s = np.cos(np.pi * (np.arange(ns) + 0.5) / ns)
+    mu = np.polynomial.legendre.leggauss(nmu)[0]
+    lo, hi = np.log(cfg.rho_in), np.log(cfg.rho_out)
+    rho = np.exp(lo + 0.5 * (s + 1.0) * (hi - lo))
+    R, M = (v.reshape(-1) for v in np.meshgrid(rho, mu, indexing="ij"))
+    ph = np.asarray(jax.random.uniform(key, (R.size,), minval=0.0, maxval=2.0 * np.pi))
+    st = np.sqrt(1.0 - M * M)
+    return jnp.asarray(np.stack([R * st * np.cos(ph), R * st * np.sin(ph), R * M], axis=1))
+
+
 class SpectralAxisym:
     """Background + spectral axisymmetric perturbation, with the model interface the losses use.
 
@@ -466,6 +490,12 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=None,
                     help="seed of the collocation points (default: the run's seed + 4242); another "
                          "value redraws them, to see how much of the reference is its sample")
+    ap.add_argument("--grid", default=None,
+                    help="NSxNMU, e.g. 96x42: interior collocation points on the tensor grid of NS "
+                         "Chebyshev-Gauss nodes in s (log rho) and NMU Gauss-Legendre nodes in mu, "
+                         "at random azimuths, instead of --n-coll random points.  The nodes crowd "
+                         "towards both spheres and both poles, which a random sample leaves almost "
+                         "empty (see grid_points)")
     ap.add_argument("--tag", default="",
                     help="suffix of the output files, specref_nonlinear_<tag>.*, so variants do not "
                          "overwrite the reference")
@@ -509,6 +539,15 @@ def main(argv=None):
     if a.seed is not None:
         print(f"[specref] collocation points drawn with seed {a.seed} (default {cfg.seed + 4242})")
     batch = make_batch(jax.random.PRNGKey(cfg.seed + 4242 if a.seed is None else a.seed), cfg_s)
+    if a.grid:
+        ns, nmu = (int(v) for v in a.grid.lower().split("x"))
+        batch["coll"] = grid_points(jax.random.PRNGKey(cfg.seed + 4243 if a.seed is None else a.seed + 1),
+                                    cfg_s, ns, nmu)
+        print(f"[specref] interior points on a grid: {ns} Chebyshev-Gauss nodes in log rho x {nmu} "
+              f"Gauss-Legendre nodes in mu = {ns * nmu} points (innermost rho - rho_in = "
+              f"{float(jnp.min(jnp.linalg.norm(batch['coll'], axis=1))) - cfg.rho_in:.1e}, "
+              f"smallest polar angle {np.degrees(np.arccos(np.polynomial.legendre.leggauss(nmu)[0][-1])):.2f} deg)",
+              flush=True)
     tag = ("nonlinear" if a.nonlinear else "linear") + (f"_{a.tag}" if a.tag else "")
     npz = os.path.join(a.run, f"specref_{tag}.npz")
     if a.reuse and os.path.exists(npz):
