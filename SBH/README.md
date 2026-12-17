@@ -4788,6 +4788,41 @@ switch to a single hole we forget about the other templates."
 6. Still to build for the aim, the radiation outside: a wave diagnostic at fixed radii (the quadrupole part of
    the curvature against t), and runs long enough for it (the ringing of a hole of mass 1 has a period of about 17).
 
+**The user's plan for the switch time (17 Dec, night).** "I see that rounding that close is not feasible. But we
+should wait at least until both exclusion regions are more or less covered by the new exclusion zone, so that
+there is not a big jump on the adjustment to the new template. From the pictures it seems to me that we need to
+wait until 4.5 if possible." And: "So we could keep evolving the two holes and then try what is best merging at
+different times."
+
+1. **How far the two holes can go:** the run 1.6 apart has its punctures 0.5 apart at t = 4.2, where `--stop_sep`
+   ends it (the ansatz's shift term); t = 4.5 is beyond that. Queued: the main run (16000 iterations) on to t = 3.5
+   and t = 4.0 (jobs 1199480, 1199481, after 1199467), and the 4000-iteration run on to t = 4.25 (job 1199482).
+2. **Single holes from different times, everything else equal** (core 0.5, hand-off sphere 0.6, template mass
+   starting at 1.02, 16000 iterations, two windows each; rows 106 - 110): from the main run at t = 3, 3.5, 4
+   (jobs 1199483, 1199484, 1199485, each after its window exists) and from the 4000-iteration run at t = 3.5 and 4
+   (jobs 1199487, 1199488), beside row 104 (from it at t = 3). To compare: the horizon mass at the hand-off against
+   the two-hole run's, the first window's loss, the seams, the Hawking masses.
+3. **Is the new exclusion zone over the old ones?** With a core of 0.5 and the old cores of 0.05 about punctures at
+   +-0.437 (t = 3), +-0.360 (3.5), about +-0.28 (4): covered with a margin of 0.01, 0.09, 0.17. In the picture the
+   user looked at (`zt_single_hole_punctures.png`) the single hole still had its core of 0.1.
+4. **The jump at the hand-off before any training** (`--self_check`, the fresh single hole minus the two-hole
+   state on the hand-off slice outside 0.6, rms; run 1.6 apart, 4000 iterations):
+
+   | hand-off at t = | gt | At | chi | Khat | Ghat | alpha | beta |
+   |---|---|---|---|---|---|---|---|
+   | 2.5 | 1.7e-2 | 7.9e-2 | 2.3e-2 | 3.3e-2 | 3.4e-2 | 5.4e-2 | 2.5e-2 |
+   | 3.0 | 2.0e-2 | 6.5e-2 | 1.8e-2 | 2.7e-2 | 3.8e-2 | 6.2e-2 | 2.2e-2 |
+   | 3.5 | 2.2e-2 | 5.0e-2 | 1.4e-2 | 1.5e-2 | 3.8e-2 | 6.4e-2 | 2.4e-2 |
+
+   Waiting does shrink the jump in the curvature (At, Khat) and in chi, by 1.6 to 2.1 from t = 2.5 to 3.5, as the
+   user expects; in the gauge (lapse, shift, Ghat) and in gt it does not shrink: that part is the new template's
+   own gauge state (its time and mass) against the two-hole run's, and would need the template adjusted, not a
+   later time.
+5. Probes of the core of 0.5 (500 iterations): held 6.3e-3 (from 1.6 apart at t = 3) and 5.3e-3 (from 1.2 apart at
+   t = 2), the hand-off term carrying them; both passed.
+6. Row 101 (core 0.1) ended at t = 3.5: held 1.2e-3 at the end of its last window with the Einstein part at 3.5e-6:
+   the spikes at the punctures, as above.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

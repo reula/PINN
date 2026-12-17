@@ -671,4 +671,12 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    over the inside of the common horizon and frozen centres. Job 1199413 cancelled (row 101 beyond t = 3.5).
    TO BUILD: wave diagnostic at fixed radii; re-adjusting the template at 1% (needs `--merge_from` from a
    single-hole run: `load_run` skips the merge flags today).
+65. 2026-12-17, 22:30. THE USER: not 1% (not feasible); wait until the new exclusion zone covers both old ones, "until
+   4.5 if possible"; "keep evolving the two holes and then try what is best merging at different times". DONE:
+   two-hole runs queued on (main 16000: 1199480 to t = 3.5, 1199481 to t = 4; 4000: 1199482 to t = 4.25; the stop
+   rule ends them at t = 4.2); single holes with core 0.5 from t = 3, 3.5, 4 of the main run (1199483 - 1199485)
+   and from t = 3.5, 4 of the 4000 run (1199487, 1199488): rows 106 - 110, beside 104. README has the table of the
+   untrained jump against the hand-off time (curvature part shrinks, gauge part does not). NEXT: grade each with
+   `geom_stage.sh RUN PARENT WINDOW 1.02 0.6` (edit its `--r_min 0.1` to 0.5 for the core runs!) and
+   `plot_ax_merger.py`; one table of hand-off error against switch time for the user.
 
