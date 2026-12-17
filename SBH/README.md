@@ -4498,6 +4498,41 @@ and the stage was started from one time each: nothing told which time is right. 
 4. First sign from the stage (from the run 1.2 apart at t = 2, window 0 in flight): held 1.3e-4 at iteration 3000
    (hand-off term 6.2e-5), a thousand times above a two-hole first window: switching that early may be too early.
 
+**The constraints in the z-t plane, with the horizons and the templates (the user, 17 Dec: "a plot on the z-t plane
+of the constraint violation and the trapped horizon and the places for the templates").** `--eval_geom` now also
+stores, at every evaluated time, the loss summand and the constraints chi H and |chi M| on the z axis (rho = 0, 601
+points in |z| <= `--geom_axis_z`, default 3: `axis_z`, `axis_q`, `axis_chiH`, `axis_chiM`, NaN inside the cores), and
+`tools/plot_ax_zt.py OUT.png "LABEL=RUN/geom.npz[+RUN2/geom.npz]" ... [--zmax Z]` draws them: log10 in colour, z
+across, t upwards, each window its own block; black line and white band: the template centre (puncture) and its
+core; white dotted: |z - z_c| = r_c, where the template's weight is 1/e; cyan: where each apparent horizon meets
+the axis; cyan dashed: the common horizon. Two files joined by "+" share the axes (a two-hole run and its
+single-hole stage). For the picture the runs were evaluated with `--geom_nt 26` (every 0.01; scratch `geom_zt.sh`,
+files `geom_zt.npz`). `plots/2026-12-17/zt_constraints_close_runs.png`: the two 4000-iteration close runs to
+t = 2.5 and the 16000-iteration run 1.6 apart to t = 1.5. rms on the axis, outside every horizon | inside one:
+
+| run | window 0 | t = 1 - 1.25 | t = 1.5 - 1.75 | t = 2 - 2.25 | t = 2.25 - 2.5 |
+|---|---|---|---|---|---|
+| 1.6 apart, 4000 its, chi H | 1.2e-4 / 4.5e-5 | 2.9e-4 / 2.2e-4 | 5.3e-4 / 3.7e-4 | 5.8e-4 / 5.4e-4 | 4.5e-4 / 8.4e-4 |
+| 1.6 apart, 4000 its, chi M | 5.7e-5 / 3.4e-5 | 2.3e-4 / 5.3e-4 | 4.3e-4 / 1.2e-3 | 7.0e-4 / 1.3e-3 | 6.7e-4 / 1.8e-3 |
+| 1.2 apart, 4000 its, chi H | 8.5e-5 / 3.5e-5 | 3.3e-4 / 4.2e-4 | 4.9e-4 / 6.5e-4 | 6.4e-4 / 8.7e-4 | 1.9e-3 / 2.1e-3 |
+| 1.2 apart, 4000 its, chi M | 6.3e-5 / 6.2e-5 | 4.8e-4 / 4.4e-4 | 6.8e-4 / 1.5e-3 | 1.2e-3 / 2.6e-3 | 1.7e-3 / 5.2e-3 |
+| 1.6 apart, 16000 its, chi H | 1.1e-5 / 1.0e-5 | 7.0e-5 / 3.4e-5 | | | |
+| 1.6 apart, 16000 its, chi M | 9.5e-6 / 5.5e-6 | 1.1e-4 / 8.6e-5 | | | |
+
+What the picture shows:
+
+1. The constraints jump at every seam: each window has its own pattern, nearly stationary in t inside the window
+   (vertical stripes, the zeros of the error), and the next window starts with another one.
+2. The momentum constraint grows fastest next to the cores, on the inner side of each horizon (between a puncture
+   and the other hole): from t = 1 on it is 2 to 3 times larger inside the horizons than outside. The violation
+   that grows towards the merger is mostly trapped.
+3. Nothing marks the template's edge |z - z_c| = r_c: the weight is smooth there. What does show, in the
+   16000-iteration run, is a thin line near |z| = 2.2: the other template's table edge (r = 3 from the far
+   puncture), the ring seen before at the 1e-8 level of the loss.
+4. Outside the common horizon, at the time it forms, chi H and chi M are 5e-4 to 7e-4 in the run 1.6 apart (4000
+   iterations): the accuracy of what the single-hole stage is handed.
+5. 16000 iterations lower both constraints by a factor 10 in window 0 and by 3 to 4 at t = 1 - 1.25.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

@@ -613,4 +613,10 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    decides the switch time. The stage from the run 1.2 apart at t = 2 (row 95) is slow in its first window (held
    1.3e-4 at iteration 3000). In flight: 1199357 (row 95), 1199362 (row 97, 64000 iterations); pending: 1199360
    (row 96), 1199017 (row 94, windows 6 - 8).
+58. 2026-12-17, 01:30. The user approved items 1 - 5 of the switch-time plan ("Good in all points") and asked for
+   "a plot on the z-t plane of the constraint violation and the trapped horizon and the places for the templates".
+   DONE: `--eval_geom` stores the constraints on the z axis at every time (`axis_*`, `--geom_axis_z`), new tool
+   `tools/plot_ax_zt.py` ("+" joins a two-hole run and its stage on one axis), plot
+   `plots/2026-12-17/zt_constraints_close_runs.png`, README. Use this plot for the stage too when its windows exist
+   (two-hole run + stage in one row), and `geom_zt.sh RUN ID_FILE` (scratch; `--geom_nt 26`) for the fine sampling.
 
