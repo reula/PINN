@@ -4450,6 +4450,37 @@ chi 2.0e-2, alpha 4.3e-2, At 5.3e-2; 1.2 apart: chi 1.3e-2, alpha 2.3e-2, At 3.7
 the nearest hand-off points are 0.09 from a puncture. What to look at: the horizon mass against M_ADM, and
 Kretschmann on the horizon x (4/3) M_irr^4 going to 1 (the ring-down).
 
+**16 Dec, 21:30: the runs 6 apart are cancelled (the user: "we can cancel the 6 apart and concentrate on this").**
+Jobs 1198530 - 1198536 and 1198737, 1198738, 1198848 - 1198852 cancelled. Where they ended, for the record: the
+4000-iteration run at t = 6.75 (27 windows; z_c = 2.098, velocity -0.177, mu 0.5257; held best 1.1e-7 .. 2.5e-7 in
+windows 14 - 21, then rising again: 4.5e-7, 8.6e-7, 1.3e-6, 1.6e-6 in windows 23 - 26; no common horizon to t = 4,
+not evaluated after); the 16000-iteration run at t = 2 (8 windows; held best 2.6e-9, 5.0e-9, 5.7e-9, 7.5e-9, 1.3e-8,
+1.3e-8, 8.3e-8, 8.2e-8, and 2.7e-7 at iteration 11250 of window 8). The last numbers answer the question left open by
+the window-8 tests: the hump of windows 6 - 9 is there with 16000 iterations per window too, 6 to 20 times lower.
+Final copies in `eval_data/`.
+
+**Is 16000 iterations a plateau? (the user, 16 Dec: "even at 16000 iterations we are not reaching any plateau
+yet").** The 16000-iteration run 1.6 apart, window by window (train loss; slope = d ln L / d ln iteration):
+
+| window | t | held at 4000 / 8000 / 12000 / 16000 | slope 4000 - 8000 | slope 12000 - 16000 | fall in the last 4000 |
+|---|---|---|---|---|---|
+| 0 | 0 - 0.25 | 9.9e-8 / 1.1e-8 / 3.1e-9 / 1.4e-9 | -3.2 | -2.4 | x 2.0 |
+| 1 | 0.25 - 0.5 | 1.7e-7 / 2.3e-8 / 6.6e-9 / 3.8e-9 | -2.9 | -2.4 | x 2.0 |
+| 2 | 0.5 - 0.75 | 6.4e-8 / 1.5e-8 / 7.6e-9 / 9.1e-9 | -2.2 | -1.3 | x 1.4 |
+| 3 | 0.75 - 1 | 8.6e-8 / 2.5e-8 / 1.2e-8 / 8.6e-9 | -2.0 | -0.8 | x 1.3 |
+| 4 | 1 - 1.25 | 1.9e-7 / 8.2e-8 / 3.1e-8 / 4.8e-8 | -1.7 | -0.2 | x 1.05 |
+
+1. In windows 0 and 1 the user is right: the loss still falls like iteration^-2.4 at 16000, a factor 2 per 4000
+   iterations, with no sign of a floor.
+2. From window 2 on the fall slows, and window 4 is flat over its last 4000 iterations (and noisy: 3.1e-8, 7.1e-8,
+   4.8e-8 at 12000, 14000, 16000), with the end-slice part carrying the loss (3.6e-8 of 4.8e-8). So the later
+   windows do stop, at a level that rises from window to window, and more iterations alone will not move them much.
+3. Test queued (job 1199362, row 97): window 0 of the run 1.6 apart with 64000 iterations
+   (`ax2_T025_d16_P02_cluster_keepH_opencore_rmin005_move_mu_iters64000`, ~12 h): where is the floor of the first
+   window (the power law would give 5e-11)? Its first 16000 iterations repeat the run's (the same key).
+4. Not yet tested: whether a lower first window lowers the later ones (the level of windows 2 - 4 may come from the
+   window before, through the hand-off, or from the approach of the holes).
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

@@ -596,4 +596,11 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    16000-iteration run in window 8); the user has not said whether to cancel them.
    TO DO: grade the stage (horizon mass against M_ADM, Kretschmann on the horizon -> 1, loss plot); when row 94 has
    its common horizon, the stage from it (the run to keep); evaluate with `geom_close.sh` (scratch) each time.
+56. 2026-12-16, 21:35. The user: "we can cancel the 6 apart and concentrate on this. Notice that even at 16000
+   iterations we are not reaching any plateau yet." DONE: every job of rows 83 and 90 cancelled (they ended at
+   t = 6.75 and t = 2; final copies in eval_data; README), their two watchers stopped. THE CLOSE RUNS ARE THE ONLY
+   LINE NOW. On the plateau: true in windows 0, 1 of row 94 (slope -2.4 at 16000 iterations), not in windows 2 - 4
+   (window 4 flat and noisy over its last 4000); README table. Row 97 queued: window 0 with 64000 iterations (job
+   1199362). OPEN, for the user: whether the main line goes to more iterations per window (32000 = 6 h per
+   window), given that the later windows flatten. The stage probes (1199356, 1199359) started at 21:27.
 
