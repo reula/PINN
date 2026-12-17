@@ -1150,7 +1150,13 @@ if a.eval_geom:
     def find_horizon(P, win, t, c, coef, r_lo=None, r_hi=1.2):
         """Newton on the Legendre coefficients; coef None: start from the sphere where the mean outgoing expansion
         changes sign, searched outward from r_lo (default r_min) to r_hi. Returns (coef, max |expansion| at the
-        nodes) or (None, nan)."""
+        nodes) or (None, nan). A surface is accepted only if its radius stays in (0, r_hi] at every angle: the
+        expansion also tends to zero at infinity, and on 16 Dec the continuation of a common horizon "converged"
+        there (M_irr -1.3e7, 5.8e6) for seven times in a row."""
+        mu_n = np.linspace(-1.0, 1.0, 201)
+        inside = lambda cf: (np.all(np.isfinite(np.asarray(cf))) and
+                             0.0 < np.min(np.polynomial.legendre.legval(mu_n, np.asarray(cf))) and
+                             np.max(np.polynomial.legendre.legval(mu_n, np.asarray(cf))) <= r_hi)
         if coef is None:
             rs = np.linspace(max(a.r_min, 0.05) if r_lo is None else r_lo, r_hi, 60)
             m = np.asarray(mean_exp_jit(P, win, t, c, jnp.asarray(rs)))
@@ -1166,6 +1172,8 @@ if a.eval_geom:
             if float(jnp.max(jnp.abs(Rv))) < 1e-11:
                 break
             coef = coef - jnp.linalg.solve(J, Rv)
+            if not inside(coef):                              # left the search region: no surface
+                return None, np.nan
         if not float(jnp.max(jnp.abs(Rv))) < 1e-8:            # not converged: no surface
             return None, np.nan
         return coef, float(jnp.max(jnp.abs(Rv)))
