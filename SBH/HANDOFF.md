@@ -583,4 +583,17 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    window 17, 16000-iteration run in window 4); the user has still not said whether to cancel them.
    TO DO at each job's end: rsync, scratch `geom_close.sh RUN ID_FILE`, plots as in `plots/2026-12-16/`; at the
    first common horizon the single-hole stage.
+55. 2026-12-16, 21:10. THE COLLISION IS THERE. Both 4000-iteration close runs reached t = 2.5: common horizon first
+   found at t = 2.10 (1.6 apart; M_irr 0.968 -> 0.998 at t = 2.5, M_ADM 1.0201) and at t = 1.25 (1.2 apart; 0.973
+   -> 1.0116 at t = 2.25). Window 9 of the run 1.2 apart is wrong (horizon mass 1.0246 > M_ADM 1.0140): trust it to
+   t = 2.25. The held loss doubles per window from t = 1 (9e-6 at t = 2.5 in the run 1.6 apart). `--eval_geom`
+   corrected: a horizon is accepted only inside its search region (the common-horizon Newton had converged at
+   infinity; commit 6950f9f, pulled on Mendieta). New tool `tools/plot_ax_merger.py`. README "Closer and faster".
+   QUEUED: the single-hole stage from both (rows 95, 96): probes 1199356 (from 1.2 apart at t = 2) and 1199359
+   (from 1.6 apart at t = 2.5), chains 1199357 - 1199358 and 1199360 - 1199361 after them; `--merge_rs 0.6`,
+   `--mu_init` = M_ADM. The 16000-iteration run 1.6 apart (row 94) is in window 5 (job 1199016), then 1199017
+   (windows 6 - 8: its common horizon), 1199018. The runs 6 apart go on (scout in window 26, t = 6.5, z_c = 2.14;
+   16000-iteration run in window 8); the user has not said whether to cancel them.
+   TO DO: grade the stage (horizon mass against M_ADM, Kretschmann on the horizon -> 1, loss plot); when row 94 has
+   its common horizon, the stage from it (the run to keep); evaluate with `geom_close.sh` (scratch) each time.
 

@@ -3769,7 +3769,9 @@ the Hawking mass about the puncture is m at every radius. At t = 0 the run is th
 t = 0 values are theirs. Not yardsticks (they depend on the slicing and the coordinates, they describe the
 network's solution): the horizon's coordinate radius and shape, the proper distance, the Hawking mass on coordinate
 spheres at t > 0; about the origin at large R it tends to the ADM mass 2 m, with the amplification R / 2M of the
-field errors known from the 1D case. `tools/plot_ax_geom.py OUT.png NAME=GEOM.npz ...` plots them and prints the tables.
+field errors known from the 1D case. `tools/plot_ax_geom.py OUT.png NAME=GEOM.npz ...` plots them and prints the tables;
+`tools/plot_ax_merger.py OUT.png "NAME=GEOM.npz[,M_ADM]" ...` (16 Dec) draws the outlines of the two horizons and of the
+common horizon in the (z, rho) plane and the horizon masses against t.
 
 Validation with one hole (`ax_T05_rinB_cluster_hw_keepH_zc15`, the hole at z = 1.5, two windows;
 `plots/2026-12-11/geom_one_hole_zc15.png`): M_irr = 0.5000000 at t = 0 (horizon at r = 0.25, the exact value)
@@ -4386,7 +4388,69 @@ horizon is expected between t = 1 and 2 from 1.6 apart and before t = 1 from 1.2
 Plots: `plots/2026-12-16/loss_close_runs_t1.png`, `geom_close_runs_t1.png`, `close_d16_t1.png`, `close_d12_t1.png`,
 `invariants_close_d12_t1.png`.
 
-**What follows.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
+**16 Dec, 21:00: THE COLLISION. Both 4000-iteration runs reached t = 2.5 and both have a common horizon.**
+
+| | 1.6 apart | 1.2 apart |
+|---|---|---|
+| common horizon first found (`--geom_nt 6`: every 0.05) | t = 2.10 (none at 2.05) | t = 1.25 (none at 1.20) |
+| its M_irr when first found | 0.967932 | 0.972775 |
+| its M_irr at the window ends | 0.9857 (2.25), 0.9984 (2.5) | 0.9917 (1.5), 0.9990 (1.75), 1.0060 (2), 1.0116 (2.25), 1.0246 (2.5) |
+| M_ADM of the data | 1.020149 | 1.013985 |
+| its radius about the origin, equator / pole | 0.452 / 1.035 at t = 2.1; 0.649 / 1.048 at t = 2.5 | 0.389 / 0.912 at t = 1.25; 0.672 / 0.957 at t = 2; 0.787 / 0.974 at t = 2.5 |
+| punctures at | z = +-0.5776 (t = 2.1), +-0.5145 (t = 2.5) | z = +-0.5243 (t = 1.25), +-0.3629 (t = 2.5) |
+| proper distance between the two horizons then | 2.11 | 2.29 |
+| held best, windows 4 - 9 | 2.7e-7, 4.8e-7, 9.2e-7, 1.9e-6, 4.0e-6, 9.1e-6 | 5.9e-7, 1.1e-6, 1.9e-6, 4.4e-6, 9.3e-6, 5.2e-5 |
+| max of M_irr/M_irr(0) - 1 of the two holes | 4.1e-3 / 2.0e-3 | 9.7e-3 to t = 2.25, 2.7e-2 in window 9 |
+| grid at t = 2.5: loss summand mean / max | 1.2e-7 / 7.4e-5 | 7.7e-7 / 8.0e-4 |
+
+1. So the holes 1.6 apart "meet" at t = 2.1 and the holes 1.2 apart at t = 1.25: the user's "around t = 2, at most".
+   The first common horizon is a peanut (equator 0.45, poles 1.04), it grows fast at first (0.968, 0.978, 0.983,
+   0.986 in steps of 0.05, as a newly formed outer horizon does) and rounds off. The two individual horizons go on
+   existing inside it and keep their masses. `plots/2026-12-16/merger_close_runs.png` (new tool
+   `tools/plot_ax_merger.py OUT.png "LABEL=RUN/geom.npz,M_ADM" ...`: outlines of the horizons in the (z, rho) plane
+   and the masses against t).
+2. **How good are these runs at the merger?** Not as good as before it. The held loss doubles every window from
+   t = 1 on (1.6 apart: 2.5e-7 at t = 1, 9.1e-6 at t = 2.5), the loss sits at the punctures (mean 6.7e-6 within 0.3
+   of one at t = 2.5), the constraints are 3e-4 (chi H) and 6e-4 .. 2e-3 (chi M) rms, the Kretschmann scalar is
+   reflection symmetric only to 2.8e-2. In the run 1.2 apart the LAST WINDOW IS WRONG: the common horizon's mass
+   jumps at the seam to 1.0198 and reaches 1.0246, above M_ADM = 1.0140, which no horizon can (the individual masses
+   jump by 2% there too; held 5.2e-5). That run is to be trusted to t = 2.25 at most. In the run 1.6 apart the
+   common horizon's mass stays 2% below M_ADM and still rises at t = 2.5.
+3. The 16000-iteration run 1.6 apart is at t = 1.25: held best 1.4e-9, 3.8e-9, 6.4e-9, 8.2e-9, 2.6e-8 (window 5 at
+   iteration 9000: 6.6e-8): 30 to 60 times below the 4000-iteration run, and rising in the same way. Its common
+   horizon is expected in its window 8 (jobs 1199017, 1199018).
+4. **A fault of the horizon search found and corrected.** In the run 1.2 apart the first evaluation printed a common
+   horizon of M_irr -1.3e7 and 5.8e6 at seven times (t = 1.15 - 1.5): the Newton iteration had run off to infinity,
+   where the expansion also vanishes, and each time started from the previous one. `find_horizon` now accepts a
+   surface only if its radius stays in (0, r_hi] at every angle (the common horizon: r_hi = 6). After the fix: none
+   at t = 1.15, 1.2, found from 1.25 on; the run 1.6 apart is unchanged.
+5. `plots/2026-12-16/loss_close_runs_t25.png`, `geom_close_runs_t25.png`, `close_d16_t25.png`, `close_d12_t25.png`,
+   `invariants_close_d16_t25.png`, `invariants_close_d12_t2.png`.
+
+**The single-hole stage from the merged state (queued 16 Dec, 21:05; TRIES rows 95, 96).** As the user set on 11
+Dec ("Stop near the collision, after that we should switch to a single black hole"), `--merge_from`:
+
+| | from the run 1.2 apart | from the run 1.6 apart |
+|---|---|---|
+| hand-off | end of window 7, t = 2 | end of window 9, t = 2.5 |
+| common horizon there, equator / pole | 0.672 / 0.957 | 0.649 / 1.048 |
+| punctures there (their cores reach 0.05 further) | +-0.429 | +-0.514 |
+| `--merge_rs` (no hand-off point inside) | 0.6 | 0.6 |
+| `--mu_init` (the data's M_ADM; trained from there) | 1.014 | 1.02 |
+| template time at the hand-off | 1.806 | 2.212 |
+| run | `axm_from_d12_P02_t2_rs06` | `axm_from_d16_P02_t25_rs06` |
+| probe in `short` (500 iterations) | 1199356 | 1199359 |
+| jobs, four windows of 0.25 each, 4000 iterations | 1199357 (to t = 3), 1199358 (to t = 4) | 1199360 (to t = 3.5), 1199361 (to t = 4.5) |
+
+Other flags: `--open_core --r_c 2 --r_min 0.1 --inner_hw 0.3 --tpl_mu`, the base without `--r_c 1 --r_min 0.05
+--inner_hw 0.15`. `--self_check` on the mini with both: 400 hand-off points at |x| = 0.626 .. 24, none inside 0.6,
+the two-hole state finite there; the untrained one-hole ansatz differs from it by 1.3e-2 .. 5.3e-2 rms (1.6 apart:
+chi 2.0e-2, alpha 4.3e-2, At 5.3e-2; 1.2 apart: chi 1.3e-2, alpha 2.3e-2, At 3.7e-2) and by 1e-5 .. 8e-4 beyond
+|x| = 10; gradient finite. The room for the hand-off sphere is narrow in the run 1.6 apart (0.564 < 0.6 < 0.649):
+the nearest hand-off points are 0.09 from a puncture. What to look at: the horizon mass against M_ADM, and
+Kretschmann on the horizon x (4/3) M_irr^4 going to 1 (the ring-down).
+
+**What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
 
