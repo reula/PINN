@@ -4481,6 +4481,23 @@ yet").** The 16000-iteration run 1.6 apart, window by window (train loss; slope 
 4. Not yet tested: whether a lower first window lowers the later ones (the level of windows 2 - 4 may come from the
    window before, through the hand-off, or from the approach of the holes).
 
+**When to switch from two holes to one? (the user, 17 Dec: "are you also continuing the run with the two holes? It
+is not clear when to switch from the two to the single.")** Until this question the two-hole runs ended at t = 2.5
+and the stage was started from one time each: nothing told which time is right. What pulls each way:
+
+1. Later is better for the stage: the common horizon grows and rounds off (equator / pole 0.45 / 1.04 at t = 2.1,
+   0.65 / 1.05 at t = 2.5 in the run 1.6 apart), so the sphere `--merge_rs` has more room between the punctures'
+   cores and the horizon, and the one-hole template is closer to the state it must continue.
+2. Earlier is better for the two-hole run: its held loss doubles every window near the merger (9e-6 at t = 2.5), and
+   its ansatz holds only down to a puncture separation of about 0.5 (1.03 at t = 2.5, falling 0.31 per unit time:
+   reached near t = 4.2).
+3. So the two-hole run 1.6 apart (4000 iterations) is continued to t = 3.5 (jobs 1199366, 1199367, two windows
+   each, `--stop_sep 0.5` as before). It gives (a) later hand-off times to try (t = 3, 3.5) once their horizons are
+   evaluated, and (b) the two-hole solution on t = 2.5 - 3.5 to compare the stage from t = 2.5 against: the common
+   horizon's mass and shape and the Hawking masses from both, the direct test of the switch.
+4. First sign from the stage (from the run 1.2 apart at t = 2, window 0 in flight): held 1.3e-4 at iteration 3000
+   (hand-off term 6.2e-5), a thousand times above a two-hole first window: switching that early may be too early.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

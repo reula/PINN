@@ -605,4 +605,12 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    window), given that the later windows flatten. The stage probes (1199356, 1199359) started at 21:27.
    21:40: both stage probes ended well (500 iterations: held 2.2e-3 and 3.4e-3, the hand-off term carries it and
    falls: 4.4e-3 -> 1.6e-3, 9.1e-3 -> 2.2e-3); jobs 1199357, 1199360 released. Watcher: scratch `watch_stage.sh`.
+57. 2026-12-17, 00:45. The user: "are you also continuing the run with the two holes? It is not clear when to
+   switch from the two to the single." It was not being continued; now it is: row 98, the 4000-iteration run 1.6
+   apart on to t = 3.5 (jobs 1199366, 1199367). PLAN: evaluate its horizons at t = 3 and 3.5 (`geom_close.sh`),
+   start the stage from those times too (`--merge_rs` from the geometry), and compare the stage from t = 2.5 (row
+   96) with the two-hole run on t = 2.5 - 3.5 (common horizon mass and shape, Hawking masses): that comparison
+   decides the switch time. The stage from the run 1.2 apart at t = 2 (row 95) is slow in its first window (held
+   1.3e-4 at iteration 3000). In flight: 1199357 (row 95), 1199362 (row 97, 64000 iterations); pending: 1199360
+   (row 96), 1199017 (row 94, windows 6 - 8).
 
