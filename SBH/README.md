@@ -4537,6 +4537,43 @@ What the picture shows:
    iterations): the accuracy of what the single-hole stage is handed.
 5. 16000 iterations lower both constraints by a factor 10 in window 0 and by 3 to 4 at t = 1 - 1.25.
 
+**Are the templates too wide? (the user, 17 Dec: "I think we are taking too wide templates. Can you show other
+quantities the same way to check that?")** `--eval_geom` now also stores on the axis the same residuals with the
+NETWORK SWITCHED OFF (the superposed templates alone, with the trained centres and mass: `axis_q0`, `axis_chiH0`,
+`axis_chiM0`) and alpha, chi, Khat, beta^z with and without the network (`axis_fields`, `axis_fields0`), and
+`plot_ax_zt.py` has `--panels` (chiH, chiM, q; chiH0, chiM0, q0; net_alpha, net_chi, net_Khat, net_betaz = what the
+network adds; W_other = the weight of the farther template at each point) and `--wrap N`.
+`plots/2026-12-17/zt_templates_d16.png`, `zt_templates_d12.png` (the two 4000-iteration runs, nine panels each).
+
+| run 1.6 apart, 4000 iterations | t = 0.5 | t = 1 | t = 1.5 | t = 2 | t = 2.5 |
+|---|---|---|---|---|---|
+| puncture at +- | 0.790 | 0.741 | 0.671 | 0.593 | 0.514 |
+| weight of each template at the midpoint z = 0 | 0.54 | 0.58 | 0.64 | 0.70 | 0.77 |
+| weight of each template at the OTHER puncture | 0.08 | 0.11 | 0.16 | 0.24 | 0.35 |
+| alpha at z = 0: templates alone -> with the network | 0.606 -> 0.610 | 0.584 -> 0.607 | 0.542 -> 0.604 | 0.477 -> 0.599 | 0.398 -> 0.583 |
+| the network adds to ln alpha: z = 0 / 0.4 inside the puncture / 0.4 outside it | +0.006 / +0.006 / 0.000 | +0.039 / +0.043 / -0.002 | +0.109 / +0.119 / +0.009 | +0.229 / +0.240 / +0.034 | +0.381 / +0.387 / +0.065 |
+| the network adds to ln chi: the same three places | +0.019 / +0.022 / +0.014 | +0.109 / +0.123 / +0.067 | +0.259 / +0.282 / +0.166 | +0.432 / +0.448 / +0.268 | +0.561 / +0.564 / +0.328 |
+| the network adds to Khat: the same three places | +0.003 / -0.003 / +0.007 | -0.010 / -0.032 / +0.004 | -0.060 / -0.087 / -0.013 | -0.145 / -0.162 / -0.038 | -0.238 / -0.243 / -0.064 |
+
+1. **The plots support the user.** Between the holes both templates are at more than half weight from the start
+   (0.54 at the midpoint, 0.77 at t = 2.5), and that is where the network has to work: the superposed templates
+   let the lapse collapse between the holes (0.606 -> 0.398 at z = 0) while in the solution it hardly moves (0.610 ->
+   0.583); the network undoes it, +0.38 in ln alpha, +0.56 in ln chi, -0.24 in Khat by t = 2.5. At the same distance
+   from a puncture on its OUTER side the network adds 6 times less to ln alpha and 4 times less to Khat. In the run
+   1.2 apart the same, sooner and larger (+0.53 in ln alpha at z = 0 at t = 2.5, each template at weight 0.59 on
+   the other puncture). In the 16000-iteration run the additions are the same to 10%: this is what the solution
+   needs from this ansatz, not a training error.
+2. The trained loss sits where that correction is steepest: on the inner side of each core (last panel).
+3. What the plots do not decide: a narrower template has a steeper cut-off next to its own hole. With r_c = 0.5 the
+   weight is already 0.70 at the horizon radius (0.3), and the superposed templates alone leave a largest residual
+   row of 1.74 at t = 0.17 against 0.30 with r_c = 1 (`--self_check`, mini): the network gets less to do between
+   the holes and more around each one. Only a run tells which wins.
+4. **Test queued (17 Dec, rows 99, 100):** the run 1.6 apart, 4000 iterations, with `--r_c 0.5` and with
+   `--r_c 0.7`, everything else as row 92 (`..._move_mu_rc05`, `_rc07`): probes 1199370, 1199374 in `short`, then
+   to t = 2.5 (jobs 1199371 - 1199373, 1199375 - 1199377). Note that `--r_c` is also the scale of the network's
+   weight rho = r^2 / (r^2 + r_c^2): the two change together. To compare with row 92: held loss per window, the
+   constraints (z-t plot), M_irr drift, the time of the common horizon, and what the network adds.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

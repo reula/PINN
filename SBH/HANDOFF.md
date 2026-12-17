@@ -619,4 +619,13 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    `tools/plot_ax_zt.py` ("+" joins a two-hole run and its stage on one axis), plot
    `plots/2026-12-17/zt_constraints_close_runs.png`, README. Use this plot for the stage too when its windows exist
    (two-hole run + stage in one row), and `geom_zt.sh RUN ID_FILE` (scratch; `--geom_nt 26`) for the fine sampling.
+59. 2026-12-17, 03:20. The user: "the white dashed lines are not following the holes" (fixed: one colour per hole;
+   each template's inner 1/e line lies beside the other hole), then "I think we are taking too wide templates. Can
+   you show other quantities the same way to check that?" DONE: `--eval_geom` stores the network-off residuals and
+   four fields with / without the network on the axis; `plot_ax_zt.py --panels ... --wrap N`; plots
+   `zt_templates_d16.png`, `zt_templates_d12.png`. FINDING: yes, the overlap zone is where the network works
+   (README table: +0.38 in ln alpha at the midpoint by t = 2.5, 6 times the outer side; the same at 16000
+   iterations). TEST QUEUED: rows 99, 100, `--r_c 0.5` and `0.7` on the run 1.6 apart (probes 1199370, 1199374;
+   chains 1199371 - 1199373, 1199375 - 1199377). To grade against row 92 with the loss plot, the z-t plots
+   (`geom_zt.sh` needs `--r_c` of the run: edit BASE2), M_irr drift and the common-horizon time.
 

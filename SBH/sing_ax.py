@@ -169,7 +169,10 @@ ap.add_argument("--eval_geom", default=None, metavar="OUT.npz",
 ap.add_argument("--geom_nt", type=int, default=6, help="--eval_geom: times per window, both ends included")
 ap.add_argument("--geom_axis_z", type=float, default=3.0,
                 help="--eval_geom: the loss summand and the constraints chi H, |chi M| are also stored on the z axis, "
-                     "|z| <= this (601 points), at every time: axis_z, axis_q, axis_chiH, axis_chiM (tools/plot_ax_zt.py)")
+                     "|z| <= this (601 points), at every time: axis_z, axis_q, axis_chiH, axis_chiM; the same with the "
+                     "network switched off (the templates alone, trained centres and mass): axis_q0, axis_chiH0, "
+                     "axis_chiM0; and alpha, chi, Khat, beta^z with and without the network: axis_fields, axis_fields0 "
+                     "(tools/plot_ax_zt.py)")
 ap.add_argument("--geom_nl", type=int, default=10, help="--eval_geom: Legendre coefficients of the horizon r = h(cos theta)")
 ap.add_argument("--self_check", action="store_true", help="no training: symmetry and regularity checks of the ansatz")
 argv = sys.argv[1:]
@@ -1190,7 +1193,9 @@ if a.eval_geom:
     out = {k_: [] for k_ in ("t", "window", "coef", "newton", "area", "m_irr", "c_polar", "c_equator", "rms_exp",
                              "hawk_hole", "hawk_origin", "dist", "kret_hor", "common_m_irr", "common_coef",
                              "map_t", "map_kret", "map_spec", "map_eb", "map_ham", "kret_hole", "area_hole",
-                             "centres_t", "map_centres", "axis_q", "axis_chiH", "axis_chiM")}
+                             "centres_t", "map_centres", "axis_q", "axis_chiH", "axis_chiM", "axis_q0",
+                             "axis_chiH0", "axis_chiM0", "axis_fields", "axis_fields0")}
+    AX_F = np.array([AL, CHI, ns["KHAT_IDX"], BETA.start + 2])    # the fields kept on the axis: alpha, chi, Khat, beta^z
     AX_Z = np.linspace(-a.geom_axis_z, a.geom_axis_z, 601)   # the z axis (rho = 0): constraints at every time (z-t maps)
     last = [None] * NH
     last_c = None                                         # the common horizon (two holes), about the origin
@@ -1230,9 +1235,13 @@ if a.eval_geom:
             out["t"].append(t)
             out["centres_t"].append(cn)
             Qa = np.stack([np.full(AX_Z.size, float(t)), np.zeros(AX_Z.size), np.zeros(AX_Z.size), AX_Z], axis=1)
-            _, qa, _, cHa, cMa = grid_jit(Pk, wk, jnp.asarray(Qa[None]))
+            va, qa, _, cHa, cMa = grid_jit(Pk, wk, jnp.asarray(Qa[None]))
+            P0 = dict(Pk, net=jax.tree_util.tree_map(jnp.zeros_like, Pk["net"]))    # network off: the template(s)
+            v0, q0, _, cH0, cM0 = grid_jit(P0, wk, jnp.asarray(Qa[None]))          # alone, trained centres and mass
             in_core = np.abs(AX_Z[:, None] - np.asarray(cn)[None, :, 2]).min(axis=1) < a.r_min
-            for k_, v in (("axis_q", qa), ("axis_chiH", cHa), ("axis_chiM", jnp.sqrt(jnp.sum(cMa ** 2, axis=-1)))):
+            for k_, v in (("axis_q", qa), ("axis_chiH", cHa), ("axis_chiM", jnp.sqrt(jnp.sum(cMa ** 2, axis=-1))),
+                          ("axis_q0", q0), ("axis_chiH0", cH0), ("axis_chiM0", jnp.sqrt(jnp.sum(cM0 ** 2, axis=-1))),
+                          ("axis_fields", va[..., AX_F]), ("axis_fields0", v0[..., AX_F])):
                 v = np.array(v)[0]
                 v[in_core] = np.nan                                      # no network and no points inside a core
                 out[k_].append(v)
@@ -1277,7 +1286,7 @@ if a.eval_geom:
                          for j in (1, 2, 5)) + f"; on the horizon x (4/3) m^4 - 1: {np.nanmax(np.abs(row['kret_hor'][0] * 4 / 3 * MASS ** 4 - 1)):.1e}"),
                   flush=True)
     np.savez(a.eval_geom, r_hole=R_HOLE, r_origin=R_ORIG, mass=MASS, d=a.d, r_min=a.r_min, centres=np.asarray(CENS),
-             axis_z=AX_Z, r_c=a.r_c,
+             axis_z=AX_Z, r_c=a.r_c, axis_field_names=np.array(["alpha", "chi", "Khat", "beta^z"]),
              theta_q=np.asarray(TH_Q), z=G_Z, rho=G_RHO,
              **{k_: np.array(v) for k_, v in out.items() if len(v)})
     print("wrote", a.eval_geom)
