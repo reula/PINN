@@ -2825,6 +2825,37 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          does it move by less than 1.25e-8).  Running on the mini: the chart-free comparison of
          the -1/4 case against l <= 32 (`plots/stage_invariants_l32`) and the loss of that
          reference on fresh samples.
+      23. **-1/4: radial modes do not move the reference, l does; the l <= 32 reference is
+         farther from vacuum than the second stage beyond rho = 3** (2026-12-16/17).
+         *64 radial modes* (`l26_r64_ladder_grid`, job 1199354, l <= 26, 128x54 nodes, 4352
+         unknowns, warm from l <= 26 with 48; 2.6 h): loss on its grid 7.07e-13 (48 radial:
+         2.07e-12), cond 1.6e12.  It differs from the 48-radial one by dh 4.04e-9 (7.8e-9,
+         2.8e-9, 2.5e-10, 1.1e-10 by region) and dlambda 6.0e-11 (1.1e-10, 3.9e-11, 2.6e-11,
+         3.1e-11); l <= 32 differs from either by 6.6e-8 and 3.1e-8.  The second stage is at
+         7.38e-8, 3.66e-8 from it, as from l <= 26 with 48 (7.40e-8, 3.66e-8).  The Ricci
+         residual on the axis fell from 2e-6 .. 6.5e-6 to 7e-7 .. 1.2e-6 near the sphere and
+         from 2e-6 to 1e-8 at rho = 2 (item 22's reading: it was radial); the gauge and lambda
+         parts next to the sphere (6e-6 .. 9e-6, 3e-6) are those of l <= 26.  So the radial
+         truncation is worth 3e-9 in h beyond rho = 3 and nothing in the mass; the angular one
+         is what moves the mass.
+         *Chart-free comparison against l <= 32* (`plots/stage_invariants_l32*`): second stage
+         against the reference, rms over rho 3 - 30: |dlambda|^2 3.8e-8, |d sqrt s|^2 7.2e-10,
+         cross 2.6e-8, K 7.9e-8 (against the one-shell l <= 20 reference of the paper: 1.4e-6
+         rising to 3e-5); first against second stage 1.7e-7, 3.7e-8, 1.2e-7, 8.1e-7; first
+         against the reference 2.0e-7, 3.7e-8, 1.3e-7, 8.2e-7.  Distance to 4-D vacuum by
+         region: reference 3.4e-7, 9.7e-8, 3.0e-8, 8.9e-9; second stage 6.6e-6, 1.8e-8, 4.6e-9,
+         1.35e-9.  Beyond rho = 3 the l <= 32, 48-radial reference is 5 to 7 times FARTHER from
+         vacuum than the second stage (the axis residual above), and 20 times closer inside
+         rho = 3.  At -1/4 this reference is not the better solution in the far field, and
+         beyond rho = 3 the stage's distance to it in h (2.9e-9, 2.9e-10, 1.4e-10) is what 16
+         more radial modes change (2.8e-9, 2.5e-10, 1.1e-10).
+         The loss of the l <= 32 reference on the stage's fresh samples could not be evaluated
+         on the mini (131072 points with 3984 unknowns: killed for memory).
+         Running: 1199355 (l <= 38, 48 radial; three hours in, still in its first step).
+         Queued: 1199365 `l32_r64_ladder_grid` (l <= 32, 64 radial, 128x66 nodes, 5312
+         unknowns, warm from l <= 32; 10 h limit; the largest solve so far, it may not fit the
+         A30).  On the mini: the chart-free comparison against `l26_r64_ladder_grid`, for its
+         distance to vacuum.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
