@@ -603,4 +603,6 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    (window 4 flat and noisy over its last 4000); README table. Row 97 queued: window 0 with 64000 iterations (job
    1199362). OPEN, for the user: whether the main line goes to more iterations per window (32000 = 6 h per
    window), given that the later windows flatten. The stage probes (1199356, 1199359) started at 21:27.
+   21:40: both stage probes ended well (500 iterations: held 2.2e-3 and 3.4e-3, the hand-off term carries it and
+   falls: 4.4e-3 -> 1.6e-3, 9.1e-3 -> 2.2e-3); jobs 1199357, 1199360 released. Watcher: scratch `watch_stage.sh`.
 
