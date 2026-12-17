@@ -661,4 +661,14 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    `watch_core.sh`. NEXT: grade rows 104, 105 against 103, 101 (held spikes gone? horizon unchanged?); then the
    main line's single hole from the 16000-iteration run at t = 3 with the core; decide the template width for
    the main line with the user once the narrow runs pass the collision.
+64. 2026-12-17, 21:00. **THE USER'S DIRECTION (verbatim in README): nothing inside the horizon matters; the aim is
+   the RADIATION OUTSIDE.** Switch to ONE template (the others forgotten), its core a bit inside the horizon, the
+   correct mass, single-hole points; the user would switch when the horizon is spherical to 1%. Measured: 1% at
+   t = 5.4 (1.2 apart) / 6.3 (1.6 apart), e-folding time 1.0; the two-hole ansatz ends at t = 4.2 (punctures 0.5
+   apart) and degrades from t = 3. So: single hole with a core inside the horizon from t = 2 / 3 (rows 105, 104,
+   core 0.5), queued on to t = 5.5 / 6.5 (jobs 1199475 - 1199477, 1199472 - 1199474). Told the user of this
+   difference from "wait until 1%"; if they insist on waiting with two holes, the two-hole code needs a core
+   over the inside of the common horizon and frozen centres. Job 1199413 cancelled (row 101 beyond t = 3.5).
+   TO BUILD: wave diagnostic at fixed radii; re-adjusting the template at 1% (needs `--merge_from` from a
+   single-hole run: `load_run` skips the merge flags today).
 

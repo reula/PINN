@@ -4758,6 +4758,36 @@ with 16000 iterations; the punctures live on inside the single hole.**
 7. The quasi-Newton NaN guard fired twice in the single hole from 1.6 apart at t = 2.5 (iterations 12750 of
    window 0 and 9500 of window 1) and the run went on; before, it would have been lost.
 
+**The user's direction for the single hole (17 Dec, evening).** "The physics is as follows: nothing inside the
+horizons reaches the outside. So it does not matter much what is going on there. So we can wait for the transition
+to a point where the horizon becomes spherical to a 1% say and from there put a template adjusted to that horizon
+(a bit inside) and with the correct mass. We then evolve that configuration with points distributed like for a
+single hole. What we are interested really is on the radiation outside the horizon." And: "At the point where we
+switch to a single hole we forget about the other templates."
+
+1. What the code already does in that sense: `--merge_from` keeps ONE template at the origin (its mass trained,
+   starting at `--mu_init`); the two templates of the two-hole run are dropped, their run is only the target of
+   the hand-off slice outside `--merge_rs`; the points are the single hole's clouds about the origin.
+2. What changes: nothing is to be resolved inside the horizon. The single hole's core (`--r_min`) goes a bit
+   inside the horizon instead of at 0.1: no points on the old punctures (rows 104, 105 are the first runs of this
+   kind, core 0.5).
+3. **When is the horizon spherical to 1%?** Polar / equatorial circumference minus 1 of the 16000-iteration single
+   holes: from the run 1.2 apart 0.280 (t = 2), 0.169 (2.5), 0.103 (3), 0.080 (3.25); from the run 1.6 apart at
+   t = 3: 0.244 (3), 0.191 (3.25), 0.151 (3.5). It decays exponentially with an e-folding time of 1.0 (0.92 to
+   1.04): 2% at t = 4.7 and 1% at t = 5.4 (1.2 apart); 2% at t = 5.6 and 1% at t = 6.3 (1.6 apart).
+4. **The two-hole run cannot wait that long as it is:** its punctures are 0.5 apart at t = 4.2 (`--stop_sep`: the
+   shift term of the ansatz ends there) and at 4000 iterations it degrades from t = 3 on (above). So the bridge
+   from the common horizon to the round horizon is the single hole itself, with its core inside the horizon and
+   the network carrying the deformation (0.24 at t = 3): the hand-off at t = 3 is 0.07% off in horizon mass.
+   Rows 104, 105 are queued on to t = 6.5 and t = 5.5 (jobs 1199472 - 1199474, 1199475 - 1199477, after their
+   first jobs). At 1% the template can be re-adjusted to the horizon (mass = horizon mass, its own time such
+   that its horizon lies on the measured one, core a bit inside): the trained template mass is already close
+   (1.0136 at t = 3.5 against a horizon mass 1.0173, from the run 1.6 apart).
+5. The continuation of the single hole WITHOUT a core over the punctures (row 101 beyond t = 3.5, job 1199413)
+   was cancelled: superseded by row 105.
+6. Still to build for the aim, the radiation outside: a wave diagnostic at fixed radii (the quadrupole part of
+   the curvature against t), and runs long enough for it (the ringing of a hole of mass 1 has a period of about 17).
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
