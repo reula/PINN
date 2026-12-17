@@ -2876,8 +2876,10 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
            from one recurrence (P_k' = P_{k-2}' + (2k-1) P_{k-1}, the same for P''): L steps.
            Checked on `l32_ladder_grid` at 404 points, the poles included: h, Gamma, lambda
            and the three residuals agree with the old evaluation to 1e-16 .. 4e-15.  On the
-           mini, l <= 20 with 12 radial modes on 300 points: first step 152 s and 9.7 GB with
-           the new table; the old one was still compiling after 25 min.
+           mini, l <= 20 with 12 radial modes on 300 points: first step 152 s with the new
+           table, 350 s with the old one; the whole run (one step, then the final loss, the
+           mode table and the files, each compiled anew) 327 s against 4566 s; host memory
+           9.65 GB against 10.86 GB.
          - `--jvp-block N` (default 32, as before): the tangents pushed through the residual at
            once; the refused allocation is the working memory of one block.
          - the Jacobian is transposed on the host, so the device holds one copy.
