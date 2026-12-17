@@ -642,6 +642,6 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    now discards a segment that ends non-finite (both codes). (c) Narrow-template probes done (5.4e-4, 5.6e-4 against
    3.9e-4), chains 1199371 - 1199373, 1199375 - 1199377 pending. (d) Running: 16000-iteration run 1.6 apart in
    window 7 (1199017), two-hole continuation in window 10 (1199366). Pending: 1199018, 1199358, 1199361, 1199367,
-   1199384 (16000-iteration single hole). OPEN for the user: iterations per window (16000 is within x 2 of the
-   floor of window 0); what to do about the hand-off (later switch / smaller sphere / hard hand-off).
+   1199384 (16000-iteration single hole). DECIDED by the user (17 Dec): "stay at 16000 iterations per window". OPEN: what to do
+   about the hand-off (later switch / smaller sphere / hard hand-off), after rows 98 and 101.
 

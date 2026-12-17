@@ -4643,6 +4643,8 @@ NaN: 6000 iterations of nothing at 3.2 s each (5 times slower) until cancelled o
 never saved (history kept in `eval_data`). FIXED in `qn_segment` (both `sing_ax.py` and `sing_1d.py`): a segment
 that ends in non-finite parameters is discarded, its starting point kept, the inverse Hessian rebuilt, a WARNING
 printed (`n_nan` in the counters).
+**Decision (the user, 17 Dec): "stay at 16000 iterations per window".** The main line remains the 16000-iteration
+runs; comparison tests against a 4000-iteration baseline keep 4000.
 
 **Narrow templates: the probes (500 iterations, rows 99, 100).** Held loss 5.4e-4 with r_c = 0.5 and 5.6e-4 with
 0.7, against 3.9e-4 with r_c = 1: at 500 iterations the narrow templates start higher (the steeper cut-off next to
