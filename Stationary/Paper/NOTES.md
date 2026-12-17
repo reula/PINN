@@ -2958,8 +2958,11 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          42 runs; the -1/4 second stage: law 3.5e-8, measured 1.0e-8.  `plots/stage_invariants.*`
          (case -1/4 with `--update`), `plots/error_vs_sqrtloss*` and the three `Paper/figs`
          copies redone; the l <= 20 one-shell versions are in git history (f19f5d5).
-         Not done: the loss of the reference on the stage's fresh samples (131072 points; not
-         tried again on the mini with the leaner evaluation).
+         *Loss of the reference on the stage's fresh samples* (`fresh_sample_loss.py --ref`, on
+         the mini: 5 min and 10 GB with the shared recurrence, where the l <= 32 evaluation
+         had been killed): 4.5e-17, 4.1e-17, 5.1e-17, 3.6e-17, 5.3e-17; the second stage on the
+         same samples 2.1e-13, 9.9e-13, 1.2e-12, 2.3e-13, 4.3e-13: 4700 to 24000 times above.
+         (The l <= 20 grid reference had 1.4e-10 .. 2.0e-10 there.)  One sentence in the paper.
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from
