@@ -2856,6 +2856,35 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          unknowns, warm from l <= 32; 10 h limit; the largest solve so far, it may not fit the
          A30).  On the mini: the chart-free comparison against `l26_r64_ladder_grid`, for its
          distance to vacuum.
+      24. **The two largest -1/4 solves failed for memory; the solver made leaner** (2026-12-17).
+         - 1199355 (l <= 38, 48 radial, 4704 unknowns): killed by the host after 5 h 21 min,
+           still in its first step, at 63.7 GB of resident memory on a 64 GB node.  The l <= 32
+           solve had finished with 63.0 GB, the l <= 26 one with 64 radial modes with 48.3 GB.
+         - 1199365 (l <= 32, 64 radial, 5312 unknowns): the GPU refused one allocation of
+           17.6 GiB while building the Jacobian (24 GB A30).
+         - `l26_r64_ladder_grid` in the chart-free comparison (`plots/stage_invariants_l26_r64*`,
+           not committed): its distance to 4-D vacuum is 5.5e-7, 4.7e-10, 1.1e-10, 3.8e-11 by
+           region, 38 to 41 times below the second stage beyond rho = 3 (l <= 32 with 48
+           radial: 5 to 7 times ABOVE it).  The far field wants the 64 radial modes, the mass
+           wants l: the reference to make is l >= 32 with 64.
+         Causes and changes (`stationary/specref.py`):
+         - `legendre_with_derivs` built every P_l by its own recurrence and differentiated it
+           twice, so the traced program had sum(l) recurrence steps (272 for l <= 32), each
+           carried through the Christoffel symbols, the Ricci tensor and the Jacobian; the
+           time of the first step had grown like sum(l) (30, 47, 80 min for l <= 20, 26, 32,
+           the same 47 min with 64 radial modes).  `legendre_table` gives all P_l, P_l', P_l''
+           from one recurrence (P_k' = P_{k-2}' + (2k-1) P_{k-1}, the same for P''): L steps.
+           Checked on `l32_ladder_grid` at 404 points, the poles included: h, Gamma, lambda
+           and the three residuals agree with the old evaluation to 1e-16 .. 4e-15.  On the
+           mini, l <= 20 with 12 radial modes on 300 points: first step 152 s and 9.7 GB with
+           the new table; the old one was still compiling after 25 min.
+         - `--jvp-block N` (default 32, as before): the tangents pushed through the residual at
+           once; the refused allocation is the working memory of one block.
+         - the Jacobian is transposed on the host, so the device holds one copy.
+         Resubmitted, grid, four shells, warm from `l32_ladder_grid`, `--mem=60G`, 10 h:
+         1199398 `l32_r64_ladder_grid` (128x66 nodes, block 8), 1199399 `l38_ladder_grid`
+         (48 radial, 96x78, block 16), 1199400 `l38_r64_ladder_grid` (6272 unknowns, 128x78,
+         block 8).
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from

@@ -264,6 +264,9 @@ all of its loss on a fresh sample.  Result (14e.20): at -1/6 the grid removes th
 reference moves by 1.6e-9 at most (tag `big_l20_ladder_grid`, the one to quote); at -1/4 it shows
 that l <= 20 is too small a basis (loss 2.1e-10 on the grid); with l <= 32 (`l32_ladder_grid`,
 loss 1.4e-12) the second stage is at 1.25e-8 in h from the reference (14e.22).
+For a large basis lower `--jvp-block` (default 32; 8 for 5000 unknowns on a 24 GB card): it sets the
+device memory of the Jacobian.  Since 2026-12-17 the Legendre functions come from one shared
+recurrence, which removed most of the compilation time and host memory of large l (14e.24).
 
 `scripts/specref_robin_layer.py runs/<run> A.npz ...` (2026-12-14) evaluates the outer Robin
 condition on h of a spectral reference term by term and radius by radius, exactly from its
