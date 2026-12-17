@@ -4650,6 +4650,49 @@ runs; comparison tests against a 4000-iteration baseline keep 4000.
 0.7, against 3.9e-4 with r_c = 1: at 500 iterations the narrow templates start higher (the steeper cut-off next to
 each hole, as the self-check said); no failure. The runs to t = 2.5 are queued behind them.
 
+**The hand-off was under-trained: with 16000 iterations per window the single hole takes over the two-hole horizon
+(17 Dec, row 101).** `plots/2026-12-17/merger_stages_16000.png` (top row: the 16000-iteration single hole; below, the
+two 4000-iteration ones), `loss_stage_16000.png`.
+
+| from the run 1.2 apart at t = 2 | t = 2.00 | t = 2.25 | t = 2.50 |
+|---|---|---|---|
+| two-hole run: common horizon M_irr; equator / pole | 1.0060; 0.672 / 0.957 | 1.0116; 0.727 / 0.962 | (window 9, wrong) |
+| single hole, 4000 iterations: M_irr | 1.0252 | 1.0304 | 1.0329 |
+| single hole, 16000 iterations: M_irr; equator / pole | 1.0053; 0.674 / 0.956 | 1.0081; 0.723 / 0.955 | 1.0103; 0.765 / 0.953 |
+| single hole, 16000 iterations: Hawking mass at r = 5 / 12 / 20 (M_ADM 1.0140) | 1.0127 / 1.0133 / 1.0145 | 1.0135 / 1.0131 / 1.0149 | 1.0144 / 1.0129 / 1.0152 |
+| best held loss of the window ending here: 4000 / 16000 iterations | | 1.1e-4 / 1.7e-6 | 3.5e-5 / 8.5e-7 |
+
+1. The horizon of the 16000-iteration single hole at the hand-off agrees with the two-hole run's common horizon
+   to 7e-4 in mass and 2e-3 in radius, with the same shape (it is NOT round: the single hole represents the
+   peanut-like horizon), and it stays BELOW M_ADM; the seam at t = 2.25 moves the mass by 1e-4 (4000 iterations:
+   7e-4); the Hawking masses hold to 1e-3 where the 4000-iteration run drifted by 2%.
+2. So cause (i) of the list above: the first window of the single hole needs the iterations (64 times lower
+   loss with 4 times the iterations: the hand-off term was still falling steeply at 4000). The 4000-iteration
+   single holes (rows 95, 96) are superseded; row 95 reached t = 4 with M_irr 1.0331 flat since t = 2.75 (1.9% above
+   M_ADM, circumference ratio 1.012), row 96 has held-loss spikes of 1e-2 to 6e-2 in its window 6 (train 3e-5:
+   a spot the training points miss) and runs to its end.
+3. At t = 2.25 the single hole (1.0081) and the 4000-iteration two-hole run (1.0116) differ by 0.35%: the
+   two-hole run's own error there (its window 8, held 1.9e-6, one window before the wrong one).
+
+**The two-hole run 1.6 apart continued to t = 3 (row 98, 4000 iterations): no trouble yet.** Best held 1.0e-5
+(t = 2.5 to 2.75), 1.9e-5 (to 3); punctures at +-0.437 at t = 3, velocity -0.154; common horizon M_irr 0.9985
+(t = 2.5), 1.0079 (2.75), 1.0107 (3.0), below M_ADM = 1.0201; its equator / pole 0.649 / 1.049, 0.719 / 1.045,
+0.766 / 1.033: rounder with time, more room for the hand-off sphere. Individual horizons still there (M_irr 0.587,
+0.584). Windows to t = 3.5 queued (1199367).
+
+**Queued (17 Dec, 12:40; all 16000 iterations per window, the user's setting):**
+1. row 101 continued to t = 3.5 and t = 4.5 (jobs 1199412, 1199413);
+2. row 102, `axm_from_d16_P02_t25_rs06_iters16000`: the single hole from the run 1.6 apart at t = 2.5 (job 1199414,
+   to t = 3): does 16000 also cure the tighter hand-off (equator 0.649, sphere 0.626; 4.1% off at 4000)?
+3. row 103, `axm_from_d16_P02_t3_rs06_iters16000`: the same from t = 3 (window 11; self-check passed on the mini;
+   probe 1199415, then 1199416 to t = 3.5). Rows 102 and 103 on t = 3 to 3.5, and both against the two-hole run
+   itself, are the comparison for WHEN to switch.
+
+**Narrow templates, first three windows (rows 99, 100; 4000 iterations, holes 1.6 apart).** Best held loss per
+window, r_c = 1 / 0.7 / 0.5: window 0: 9.9e-8 / 5.6e-8 / 7.7e-8; window 1: 1.6e-7 / 8.7e-8 / 1.1e-7; window 2:
+1.8e-7 / (running) / 1.6e-7 (at iteration 3500). A modest gain so far (x 1.3 to 1.8), while the holes are still far
+apart; the windows near the collision are the test.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

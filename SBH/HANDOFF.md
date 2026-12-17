@@ -644,4 +644,11 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    window 7 (1199017), two-hole continuation in window 10 (1199366). Pending: 1199018, 1199358, 1199361, 1199367,
    1199384 (16000-iteration single hole). DECIDED by the user (17 Dec): "stay at 16000 iterations per window". OPEN: what to do
    about the hand-off (later switch / smaller sphere / hard hand-off), after rows 98 and 101.
+62. 2026-12-17, 12:45. THE HAND-OFF WORKS WITH 16000 ITERATIONS (row 101): single hole from the run 1.2 apart at
+   t = 2: horizon 1.0053 against the two-hole 1.0060, same shape, below M_ADM to t = 2.5. The 4000-iteration single
+   holes are superseded. Two-hole run 1.6 apart fine to t = 3 (common horizon 1.0107). QUEUED: 1199412, 1199413
+   (row 101 to t = 4.5), 1199414 (row 102: from 1.6 apart at t = 2.5), 1199415 -> 1199416 (row 103: from t = 3).
+   Watchers: `watch_s16.sh` (these), `watch_rc.sh` (narrow templates, continuation), `watch_stage.sh`. NEXT: grade
+   rows 102, 103 with `geom_stage.sh` (parent window 9 / 11, mu 1.02) and `plot_ax_merger.py PARENT+STAGE`; the
+   switch-time comparison on t = 3 to 3.5; narrow templates near the collision.
 
