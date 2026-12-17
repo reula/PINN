@@ -4607,6 +4607,47 @@ the masses; `plot_ax_merger.py "LABEL=RUN/geom.npz+STAGE/geom.npz,M_ADM"`), `los
    (`axm_from_d12_P02_t2_rs06_iters16000`): if the horizon at t = 2 moves towards 1.0060 the cause is (i). The
    4000-iteration chain goes on to t = 4 (job 1199358) as planned.
 
+**The single hole from the run 1.6 apart at t = 2.5, and the state of the morning of 17 Dec (row 96, t = 2.5 to 3.5,
+4000 iterations).** `plots/2026-12-17/merger_stages.png` (both single holes over their two-hole runs),
+`loss_stages.png`.
+
+| t | 2.50 | 2.75 | 3.00 | 3.25 | 3.50 |
+|---|---|---|---|---|---|
+| two-hole run 1.6 apart: common horizon, M_irr; equator / pole | 0.9984; 0.649 / 1.048 | | | | |
+| single hole: horizon, M_irr (M_ADM = 1.0201) | 1.0392 | 1.0517 -> 1.0510 | 1.0553 -> 1.0531 | 1.0553 -> 1.0543 | 1.0554 |
+| single hole: its smallest radius; mean radius | 0.784; 0.867 | 0.846; 0.913 | 0.878; 0.932 | 0.905; 0.946 | 0.928; 0.959 |
+| single hole: polar / equatorial circumference | 1.212 | 1.164 | 1.132 | 1.108 | 1.088 |
+| single hole: Hawking mass at r = 5 / 12 / 20 | 1.008 / 1.012 / 1.023 | 1.005 / 1.011 / 1.022 | 1.006 / 0.997 / 1.020 | 1.015 / 0.982 / 1.014 | 1.022 / 0.973 / 1.010 |
+| single hole: best held loss of the window ending here | | 1.1e-4 | 3.7e-5 | 1.6e-5 | 1.8e-5 |
+
+1. **Worse than from the run 1.2 apart, in the way the room predicts.** At the hand-off the single hole's horizon is
+   4.1% heavier than the two-hole run's common horizon (1.0392 against 0.9984) and its equator lies at 0.78 where
+   the two-hole one is at 0.65; it ends 3.5% ABOVE M_ADM. From the run 1.2 apart the excess was 1.9% (hand-off
+   sphere 0.626, equator of the common horizon 0.672); here the equator is at 0.649, almost on the sphere.
+2. **It is the single hole's error, not a missed horizon of the two-hole runs (checked).** The common-horizon
+   search now tries, at every time, the surface continued from the time before AND a new search from the spheres
+   with the outermost sign change, and keeps the larger. Both two-hole runs re-evaluated (`geom_outer.npz`): the
+   mean expansion changes sign once only, no surface farther out at any time, every common-horizon mass
+   unchanged (difference 0).
+3. So the hand-off, as it is (soft, outside a sphere, to a spherical template inside), does not carry the
+   two-hole solution over when the common horizon is still far from round. This weighs for a LATER switch
+   (rounder horizon, more room): the two-hole continuation to t = 3.5 (row 98, running) gives those times.
+   The 16000-iteration single hole (row 101, queued) separates under-training from the hand-off itself.
+
+**Window 0 with 64000 iterations (row 97): the floor is 7.5e-10, reached by iteration 25000; then the run died of
+NaN.** Held loss 1.42e-9 at 16000 iterations, 1.02e-9 at 20000, 8.9e-10 at 24000, 7.6e-10 at 26000, 7.3e-10 (train)
+at 26750: flat from about 25000 on. So 16000 iterations are within a factor 2 of the floor of this window, and
+going from 16000 to 32000 would buy x 1.9 at twice the cost. Between iterations 26750 and 27000 a quasi-Newton
+segment ended with non-finite parameters (244 updates, 6 skipped, then NaN) and every later segment started from
+NaN: 6000 iterations of nothing at 3.2 s each (5 times slower) until cancelled on 17 Dec, 08:30; the window was
+never saved (history kept in `eval_data`). FIXED in `qn_segment` (both `sing_ax.py` and `sing_1d.py`): a segment
+that ends in non-finite parameters is discarded, its starting point kept, the inverse Hessian rebuilt, a WARNING
+printed (`n_nan` in the counters).
+
+**Narrow templates: the probes (500 iterations, rows 99, 100).** Held loss 5.4e-4 with r_c = 0.5 and 5.6e-4 with
+0.7, against 3.9e-4 with r_c = 1: at 500 iterations the narrow templates start higher (the steeper cut-off next to
+each hole, as the self-check said); no failure. The runs to t = 2.5 are queued behind them.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

@@ -248,6 +248,12 @@ def qn_segment(mb, fl, fvg, w, opts, box):
             box[0] = Hn
         else:
             st["n_reset"] = st.get("n_reset", 0) + 1
+    if not bool(jnp.all(jnp.isfinite(x))):                # the segment ended in NaN: its start is kept, the matrix
+        box[0] = None                                     # rebuilt. 2026-12-17: a first window with 64000 iterations
+        st["n_nan"] = 1                                   # went to NaN at iteration 27000 (held 7.3e-10) and stayed
+        x = w                                             # there for 6000 iterations, 5 times slower, until cancelled
+        print("  WARNING: the quasi-Newton segment ended in non-finite parameters; its starting point is kept and "
+              "the inverse Hessian rebuilt", flush=True)
     return x, st
 
 
@@ -1260,9 +1266,16 @@ if a.eval_geom:
                 ok = np.all(np.isfinite(c0)) and np.all(np.isfinite(c1))
                 out["dist"].append(float(dist_jit(Pk, wk, tt, cn[1][2] + np.sum(c1), zc - np.sum(c0 * (-1.0) ** np.arange(NL))))
                                    if ok else np.nan)
-                cc, _ = find_horizon(Pk, wk, tt, jnp.zeros(3), last_c, r_lo=zc + a.r_min + 0.05, r_hi=6.0)
-                if cc is None and last_c is not None:
-                    cc, _ = find_horizon(Pk, wk, tt, jnp.zeros(3), None, r_lo=zc + a.r_min + 0.05, r_hi=6.0)
+                # the apparent horizon is the OUTERMOST surface: the one continued from the time before and a new
+                # search from the spheres are both tried, the larger kept (17 Dec: a continued surface cannot see
+                # one that appears farther out later)
+                cc = None if last_c is None else find_horizon(Pk, wk, tt, jnp.zeros(3), last_c, r_hi=6.0)[0]
+                cf, _ = find_horizon(Pk, wk, tt, jnp.zeros(3), None, r_lo=zc + a.r_min + 0.05, r_hi=6.0, outermost=True)
+                if cf is not None and (cc is None or float(cf[0]) > float(cc[0]) + 1e-6):
+                    if cc is not None:
+                        print(f"    t = {float(t):g}: a common surface farther out (mean radius {float(cf[0]):.4f}) than the "
+                              f"continued one ({float(cc[0]):.4f}): taken", flush=True)
+                    cc = cf
                 last_c = cc
                 out["common_coef"].append(np.full(NL, np.nan) if cc is None else np.asarray(cc))
                 out["common_m_irr"].append(np.nan if cc is None else float(surface_jit(Pk, wk, tt, jnp.zeros(3), cc)[1]))

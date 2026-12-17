@@ -373,6 +373,12 @@ def qn_segment(mb, fl, fvg, w, opts, box):
             box[0] = Hn
         else:
             st["n_reset"] = st.get("n_reset", 0) + 1
+    if not bool(jnp.all(jnp.isfinite(x))):                # the segment ended in NaN: its start is kept, the matrix
+        box[0] = None                                     # rebuilt. 2026-12-17: a first window with 64000 iterations
+        st["n_nan"] = 1                                   # went to NaN at iteration 27000 (held 7.3e-10) and stayed
+        x = w                                             # there for 6000 iterations, 5 times slower, until cancelled
+        print("  WARNING: the quasi-Newton segment ended in non-finite parameters; its starting point is kept and "
+              "the inverse Hessian rebuilt", flush=True)
     return x, st
 if a.n_gpus is None:
     a.n_gpus = min(2, len(jax.devices())) if (a.settings == "cluster" and ON_GPU) else 1

@@ -635,4 +635,13 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    `geom_stage.sh RUN PARENT MERGE_WINDOW MU_INIT RS [NT] [OUTNAME]`; plot with `plot_ax_merger.py
    "LABEL=PARENT/geom.npz+STAGE/geom.npz,M_ADM"` (no "=" in the label). TEST QUEUED: row 101, 16000 iterations
    (job 1199384). Watcher `watch_rc.sh` (narrow templates, continuation, 64000 test, this job).
+61. 2026-12-17, 09:30. STATE. (a) Both single holes graded: horizon too heavy from the hand-off on, +1.9% (from 1.2
+   apart at t = 2) and +4.1% (from 1.6 apart at t = 2.5), above M_ADM; the two-hole runs have no surface farther out
+   (common search now: continuation and a new outermost search, the larger). README, `merger_stages.png`. (b) The
+   64000-iteration window 0: floor 7.5e-10 from iteration 25000; died of NaN at 27000, cancelled; `qn_segment`
+   now discards a segment that ends non-finite (both codes). (c) Narrow-template probes done (5.4e-4, 5.6e-4 against
+   3.9e-4), chains 1199371 - 1199373, 1199375 - 1199377 pending. (d) Running: 16000-iteration run 1.6 apart in
+   window 7 (1199017), two-hole continuation in window 10 (1199366). Pending: 1199018, 1199358, 1199361, 1199367,
+   1199384 (16000-iteration single hole). OPEN for the user: iterations per window (16000 is within x 2 of the
+   floor of window 0); what to do about the hand-off (later switch / smaller sphere / hard hand-off).
 
