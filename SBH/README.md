@@ -4503,9 +4503,13 @@ of the constraint violation and the trapped horizon and the places for the templ
 stores, at every evaluated time, the loss summand and the constraints chi H and |chi M| on the z axis (rho = 0, 601
 points in |z| <= `--geom_axis_z`, default 3: `axis_z`, `axis_q`, `axis_chiH`, `axis_chiM`, NaN inside the cores), and
 `tools/plot_ax_zt.py OUT.png "LABEL=RUN/geom.npz[+RUN2/geom.npz]" ... [--zmax Z]` draws them: log10 in colour, z
-across, t upwards, each window its own block; black line and white band: the template centre (puncture) and its
-core; white dotted: |z - z_c| = r_c, where the template's weight is 1/e; cyan: where each apparent horizon meets
-the axis; cyan dashed: the common horizon. Two files joined by "+" share the axes (a two-hole run and its
+across, t upwards, each window its own block; solid line in a white band: a template centre (puncture) and its
+core; dotted, in the same colour as that centre (black / white for the hole at z > 0, green for the hole at
+z < 0): |z - z_c| = r_c on either side of it, where that template's weight is 1/e; cyan: where each apparent
+horizon meets the axis; cyan dashed: the common horizon. (First version, all dotted lines white: the user,
+17 Dec: "the white dashed lines are not following the holes". They do, each its own hole, at z_c -+ 1; but with
+r_c = 1 and the holes 1 to 1.6 apart the inner line of each template lies beside the OTHER hole, which moves the
+opposite way. Hence one colour per hole.) Two files joined by "+" share the axes (a two-hole run and its
 single-hole stage). For the picture the runs were evaluated with `--geom_nt 26` (every 0.01; scratch `geom_zt.sh`,
 files `geom_zt.npz`). `plots/2026-12-17/zt_constraints_close_runs.png`: the two 4000-iteration close runs to
 t = 2.5 and the 16000-iteration run 1.6 apart to t = 1.5. rms on the axis, outside every horizon | inside one:

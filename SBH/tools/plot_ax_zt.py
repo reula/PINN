@@ -11,7 +11,10 @@ One row per LABEL, two panels: log10 |chi H| and log10 |chi M| in colour, z acro
 as its own block (so a jump at a seam shows). On top:
   black solid        the template centres z_c(t) (the punctures; the origin in a single-hole stage); the white band
                      about each is the core |z - z_c| < r_min, where there is no network and no points;
-  white dotted       |z - z_c| = r_c, where the template's weight W = exp(-(r / r_c)^2) has fallen to 1/e;
+  dotted             |z - z_c| = r_c on both sides of a centre, where THAT template's weight W = exp(-(r / r_c)^2)
+                     has fallen to 1/e. One colour per hole (white: the hole at z > 0, with a black centre line;
+                     green: the hole at z < 0, centre line green too): with r_c = 1 and holes about 1 apart the
+                     inner line of each template lies beside the OTHER hole and moves against that hole;
   cyan solid         where each hole's apparent horizon meets the axis (the trapped region lies between the pair);
   cyan dashed        where the common apparent horizon meets the axis, from the time it exists.
 The colour scale of each column is shared by all rows. Prints, per file, the rms of chi H and |chi M| on the axis
@@ -33,6 +36,7 @@ if len(args) < 2 or "=" not in args[1]:
     raise SystemExit(__doc__)
 out, specs = args[0], args[1:]
 SGN = (-1.0) ** np.arange(64)
+HOLE_COL = ("w", "#7CFC00")                                # the hole at z >= 0 (or the single hole), the hole at z < 0
 
 
 def load(path):
@@ -78,9 +82,10 @@ for r, (label, Gs) in enumerate(rows):
                 pm = ax.pcolormesh(z, t[i], lg(G[key][i]), shading="gouraud", cmap="magma", vmin=lim[c][0],
                                    vmax=lim[c][1], rasterized=True)
                 for h in range(G["zc"].shape[1]):
-                    ax.plot(G["zc"][i, h], t[i], color="k", lw=0.9)
+                    col = HOLE_COL[int(G["zc"][0, h] < 0)]            # one colour per hole: centre and its W = 1/e pair
+                    ax.plot(G["zc"][i, h], t[i], color="k" if col == "w" else col, lw=1.1)
                     for s in (-1.0, 1.0):
-                        ax.plot(G["zc"][i, h] + s * G["r_c"], t[i], color="w", lw=1.1, ls=":")
+                        ax.plot(G["zc"][i, h] + s * G["r_c"], t[i], color=col, lw=1.2, ls=":")
                     ax.plot(G["top"][i, h], t[i], color="cyan", lw=1.3)
                     ax.plot(G["bot"][i, h], t[i], color="cyan", lw=1.3)
                 ax.plot(G["ctop"][i], t[i], color="cyan", lw=1.3, ls="--")
@@ -107,12 +112,17 @@ for r, (label, Gs) in enumerate(rows):
             print(f"   window {k} (t = {t[i].min():g} - {t[i].max():g}): {f('axis_chiH', ~inside):.2e}, "
                   f"{f('axis_chiM', ~inside):.2e} | {f('axis_chiH', inside):.2e}, {f('axis_chiM', inside):.2e}"
                   + ("   common horizon" if np.isfinite(G["ctop"][i]).any() else ""))
-h = [plt.Line2D([], [], color="k", lw=1.0), plt.Line2D([], [], color="k", lw=0.8, ls=":"),
-     plt.Line2D([], [], color="c", lw=1.3), plt.Line2D([], [], color="c", lw=1.3, ls="--")]
-fig.legend(h, ["template centre (puncture); white band about it: the core, no points",
-               "template weight W = 1/e (|z - z_c| = r_c), drawn white",
-               "apparent horizon of each hole on the axis", "common apparent horizon on the axis"],
-           loc="lower center", ncol=2, fontsize=9, frameon=False)
-fig.tight_layout(rect=(0, 0.02 + 0.035 / len(rows), 1, 1))
+two = any(G["zc"].shape[1] == 2 for _, Gs in rows for G in Gs)
+h = [plt.Line2D([], [], color="k", lw=1.1), plt.Line2D([], [], color="0.6", lw=1.2, ls=":")]
+lab = ["black: template centre (puncture) of the hole at z > 0, or of the single hole; white band: a core, no points",
+       "white dotted: where the weight of THAT template is 1/e (r_c on either side of its centre)"]
+if two:
+    h += [plt.Line2D([], [], color=HOLE_COL[1], lw=1.1), plt.Line2D([], [], color=HOLE_COL[1], lw=1.2, ls=":")]
+    lab += ["green: template centre of the hole at z < 0",
+            "green dotted: where the weight of that template is 1/e (r_c on either side of its centre)"]
+h += [plt.Line2D([], [], color="c", lw=1.3), plt.Line2D([], [], color="c", lw=1.3, ls="--")]
+lab += ["cyan: apparent horizon of each hole on the axis", "cyan dashed: common apparent horizon on the axis"]
+fig.legend(h, lab, loc="lower center", ncol=1, fontsize=9, frameon=False)
+fig.tight_layout(rect=(0, (0.22 * len(lab) + 0.25) / (4.6 * len(rows)), 1, 1))   # room for the legend, in inches
 fig.savefig(out, dpi=130)
 print("wrote", out)
