@@ -68,6 +68,27 @@ def legendre_with_derivs(l: int, mu):
     return p(mu), d1(mu), d2(mu)
 
 
+def legendre_table(lmax: int, mu):
+    """P_l, P_l', P_l'' at mu for l = 0..lmax, three lists, from ONE recurrence:
+
+        k P_k = (2k-1) mu P_{k-1} - (k-1) P_{k-2},   P_k' = P_{k-2}' + (2k-1) P_{k-1},
+        P_k'' = P_{k-2}'' + (2k-1) P_{k-1}'
+
+    (exact polynomial identities, regular at mu = +-1).  `legendre_with_derivs` builds each l by
+    its own recurrence and differentiates it twice, so a basis l = 0, 2, .., L traces sum(l)
+    recurrence steps, each one carried through the Christoffel symbols, the Ricci tensor and the
+    Jacobian: the compilation of the l <= 32 solve took 80 minutes and 63 GB of host memory, and
+    l <= 38 did not fit a 64 GB node.  Here the basis traces L steps.
+    """
+    one = jnp.ones_like(mu)
+    P, dP, ddP = [one, mu], [0.0 * one, one], [0.0 * one, 0.0 * one]
+    for k in range(2, lmax + 1):
+        P.append(((2 * k - 1) * mu * P[-1] - (k - 1) * P[-2]) / k)
+        dP.append(dP[-2] + (2 * k - 1) * P[-2])
+        ddP.append(ddP[-2] + (2 * k - 1) * dP[-2])
+    return P, dP, ddP
+
+
 def chebyshev(n: int, s):
     """T_0..T_{n-1}(s) by recurrence (smooth at s = +-1, unlike cos(k arccos s))."""
     out = [jnp.ones_like(s), s]
@@ -137,9 +158,10 @@ class SpectralAxisym:
         nn = jnp.outer(n, n)
         dh = jnp.zeros((3, 3))
         dl = 0.0
+        Pt, dPt, ddPt = legendre_table(max(max(self.ls), 1), mu)
         for l, blk in self.unpack(c).items():
             f = blk @ T
-            P, dP, ddP = legendre_with_derivs(l, mu)
+            P, dP, ddP = Pt[l], dPt[l], ddPt[l]
             dl = dl + f[0] * P
             dh = dh + f[1] * P * I3 + f[2] * P * nn
             if l > 0:
@@ -160,7 +182,7 @@ class SpectralAxisym:
 
 
 def solve(cfg, exact_fields, batch, ls=(2,), n_radial=32, nonlinear=False, iters=8,
-          weights=None, verbose=True, c0=None, rcond=1e-13):
+          weights=None, verbose=True, c0=None, rcond=1e-13, jvp_block=32):
     """Least-squares solve of the run's residual over the spectral field.  Returns (model, c, info)."""
     from .losses import residual_vector
 
@@ -176,7 +198,10 @@ def solve(cfg, exact_fields, batch, ls=(2,), n_radial=32, nonlinear=False, iters
     # J column by column in blocks of 32 tangents (a full jacfwd pushes every unknown through the
     # residual at once -- the pattern that ran DSGNAR out of memory on the hub's 13.5 GiB share)
     eye = jnp.eye(model.size)
-    jac = jax.jit(lambda c: jvp_columns(res, c, eye, 32).T)
+    # (the block's working memory is ~ block x points x unknowns: 17.6 GiB in one allocation for
+    # 32 x 8448 points x 5312 unknowns, refused by a 24 GB A30 -- `jvp_block` lowers it; J itself
+    # is transposed on the host so the device holds one copy of it, not two)
+    jac = jax.jit(lambda c: jvp_columns(res, c, eye, int(jvp_block)))
     c = jnp.zeros(model.size) if c0 is None else jnp.asarray(c0)
     r = res(c)
     info = {"r0_norm": float(jnp.linalg.norm(r)), "steps": [], "n_unknowns": model.size,
@@ -186,10 +211,11 @@ def solve(cfg, exact_fields, batch, ls=(2,), n_radial=32, nonlinear=False, iters
               f"{r.shape[0]} residual rows; |r(background)| = {info['r0_norm']:.3e}", flush=True)
     for it in range(iters if nonlinear else 1):
         t0 = time.time()
-        J = jac(c)
-        sv = np.linalg.svd(np.asarray(J), compute_uv=False)
-        dc, *_ = np.linalg.lstsq(np.asarray(J), -np.asarray(r), rcond=rcond)
-        lin = float(np.linalg.norm(np.asarray(r) + np.asarray(J) @ dc))
+        J = np.asarray(jac(c)).T                   # host, (rows, unknowns); the device copy is freed
+        sv = np.linalg.svd(J, compute_uv=False)
+        dc, *_ = np.linalg.lstsq(J, -np.asarray(r), rcond=rcond)
+        lin = float(np.linalg.norm(np.asarray(r) + J @ dc))
+        del J
         # Backtracking: the full Gauss-Newton step from the spherical background overshoots for a
         # large datum (S2 = -0.25: |r| 0.98 -> 5.2, and the old loop then stopped and kept that
         # iterate).  Halve the step until |r| does not grow (1.001: a stalled, converged step is
@@ -491,6 +517,9 @@ def main(argv=None):
     ap.add_argument("--seed", type=int, default=None,
                     help="seed of the collocation points (default: the run's seed + 4242); another "
                          "value redraws them, to see how much of the reference is its sample")
+    ap.add_argument("--jvp-block", type=int, default=32,
+                    help="tangents pushed through the residual at once when the Jacobian is built; "
+                         "lower it (8) when the device refuses the allocation of a large basis")
     ap.add_argument("--grid", default=None,
                     help="NSxNMU, e.g. 96x42: interior collocation points on the tensor grid of NS "
                          "Chebyshev-Gauss nodes in s (log rho) and NMU Gauss-Legendre nodes in mu, "
@@ -578,7 +607,8 @@ def main(argv=None):
                   + ("" if (ls_i, n_i) == (tuple(ls), a.n_radial)
                      else f" (l <= {max(ls_i)}, {n_i} radial, embedded in the larger basis)"), flush=True)
         ref_model, c, info = solve(cfg_s, exact_fields, batch, ls=ls, n_radial=a.n_radial,
-                                   nonlinear=a.nonlinear, iters=a.iters, rcond=a.rcond, c0=c0)
+                                   nonlinear=a.nonlinear, iters=a.iters, rcond=a.rcond, c0=c0,
+                                   jvp_block=a.jvp_block)
         np.savez(npz, c=np.asarray(c), ls=np.asarray(ls), n_radial=a.n_radial,
                  info=json.dumps(info))
 
