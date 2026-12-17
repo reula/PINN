@@ -15,6 +15,8 @@ continues it). --panels, in the order given (default chiH,chiM):
                         large the templates are not a solution and the network has to repair them;
   net_alpha, net_chi    what the network adds: ln(alpha / alpha without the network), the same for chi;
   net_Khat, net_betaz   Khat and beta^z minus their values without the network;
+  alpha, chi            log10 of the network's lapse and chi themselves (both go to zero at a puncture: this is how
+                        the punctures inside the single hole after the collision were found, 17 Dec);
   W_other               the weight W = exp(-(r / r_c)^2) of the FARTHER template at each point (two holes): how far
                         each template reaches into the other hole's zone (0: not at all, 1: fully).
 
@@ -60,6 +62,7 @@ LOG = {"chiH": ("axis_chiH", "chi H (Hamiltonian constraint)"), "chiM": ("axis_c
        "q": ("axis_q", "loss summand"), "chiH0": ("axis_chiH0", "chi H, NETWORK OFF (templates alone)"),
        "chiM0": ("axis_chiM0", "|chi M|, NETWORK OFF (templates alone)"),
        "q0": ("axis_q0", "loss summand, NETWORK OFF (templates alone)")}
+FLD = {"alpha": (0, "alpha (lapse)"), "chi": (1, "chi")}      # the network's own fields, log10 (a puncture: both -> 0)
 NET = {"net_alpha": (0, True, "what the network adds to ln alpha"), "net_chi": (1, True, "what the network adds to ln chi"),
        "net_Khat": (2, False, "what the network adds to Khat"), "net_betaz": (3, False, "what the network adds to beta^z")}
 
@@ -88,6 +91,8 @@ def value(G, pn):
     """(array (n_t, n_z), is it a log10 panel)."""
     if pn in LOG:
         return np.log10(np.maximum(np.abs(G[LOG[pn][0]]), 1e-300)), True
+    if pn in FLD:
+        return np.log10(np.maximum(np.abs(G["axis_fields"][..., FLD[pn][0]]), 1e-300)), True
     if pn in NET:
         i, is_log, _ = NET[pn]
         f, f0 = G["axis_fields"][..., i], G["axis_fields0"][..., i]
@@ -96,7 +101,7 @@ def value(G, pn):
         W = np.exp(-((G["axis_z"][None, :, None] - G["zc"][:, None, :]) / G["r_c"]) ** 2)
         v = W.min(axis=2) if W.shape[2] == 2 else np.full(W.shape[:2], np.nan)
         return np.where(np.isfinite(G["axis_q"]), v, np.nan), False
-    raise SystemExit(f"unknown panel {pn}: one of {', '.join(list(LOG) + list(NET) + ['W_other'])}")
+    raise SystemExit(f"unknown panel {pn}: one of {', '.join(list(LOG) + list(FLD) + list(NET) + ['W_other'])}")
 
 
 rows = []
@@ -109,6 +114,8 @@ for pn in panels:
     allv = allv[np.isfinite(allv)]
     if pn in LOG:
         lim[pn] = (np.floor(2 * np.percentile(allv, 2)) / 2, np.ceil(2 * np.percentile(allv, 99.8)) / 2, "magma")
+    elif pn in FLD:
+        lim[pn] = (np.floor(2 * np.percentile(allv, 0.2)) / 2, 0.0, "viridis")
     elif pn == "W_other":
         lim[pn] = (0.0, 1.0, "viridis")
     else:
@@ -149,7 +156,7 @@ for r, (label, Gs) in enumerate(rows):
         ax.set_xlim(-zm, zm)
         ax.set_xlabel("z (on the axis, rho = 0)")
         ax.set_ylabel("t")
-        name = ("log10 of the network's " + LOG[pn][1]) if pn in LOG else (
+        name = ("log10 of the network's " + (LOG[pn][1] if pn in LOG else FLD[pn][1])) if (pn in LOG or pn in FLD) else (
             NET[pn][2] if pn in NET else "weight of the farther template, min(W_1, W_2)")
         ax.set_title(f"{label}: {name}", fontsize=10)
         fig.colorbar(pm, ax=ax, pad=0.01)

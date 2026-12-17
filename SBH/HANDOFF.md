@@ -651,4 +651,14 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    Watchers: `watch_s16.sh` (these), `watch_rc.sh` (narrow templates, continuation), `watch_stage.sh`. NEXT: grade
    rows 102, 103 with `geom_stage.sh` (parent window 9 / 11, mu 1.02) and `plot_ax_merger.py PARENT+STAGE`; the
    switch-time comparison on t = 3 to 3.5; narrow templates near the collision.
+63. 2026-12-17, 19:40. (a) MAIN RUN (1.6 apart, 16000 iterations) at t = 2.5: common horizon from t = 2.15, M_irr
+   0.9968 at 2.5, individual drift 2.1e-4; continued to t = 3 (job 1199467). (b) Hand-off at 16000 iterations works
+   from the run 1.6 apart too: +0.33% at t = 2.5, +0.07% at t = 3; the 4000-iteration two-hole run degrades after
+   t = 3 (common horizon reaches M_ADM). (c) THE PUNCTURES LIVE ON INSIDE THE SINGLE HOLE (chi, lapse -> 0 on their
+   continued trajectories; `zt_single_hole_punctures.png`), no core around them: singular residual, held spikes,
+   NaN segments. TEST: `--r_min 0.5` (rows 104, 105; probes 1199468, 1199470; runs 1199469, 1199471). (d) Narrow
+   templates: 2 to 3 times lower loss, 3 times less drift up to t = 2; collision windows pending. Watcher:
+   `watch_core.sh`. NEXT: grade rows 104, 105 against 103, 101 (held spikes gone? horizon unchanged?); then the
+   main line's single hole from the 16000-iteration run at t = 3 with the core; decide the template width for
+   the main line with the user once the narrow runs pass the collision.
 

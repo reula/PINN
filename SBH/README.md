@@ -4693,6 +4693,71 @@ window, r_c = 1 / 0.7 / 0.5: window 0: 9.9e-8 / 5.6e-8 / 7.7e-8; window 1: 1.6e-
 1.8e-7 / (running) / 1.6e-7 (at iteration 3500). A modest gain so far (x 1.3 to 1.8), while the holes are still far
 apart; the windows near the collision are the test.
 
+**State of the evening of 17 Dec: the main run has its common horizon; the hand-off works at t = 2.5 and at t = 3
+with 16000 iterations; the punctures live on inside the single hole.**
+`plots/2026-12-17/merger_switch_time.png`, `zt_single_hole_punctures.png`, `loss_single_holes_16000.png`,
+`loss_template_width.png`.
+
+1. **The main run (holes 1.6 apart, momentum 0.2, 16000 iterations, row 94) reached t = 2.5.** Best held loss per
+   window 1.4e-9, 3.8e-9, 6.4e-9, 8.2e-9, 2.6e-8, 3.5e-8, 1.5e-7, 1.5e-7, 5.7e-7, 3.7e-7. Common horizon first at
+   t = 2.15 (none at 2.10; the 4000-iteration run: 2.10), M_irr 0.9743 -> 0.9843 (t = 2.25, the seam moves it by 4e-5)
+   -> 0.9968 (t = 2.5), equator / pole 0.645 / 1.045, M_ADM 1.0201; the individual horizons' masses drift by
+   2.1e-4 over the whole run (4000 iterations: 1.2e-3 to t = 2, 1.1e-2 to t = 3.5); Hawking mass at R = 16:
+   1.0206 - 1.0211. Punctures at +-0.515. Continued to t = 3 (job 1199467): see point 4 for why.
+2. **When to switch (the two-hole run 1.6 apart at 4000 iterations, continued to t = 3.5, and single holes from it
+   at 16000 iterations; rows 98, 102, 103).** Horizon mass (two-hole values: end of a window -> start of the next):
+
+   | t | 2.50 | 2.75 | 3.00 | 3.25 | 3.50 |
+   |---|---|---|---|---|---|
+   | two holes (4000 iterations): common horizon | 0.9984 -> 0.9985 | 1.0054 -> 1.0079 | 1.0107 -> 1.0148 | 1.0160 -> 1.0206 | 1.0205 |
+   | single hole from t = 2.5 (16000 iterations) | 1.0018 | 1.0081 -> 1.0088 | 1.0135 | | |
+   | single hole from t = 3 (16000 iterations) | | | 1.0114 | 1.0147 -> 1.0148 | 1.0173 |
+   | common horizon, equator / pole | 0.649 / 1.048 | 0.719 / 1.045 | 0.766 / 1.033 | 0.822 / 1.033 | 0.851 / 1.019 |
+   | punctures at +- | 0.514 | 0.476 | 0.437 | 0.398 | 0.360 |
+
+   (a) With 16000 iterations the hand-off at t = 2.5 is 0.33% off in horizon mass (4.1% with 4000), at t = 3 it is
+   0.07% off; both single holes stay below M_ADM = 1.0201 and their seams move the mass by 1e-4 to 7e-4.
+   (b) The two-hole run degrades after t = 3: its seams move the common horizon by 2.5e-3 to 4.6e-3, the individual
+   horizons drift by 1.1e-2, and at t = 3.25 - 3.5 the common horizon is AT or ABOVE M_ADM (1.0206); held loss
+   1.0e-5 to 1.9e-5. (c) The three agree to 0.3% at t = 3 (1.0135, 1.0107 | 1.0148, 1.0114): the spread is the
+   4000-iteration two-hole run's own seam jump. So nothing is gained by keeping two holes long after the common
+   horizon; the limit on an EARLY switch is point 4.
+3. **The single hole from the run 1.2 apart (row 101) to t = 3.25:** M_irr 1.0053, 1.0081, 1.0103 | 1.0101, 1.0118 |
+   1.0117, 1.0128 | 1.0129, 1.0136 (M_ADM 1.0140), circumference ratio 1.280 -> 1.080: the horizon is right and
+   settling. But its held loss has spikes of 1e-3 to 1e-2 from the window t = 2.75 - 3 on, with the training loss at
+   1e-6, and the single hole from 1.6 apart at t = 2.5 had two NaN segments (caught by the new guard).
+4. **Why: THE TWO PUNCTURES ARE STILL THERE, inside the single hole** (`zt_single_hole_punctures.png`: chi, lapse
+   and the loss summand on the axis; `plot_ax_zt.py` has the panels `chi` and `alpha` now). Only the outside of
+   the sphere 0.626 was handed over, yet the trained single hole has chi and the lapse going to zero on the axis
+   at z = +-0.40 (t = 2 and 2.25: chi 3e-5, lapse 0.006), +-0.34 (t = 2.5), +-0.28 (t = 3), +-0.24 (t = 3.25): the
+   continuation of the two-hole run's puncture trajectories (0.429 at t = 2, velocity -0.15). The solution demands
+   them. The single hole's ansatz has one template at the origin and a core of radius 0.1 there: around the two
+   moving punctures there is NO core, the residual at them is singular (loss summand 2.6 at t = 2.6, 153 at t = 3,
+   424 at t = 3.25, against a median of 5e-7), a held point that falls there gives the spikes, and `--keep_best`
+   then chooses on noise.
+5. **Fix under test: a core that covers them** (rows 104, 105): the single hole with `--r_min 0.5` instead of 0.1
+   (no points inside 0.5; the punctures are at 0.43 and move inward, the horizon's equator is at 0.67 / 0.77
+   and moves outward; inner cloud from the core edge, hand-off sphere 0.6 as before). Self-checks passed on the
+   mini; probes 1199468, 1199470, then `axm_from_d16_P02_t3_rs06_core05_iters16000` (job 1199469, to t = 3.5:
+   against row 103) and `axm_from_d12_P02_t2_rs06_core05_iters16000` (job 1199471, to t = 3: against row 101).
+   This sets the earliest switch: the core must hold the punctures and fit inside the horizon. Room (equator
+   minus puncture): 0.13 at t = 2.5, 0.33 at t = 3, 0.49 at t = 3.5 for the run 1.6 apart. Hence the main run goes
+   on to t = 3 before its single hole.
+6. **Narrow templates (rows 99, 100; 4000 iterations, holes 1.6 apart): 2 to 3 times lower loss, 3 times less
+   drift.** Best held loss per window, template width 1 / 0.7 / 0.5:
+
+   | window ending at t = | 0.25 | 0.5 | 0.75 | 1.0 | 1.25 | 1.5 | 1.75 | 2.0 |
+   |---|---|---|---|---|---|---|---|---|
+   | width 1 (row 92) | 9.9e-8 | 1.6e-7 | 1.8e-7 | 2.5e-7 | 2.7e-7 | 4.8e-7 | 9.2e-7 | 1.9e-6 |
+   | width 0.7 | 5.6e-8 | 8.7e-8 | 7.2e-8 | 8.3e-8 | 9.4e-8 | 2.0e-7 | (running) | |
+   | width 0.5 | 7.7e-8 | 1.1e-7 | 1.1e-7 | 1.3e-7 | 1.2e-7 | 1.9e-7 | 3.3e-7 | 8.2e-7 |
+
+   Drift of the individual horizons' masses to t = 1.5: 1.0e-3 / 3.8e-4 / 3.1e-4; to t = 2: 1.2e-3 / - / 4.7e-4.
+   The user's suspicion holds in the loss too; 0.7 is slightly ahead of 0.5 so far. The windows through the
+   collision (t = 2 to 2.5) are still to come (jobs 1199373, 1199376, 1199377).
+7. The quasi-Newton NaN guard fired twice in the single hole from 1.6 apart at t = 2.5 (iterations 12750 of
+   window 0 and 9500 of window 1) and the run went on; before, it would have been lost.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
