@@ -628,4 +628,11 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    iterations). TEST QUEUED: rows 99, 100, `--r_c 0.5` and `0.7` on the run 1.6 apart (probes 1199370, 1199374;
    chains 1199371 - 1199373, 1199375 - 1199377). To grade against row 92 with the loss plot, the z-t plots
    (`geom_zt.sh` needs `--r_c` of the run: edit BASE2), M_irr drift and the common-horizon time.
+60. 2026-12-17, 04:10. FIRST GRADING OF THE SINGLE HOLE (row 95, from the run 1.2 apart at t = 2, to t = 3): its
+   horizon mass is 1.0252 at the hand-off against the two-hole run's 1.0060, and above M_ADM (1.0140) throughout
+   (1.0328 at t = 3); it relaxes towards a sphere. README table, `merger_stage_from_d12.png`. The horizon search
+   took an inner surface (r = 0.29): `find_horizon(outermost=MERGE)` now. Evaluate a stage with scratch
+   `geom_stage.sh RUN PARENT MERGE_WINDOW MU_INIT RS [NT] [OUTNAME]`; plot with `plot_ax_merger.py
+   "LABEL=PARENT/geom.npz+STAGE/geom.npz,M_ADM"` (no "=" in the label). TEST QUEUED: row 101, 16000 iterations
+   (job 1199384). Watcher `watch_rc.sh` (narrow templates, continuation, 64000 test, this job).
 

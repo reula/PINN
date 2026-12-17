@@ -1153,12 +1153,14 @@ if a.eval_geom:
         return 0.5 * (zb - za) * jnp.sum(jnp.asarray(wq) * jnp.sqrt(gzz))
     dist_jit = jax.jit(axis_dist)
 
-    def find_horizon(P, win, t, c, coef, r_lo=None, r_hi=1.2):
+    def find_horizon(P, win, t, c, coef, r_lo=None, r_hi=1.2, outermost=False):
         """Newton on the Legendre coefficients; coef None: start from the sphere where the mean outgoing expansion
         changes sign, searched outward from r_lo (default r_min) to r_hi. Returns (coef, max |expansion| at the
         nodes) or (None, nan). A surface is accepted only if its radius stays in (0, r_hi] at every angle: the
         expansion also tends to zero at infinity, and on 16 Dec the continuation of a common horizon "converged"
-        there (M_irr -1.3e7, 5.8e6) for seven times in a row."""
+        there (M_irr -1.3e7, 5.8e6) for seven times in a row. outermost (the single hole after the collision): of
+        several sign changes take the last, the apparent horizon; on 17 Dec the first one was an inner surface at
+        r = 0.32 with M_irr 0.91, inside the two-hole run's common horizon (0.67 - 0.96, M_irr 1.006)."""
         mu_n = np.linspace(-1.0, 1.0, 201)
         inside = lambda cf: (np.all(np.isfinite(np.asarray(cf))) and
                              0.0 < np.min(np.polynomial.legendre.legval(mu_n, np.asarray(cf))) and
@@ -1169,7 +1171,11 @@ if a.eval_geom:
             i = np.where((m[:-1] < 0) & (m[1:] >= 0))[0]
             if len(i) == 0:
                 return None, np.nan
-            r0 = rs[i[0]] - m[i[0]] * (rs[i[0] + 1] - rs[i[0]]) / (m[i[0] + 1] - m[i[0]])
+            cross = rs[i] - m[i] * (rs[i + 1] - rs[i]) / (m[i + 1] - m[i])
+            if len(i) > 1:
+                print(f"    horizon search at t = {float(t):g}: the mean expansion turns positive at r = "
+                      + ", ".join(f"{v:.4f}" for v in cross) + (": the OUTERMOST taken" if outermost else ": the first taken"))
+            r0 = cross[-1] if outermost else cross[0]
             coef = jnp.zeros(NL).at[0].set(r0)
         for _ in range(30):
             Rv, J = newton_jit(P, win, t, c, coef)
@@ -1216,9 +1222,9 @@ if a.eval_geom:
             for h in range(NH):
                 ch = jnp.asarray(cn[h])
                 rh = 1.2 * (MU_INIT / MASS if MERGE else 1.0)             # the search for a first guess ends here
-                coef, nres = find_horizon(Pk, wk, tt, ch, last[h], r_hi=rh)
+                coef, nres = find_horizon(Pk, wk, tt, ch, last[h], r_hi=rh, outermost=MERGE)
                 if coef is None and last[h] is not None:                  # the continuation failed: search again
-                    coef, nres = find_horizon(Pk, wk, tt, ch, None, r_hi=rh)
+                    coef, nres = find_horizon(Pk, wk, tt, ch, None, r_hi=rh, outermost=MERGE)
                 last[h] = coef
                 if coef is None:
                     vals = [np.full(NL, np.nan), np.nan] + [np.nan] * 5

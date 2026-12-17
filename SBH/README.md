@@ -4574,6 +4574,39 @@ network adds; W_other = the weight of the farther template at each point) and `-
    weight rho = r^2 / (r^2 + r_c^2): the two change together. To compare with row 92: held loss per window, the
    constraints (z-t plot), M_irr drift, the time of the common horizon, and what the network adds.
 
+**The single hole continuing the run 1.2 apart from t = 2: first grading (17 Dec, row 95, t = 2 to 3, 4000
+iterations).** `plots/2026-12-17/merger_stage_from_d12.png` (the single hole's horizon over the two-hole outlines, and
+the masses; `plot_ax_merger.py "LABEL=RUN/geom.npz+STAGE/geom.npz,M_ADM"`), `loss_stage_from_d12.png`.
+
+| t | 2.00 | 2.25 | 2.50 | 2.75 | 3.00 |
+|---|---|---|---|---|---|
+| two-hole run: common horizon, M_irr | 1.0060 | 1.0116 | (window 9, wrong) | | |
+| two-hole run: its radius, equator / pole | 0.672 / 0.957 | 0.727 / 0.962 | | | |
+| single hole: horizon, M_irr (M_ADM = 1.0140) | 1.0252 | 1.0304 -> 1.0297 | 1.0329 -> 1.0317 | 1.0331 -> 1.0323 | 1.0328 |
+| single hole: its radius, min / max | 0.764 / 0.896 | 0.809 / 0.904 | 0.841 / | 0.867 / | 0.890 / |
+| single hole: polar / equatorial circumference | 1.090 | 1.064 | 1.048 | 1.037 | 1.029 |
+| single hole: Kretschmann on the horizon x (4/3) M_irr^4, min .. max (Schwarzschild: 1) | 0.86 .. 2.21 | 0.83 .. 2.02 | 0.84 .. 1.78 | 0.86 .. 1.60 | 0.88 .. 1.47 |
+| single hole: Hawking mass at r = 5 / 12 / 20 | 1.007 / 1.010 / 1.019 | 1.004 / 1.011 / 1.019 | 1.004 / 1.009 / 1.017 | 1.009 / 0.999 / 1.015 | 1.015 / 0.991 / 1.012 |
+| single hole: best held loss of the window ending here | | 1.1e-4 | 3.5e-5 | 2.5e-5 | 1.6e-5 |
+
+1. **The search took an inner surface first (fixed).** The mean expansion of the single hole turns positive twice,
+   at r = 0.29 and at 0.90; `find_horizon` took the first (M_irr 0.912 -> 0.929, radius shrinking to 0.25,
+   Kretschmann -4 .. 1). For `--merge_from` it now takes the OUTERMOST sign change, the apparent horizon, and prints
+   all of them. The numbers above are the outermost surface.
+2. **The single hole does not take over the two-hole run's horizon.** At the hand-off itself (t = 2) its horizon
+   is rounder (0.764 - 0.896 against 0.672 - 0.957) and 1.9% heavier (1.0252 against 1.0060), and it is ABOVE
+   M_ADM from the start, by 1.1% at t = 2 and 1.8% at t = 3. An irreducible mass above M_ADM is an error of at
+   least that size. The Hawking mass at r = 12 drifts by 2% too.
+3. What is right: one horizon, relaxing towards a sphere (circumference ratio 1.090 -> 1.029, the spread of the
+   Kretschmann scalar on it narrows), its mass levelling off (+0.0005 in the last window); jumps of 1e-3 at the seams.
+4. **Why (not yet separated):** (i) the loss: 1.1e-4 in the first window, 1000 times a two-hole first window, with
+   the hand-off term carrying most of it: the state the single hole starts from differs from the two-hole state by
+   about 1e-2 rms; (ii) the hand-off is only imposed outside |x| = 0.626, and the common horizon's equator (0.672) is
+   barely outside it: inside, the single hole's own template (spherical, mass 1.014) decides.
+5. **Test queued (job 1199384, row 101):** the same single hole with 16000 iterations per window, t = 2 to 2.5
+   (`axm_from_d12_P02_t2_rs06_iters16000`): if the horizon at t = 2 moves towards 1.0060 the cause is (i). The
+   4000-iteration chain goes on to t = 4 (job 1199358) as planned.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
