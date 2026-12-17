@@ -22,7 +22,7 @@ difference).
 The yardstick.  Runs with an exact solution (Weyl two-rod, Kerr, Manko-Novikov): `rms_dh`,
 `rms_dlam` of `report.json`, the error against the exact solution.  Quadrupolar data (no exact
 solution): `grade_rotated_<tag>.json` of the run, the distance to the spectral reference named in
-QUAD below; where that reference does not resolve the run (S2 = -1/4, -0.30, and every reference a
+QUAD below; where that reference does not resolve the run (S2 = -0.30, and every reference a
 second stage is not clearly inside of) the point is an UPPER BOUND of the error and is drawn open.
 
 Writes <out>.json (the table), <out>.png and <out>_column.png (the same, laid out for one journal
@@ -40,7 +40,7 @@ QUAD = {
     "ms_s2h_w2": ("-1/24", "l14", True), "ms_s2h_st2_rar": ("-1/24", "l14", True),
     "ab_none_w2": ("-1/12", "big_l20", True), "ab_none_st2_rar": ("-1/12", "big_l20", True),
     "ms_s2d_w2": ("-1/6", "big_l20_ladder_grid", True), "ms_s2d_st2_rar": ("-1/6", "big_l20_ladder_grid", True),
-    "hs_025_n65k_w3": ("-1/4", "big_l20", False), "hs_025_n65k_st2_rar": ("-1/4", "big_l20", False),
+    "hs_025_n65k_w3": ("-1/4", "l38_r64_ladder_grid", True), "hs_025_n65k_st2_rar": ("-1/4", "l38_r64_ladder_grid", True),
     "hs_030_n65k_w3": ("-0.30", "big_l20", False), "hs_030_n65k_st2_rar": ("-0.30", "big_l20", False),
 }
 FAMILY = [("wr_", "Weyl two-rod (exact)"), ("kerr_", "Kerr (exact)"), ("mn_", "Manko-Novikov (exact)")]

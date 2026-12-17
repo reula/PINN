@@ -18,14 +18,14 @@
   "stage": "first",
   "base": null,
   "loss_training": 2.1776336999889936e-10,
-  "bound": true,
+  "bound": false,
   "loss_fresh": 2.018593636384282e-10,
   "loss_fresh_mean": 2.071552416248979e-10,
   "family": "quadrupolar data (spectral reference)",
   "case": "S2 = -1/4",
-  "yardstick": "specref big_l20",
-  "dh": 7.242189045720889e-07,
-  "dlam": 5.2969744709454734e-08
+  "yardstick": "specref l38_r64_ladder_grid",
+  "dh": 6.70547636615318e-07,
+  "dlam": 2.634442557067915e-08
  },
  {
   "run": "hs_030_n65k_w3",
@@ -256,14 +256,14 @@
   "stage": "second",
   "base": "hs_025_n65k_w3",
   "loss_training": 1.8633063079863705e-13,
-  "bound": true,
+  "bound": false,
   "loss_fresh": 4.2648746339298603e-13,
   "loss_fresh_mean": 6.021012692877605e-13,
   "family": "quadrupolar data (spectral reference)",
   "case": "S2 = -1/4",
-  "yardstick": "specref big_l20",
-  "dh": 2.6507144864015753e-07,
-  "dlam": 4.1913585866011485e-08
+  "yardstick": "specref l38_r64_ladder_grid",
+  "dh": 1.0430117869251264e-08,
+  "dlam": 3.425963086349168e-09
  },
  {
   "run": "hs_030_n65k_st2_rar",

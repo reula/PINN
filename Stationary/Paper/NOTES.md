@@ -2887,6 +2887,79 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
          1199398 `l32_r64_ladder_grid` (128x66 nodes, block 8), 1199399 `l38_ladder_grid`
          (48 radial, 96x78, block 16), 1199400 `l38_r64_ladder_grid` (6272 unknowns, 128x78,
          block 8).
+      25. **-1/4 resolved: the l <= 38, 64-radial reference; the second stage is at 1.04e-8 in
+         h and 3.4e-9 in lambda** (2026-12-17).
+         The three solves of item 24 ran with the leaner solver (grid, four shells, warm from
+         `l32_ladder_grid`, each converged in two Gauss-Newton steps):
+
+         | tag (job) | basis, nodes, unknowns | first step, whole job, host memory | loss on grid | cond |
+         |---|---|---|---|---|
+         | `l32_r64_ladder_grid` (1199398) | l <= 32, 64 radial, 128x66, 5312 | 25 min, 54 min, 26 GB | 2.90e-15 | 2.8e12 |
+         | `l38_ladder_grid` (1199399) | l <= 38, 48 radial, 96x78, 4704 | 27 min, 55 min, 25 GB | 1.40e-12 | 7.4e11 |
+         | `l38_r64_ladder_grid` (1199400) | l <= 38, 64 radial, 128x78, 6272 | 30 min, 63 min, 31 GB | 1.54e-16 | 4.6e12 |
+
+         (old code: l <= 32 with 48 radial took 80 min for its first step and 63.0 GB; l <= 38
+         with 48 was killed at 63.7 GB.)  With 48 radial modes the loss stays at 1.4e-12 from
+         l <= 32 to 38: that is the radial floor; with 64 it falls 19 times from l <= 32 to 38.
+         *Convergence of the reference.*  In l, at 64 radial: 26 -> 32 moves it by dh 6.56e-8,
+         dlambda 3.11e-8; 32 -> 38 by dh 4.99e-9 (1.03e-8, 3.8e-10, 3.9e-11, 4.4e-12 by
+         region), dlambda 2.52e-9 (4.6e-9, 2.2e-9, 8.2e-10, 2.9e-10): 13 and 12 times less per
+         six l (the same numbers at 48 radial).  At that rate what is left beyond l <= 38 is
+         about 4e-10 in h and 2e-10 in lambda (an extrapolation from two steps).  In the radial
+         modes, 48 -> 64 moves it by dh 4.06e-9 (7.9e-9, 2.8e-9, 2.5e-10, 1.1e-10), dlambda
+         6e-11, the same at l <= 26, 32 and 38, while the residual falls 100 times.
+         *Gradings (`grade_rotated_<tag>.json`):*
+
+         | spectral reference | second stage `hs_025_n65k_st2_rar` dh, dlambda | dh by region | dlambda by region |
+         |---|---|---|---|
+         | l <= 32, 64 radial | 1.18e-8, 5.78e-9 | 2.43e-8, 1.16e-9, 1.13e-10, 1.01e-10 | 1.11e-8, 3.98e-9, 1.51e-9, 5.35e-10 |
+         | l <= 38, 48 radial | 1.12e-8, 3.44e-9 | 2.29e-8, 2.95e-9, 2.89e-10, 1.38e-10 | 6.82e-9, 1.83e-9, 7.11e-10, 2.76e-10 |
+         | l <= 38, 64 radial | 1.04e-8, 3.43e-9 | 2.16e-8, 9.91e-10, 1.15e-10, 1.03e-10 | 6.80e-9, 1.80e-9, 6.85e-10, 2.50e-10 |
+
+         First stage `hs_025_n65k_w3` against l <= 38, 64 radial: dh 6.71e-7 (1.39e-6, 7.21e-8,
+         5.31e-9, 2.14e-9), dlambda 2.63e-8 (5.39e-8, 5.96e-9, 4.03e-9, 3.73e-9).  The second
+         stage is 65 times closer in h and 7.7 times in lambda.  Its distance in h has stopped
+         falling with l (1.19e-6, 7.4e-8, 1.25e-8, 1.12e-8 at l <= 20, 26, 32, 38 with 48
+         radial) and is 25 times what is left of the reference's truncation; in lambda it is
+         15 times that, and it still has the 1/rho profile of a mass difference (the stage's
+         mass, then: the reference's own move 32 -> 38 was along the same profile, 2.5e-9, and
+         took the distance from 5.8e-9 to 3.4e-9).  Residual of the l <= 38, 64-radial
+         reference at the pole of the inner sphere: Ricci 1e-8, gauge 2e-8, lambda 4e-8 (l <= 32
+         with 64: 5e-8, 5e-7, 2e-7), the same as on the rest of the sphere.
+         *Chart-free comparison against l <= 38, 64 radial* (`plots/stage_invariants_l38_r64*`;
+         against l <= 32, 64 radial in `plots/stage_invariants_l32_r64*`), rms over rho 3 - 30:
+         second stage against the reference |dlambda|^2 1.67e-8, |d sqrt s|^2 6.2e-10, cross
+         1.18e-8, K 3.3e-8 (l <= 32/64: 3.7e-8, 7.1e-10, 2.6e-8, 7.1e-8); first against second
+         stage 1.72e-7, 3.67e-8, 1.17e-7, 8.13e-7; first against the reference 1.84e-7, 3.66e-8,
+         1.24e-7, 8.27e-7.  The second stage is 10, 60, 10 and 24 times closer to the reference
+         than the first, and the two differences of the first stage agree to 7%, 0.3%, 6%, 2%.
+         Distance to 4-D vacuum by region: reference 3.2e-9, 4.9e-10, 1.2e-10, 3.8e-11
+         (l <= 32/64: 3.9e-8, 4.9e-10, 1.2e-10, 3.8e-11); second stage 6.6e-6, 1.8e-8, 4.6e-9,
+         1.35e-9; first stage 2.4e-5, 9.4e-7, 1.8e-7, 5.0e-8.  The reference is 2000 times
+         closer to vacuum than the second stage inside rho = 3 and 35 to 38 times beyond: at
+         -1/4 too it is now the better solution everywhere, and the reversal of item 23 was the
+         48 radial modes.
+         *Error law* (`plot_error_vs_sqrtloss.py`, -1/4 runs graded with `l38_r64_ladder_grid`
+         and counted as resolved): dh = 0.0534 sqrt(loss) over 42 runs, scatter 0.28 decades
+         (was 0.0552 over 40); dlambda 0.00304, 0.49.  The -1/4 second stage is at 0.016
+         sqrt(loss), 3.3 times below the law (which predicted 3.5e-8); the first stage at 0.047.
+         *Far field of the difference.*  From rho = 6 to 60 the relative difference between the
+         second stage and the reference is level: 1.7e-8 .. 1.9e-8 in |dlambda|^2 and 2.9e-8 ..
+         4.1e-8 in K (`plots/stage_invariants.json`).  At points of equal lambda these go like
+         M^-2 and M^-4, so it is a relative mass difference of 9e-9 (dM = 6e-9), and 2 dM / rho
+         is the measured dlambda by region to 10 - 20%.
+         *Paper and figures* (`paper.tex`, second-stage subsection): the paragraph "The largest
+         amplitude" rewritten (it said the order was reversed and the distances upper bounds):
+         the sequence in L at J = 48, the radial floor, the grading against L = 38, J = 64, the
+         extrapolated truncation, the chart-free ratios (3 to 115), vacuum (reference 27 to 360
+         times closer than the second stage), the mass difference.  Table row -1/4: first
+         2.6e-8, 6.7e-7; 1.4e-6, 7.2e-8, 5.3e-9, 2.1e-9; second 3.4e-9, 1.0e-8; 2.2e-8,
+         9.9e-10, 1.2e-10, 1.0e-10; caption without "upper bounds".  Error law 0.053 sqrt(L),
+         42 runs; the -1/4 second stage: law 3.5e-8, measured 1.0e-8.  `plots/stage_invariants.*`
+         (case -1/4 with `--update`), `plots/error_vs_sqrtloss*` and the three `Paper/figs`
+         copies redone; the l <= 20 one-shell versions are in git history (f19f5d5).
+         Not done: the loss of the reference on the stage's fresh samples (131072 points; not
+         tried again on the mini with the leaner evaluation).
       8. **l <= 20 at -1/4 (job 1196603, 66 min)**: Gauss-Newton stalls at |r| = 1.09e-6, loss
          1.19e-12 on its own points (`damp`, l <= 14: 2.1e-9); the first stage
          `ms_s2_025_w2` is at rms dh 6.56e-6, dlambda 3.82e-7 from it (7.0e-6, 3.9e-7 from

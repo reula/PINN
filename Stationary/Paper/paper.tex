@@ -713,7 +713,7 @@ For the first three the first stage is the width-20 network with the center-of-m
 On fresh samples the loss falls by five orders of magnitude at the first two amplitudes, by 3.6 at $-1/6$ and by 2.7 at $-1/4$.
 
 At this accuracy the spectral reference used so far ($L=10$, $J=36$) no longer suffices: at $S_2=-1/12$ the second stage is at $1.7\times10^{-8}$ in $h$ from it, which is the distance between that reference and the one with $L=14$, $J=48$; it is at $4.7\times10^{-10}$ from the latter and at $4.3\times10^{-10}$ from one with $L=20$.
-We therefore grade against larger bases: $L=14$, $J=48$ at $-1/24$, and $L=20$, $J=48$ (2544 unknowns, on 4000 interior and 600 boundary points) at the other three amplitudes.
+We therefore grade against larger bases: $L=14$, $J=48$ at $-1/24$, and $L=20$, $J=48$ (2544 unknowns, on 4000 interior and 600 boundary points) at $-1/12$ and $-1/6$; the largest amplitude needs a larger basis still and is treated at the end of this section.
 At $-1/6$ the reference with $L=14$ stalls at a loss of $2.3\times10^{-13}$, above that of the second stage, and the one with $L=20$ reaches $5.8\times10^{-18}$ ($4\times10^{-22}$ at $-1/12$).
 At this amplitude two defects of the reference become visible, and we remove both.
 With the outer condition imposed on $\rho_{\rm out}$ alone, the series satisfies it within its last radial cell and keeps a constant tensor of $3\times10^{-9}$ in $h$; we impose it on the four spheres $\rho/\rho_{\rm out}=1$, $0.9$, $0.8$, $0.7$.
@@ -725,7 +725,7 @@ The loss of this reference on the five fresh samples of the network is $1.4$--$1
 The loss of the stage itself goes from $8\times10^{-15}$ to $7\times10^{-13}$ between the five samples, and that spread is the number of points that fall next to the poles of the inner sphere, where the stage too has its largest residual, $2\times10^{-5}$ against $3\times10^{-7}$ around them: without the points with $\rho<1.02$ the loss is $7.8\times10^{-15}$ on a sample where it was $1.0\times10^{-14}$, and $7.5\times10^{-15}$ on one where it was $6.3\times10^{-14}$.
 
 \begin{table*}
-\caption{First and second stage at four amplitudes: loss (median over five fresh samples) and rms distance to the spectral reference, over the shell and, for $h$, by radial region. At $S_2=-1/4$ the reference does not resolve the networks and the distances are upper bounds of their errors (see the text).}
+\caption{First and second stage at four amplitudes: loss (median over five fresh samples) and rms distance to the spectral reference, over the shell and, for $h$, by radial region. At $S_2=-1/4$ the reference has $L=38$, $J=64$ (see the text).}
 \label{tab:stages}
 \small
 \begin{ruledtabular}
@@ -739,8 +739,8 @@ $-1/12$ & first & $1.3\times10^{-11}$ & $5.7\times10^{-9}$ & $1.4\times10^{-7}$ 
  & second & $1.2\times10^{-16}$ & $4.3\times10^{-11}$ & $4.3\times10^{-10}$ & $8.9\times10^{-10}$ & $7.8\times10^{-11}$ & $1.3\times10^{-11}$ & $9.8\times10^{-12}$ \\
 $-1/6$ & first & $2.5\times10^{-10}$ & $3.7\times10^{-8}$ & $7.8\times10^{-7}$ & $1.6\times10^{-6}$ & $7.3\times10^{-8}$ & $1.1\times10^{-8}$ & $9.4\times10^{-9}$ \\
  & second & $6.3\times10^{-14}$ & $2.6\times10^{-10}$ & $2.7\times10^{-9}$ & $5.7\times10^{-9}$ & $3.5\times10^{-10}$ & $5.2\times10^{-11}$ & $4.2\times10^{-11}$ \\
-$-1/4$ & first & $2.0\times10^{-10}$ & $5.3\times10^{-8}$ & $7.2\times10^{-7}$ & $1.4\times10^{-6}$ & $2.3\times10^{-7}$ & $2.3\times10^{-7}$ & $2.4\times10^{-7}$ \\
- & second & $4.3\times10^{-13}$ & $4.2\times10^{-8}$ & $2.7\times10^{-7}$ & $3.6\times10^{-7}$ & $2.3\times10^{-7}$ & $2.3\times10^{-7}$ & $2.3\times10^{-7}$ \\
+$-1/4$ & first & $2.0\times10^{-10}$ & $2.6\times10^{-8}$ & $6.7\times10^{-7}$ & $1.4\times10^{-6}$ & $7.2\times10^{-8}$ & $5.3\times10^{-9}$ & $2.1\times10^{-9}$ \\
+ & second & $4.3\times10^{-13}$ & $3.4\times10^{-9}$ & $1.0\times10^{-8}$ & $2.2\times10^{-8}$ & $9.9\times10^{-10}$ & $1.2\times10^{-10}$ & $1.0\times10^{-10}$ \\
 \end{tabular}
 \end{ruledtabular}
 \end{table*}
@@ -758,10 +758,15 @@ Between the boundary spheres, $|R^{(4)}_{ab}|/\sqrt K$ of the second stage goes 
 The spectral references are closer to vacuum still, by three orders of magnitude at $-1/24$, two at $-1/12$ and a factor of five at $-1/6$.
 On the inner sphere itself, where no interior point is drawn, the second stage is at $1.0\times10^{-7}$ and $1.6\times10^{-7}$ at the two smaller amplitudes but at $1.3\times10^{-5}$ and $1.5\times10^{-5}$ at the two larger ones, less than four times below the first stage.
 
-\paragraph{The largest amplitude.} At $S_2=-1/4$ the order is reversed.
-The reference with $L=20$ (loss $1.2\times10^{-12}$ on its own points) is three to eight times farther from vacuum than the second stage at every radius between the boundary spheres, and at $1.4\times10^{-3}$ on the inner one.
-Both stages are at the same distance from it beyond $\rho=3$, $2.3\times10^{-7}$ in $h$ (Table~\ref{tab:stages}), where they differ from each other by $7\times10^{-8}$ to $2\times10^{-9}$, and there the two networks agree with each other 7 to 23 times better in $|\dd\lambda|^2_h$ than either agrees with the reference.
-At this amplitude, then, the distances to the reference are upper bounds of the errors of the networks, set by the reference.
+\paragraph{The largest amplitude.} At $S_2=-1/4$ the basis with $L=20$ does not resolve the second stage, and we enlarge it until the reference stops moving, always on the grid and with the outer condition on four spheres.
+With $J=48$ the second stage is at $1.2\times10^{-6}$, $7.4\times10^{-8}$, $1.3\times10^{-8}$ and $1.1\times10^{-8}$ in $h$ from the references with $L=20$, 26, 32 and 38, while the reference itself moves by $6.6\times10^{-8}$ in $h$ and $3.1\times10^{-8}$ in $\lambda$ from $L=26$ to 32 and by $5.0\times10^{-9}$ and $2.5\times10^{-9}$ from 32 to 38.
+With these 48 radial modes its loss stays at $1.4\times10^{-12}$ from $L=32$ on, and beyond $\rho=3$ the reference with $L=32$ is five to seven times farther from vacuum than the second stage; with $J=64$ the loss is $1.5\times10^{-16}$ at $L=38$, and between $J=48$ and 64 the reference moves by $4\times10^{-9}$ in $h$ and $6\times10^{-11}$ in $\lambda$.
+We grade against $L=38$, $J=64$ (6272 unknowns on $128\times78$ nodes, one hour on one A30).
+The second stage is at $1.0\times10^{-8}$ in $h$ and $3.4\times10^{-9}$ in $\lambda$ from it, 65 and 8 times closer than the first (Table~\ref{tab:stages}); if the steps in $L$ keep decreasing at the rate of the last two, 12 to 13 times per step, what is left of the truncation of the reference is $4\times10^{-10}$ in $h$ and $2\times10^{-10}$ in $\lambda$.
+Sphere by sphere the second stage is 3 to 115 times closer to this reference than the first in the invariants of Fig.~\ref{fig:stageinv}, and the two differences of the first stage coincide to 25\%.
+Between the boundary spheres the second stage is at $1.2\times10^{-7}$ from vacuum next to the inner sphere and at $10^{-9}$ beyond $\rho=30$, 27 to 88 times below the first stage, and the reference is 27 to 360 times closer still.
+From $\rho=6$ to 60 the relative differences between the second stage and the reference are level, $1.7$--$1.9\times10^{-8}$ in $|\dd\lambda|^2_h$ and $2.9$--$4.1\times10^{-8}$ in $K$.
+At points of equal $\lambda$ these two quantities scale with the mass like $M^{-2}$ and $M^{-4}$ in the far field, so the level is a relative difference of $9\times10^{-9}$ between the masses of the two solutions; it agrees with the distance in $\lambda$, which falls like $1/\rho$ ($6.8\times10^{-9}$ for $\rho<3$, $2.5\times10^{-10}$ beyond $\rho=30$).
 
 \begin{figure*}
 \includegraphics[width=\textwidth]{figs/stage_invariants.png}
@@ -777,13 +782,13 @@ At this amplitude, then, the distances to the reference are upper bounds of the 
 
 \paragraph{Error and loss.} We also trained second stages on the exact solutions of Secs.~\ref{sec:tests} and~\ref{sec:stattests}.
 The rms error in $h$ falls from $1.2\times10^{-8}$ to $7\times10^{-13}$ for the unequal Weyl rods (loss $1.3\times10^{-23}$), from $2.3\times10^{-8}$ to $6\times10^{-12}$ for Kerr with $\rho_{\rm out}=100$ (run B of Table~\ref{tab:kerr}; loss $2.7\times10^{-20}$), and from $3.0\times10^{-7}$ to $1.5\times10^{-8}$ for the Manko--Novikov solution ($5.0\times10^{-9}$ with 65536 points).
-Figure~\ref{fig:errloss} collects every first and second stage for which the error is known, 40 runs on four problems: the rms error of $h$ is $0.055\sqrt L$ within a factor two (a scatter of 0.28 decades) over twelve orders of magnitude of the loss $L$, taken on fresh samples, and the second stages lie on the line of the first.
+Figure~\ref{fig:errloss} collects every first and second stage for which the error is known, 42 runs on four problems: the rms error of $h$ is $0.053\sqrt L$ within a factor two (a scatter of 0.28 decades) over twelve orders of magnitude of the loss $L$, taken on fresh samples, and the second stages lie on the line of the first.
 The error of $\lambda$ (of $V$) follows the same law 18 times lower, with twice the scatter.
-The loss on fresh samples thus gives the error where there is nothing to compare with: for the second stage at $S_2=-1/4$ it gives $4\times10^{-8}$ in $h$, seven times below its distance to the spectral reference.
+The loss on fresh samples thus gives the error where there is nothing to compare with, or where the comparison fails: for the second stage at $S_2=-1/4$ it gives $3.5\times10^{-8}$ in $h$, where the reference with $L=20$, $J=48$ on random points was at $2.7\times10^{-7}$ and the converged one is at $1.0\times10^{-8}$.
 
 \begin{figure}
 \includegraphics[width=\columnwidth]{figs/error_vs_sqrtloss.png}
-\caption{Rms error against $\sqrt{\rm loss}$ for every first stage (circles) and second stage (squares) with a known error. Open symbols: upper bounds ($S_2=-1/4$ and $-0.30$).}
+\caption{Rms error against $\sqrt{\rm loss}$ for every first stage (circles) and second stage (squares) with a known error. Open symbols: upper bounds ($S_2=-0.30$).}
 \label{fig:errloss}
 \end{figure}
 
@@ -980,7 +985,7 @@ The Weyl figure (Fig.~\ref{fig:weyl}): \texttt{python -m stationary.plane runs/w
 \item The spectral reference of Sec.~\ref{sec:quadrupole}: \texttt{stationary/specref.py} with the settings of \texttt{SPEC} in \texttt{Paper/hub\_mass.sh} (loss $1.6\times10^{-13}$, 6 minutes on one A30); the larger one, phase C of \texttt{Paper/hub\_recipe.sh}.
 \item Stationary tests (Sec.~\ref{sec:stattests}): phases N (Kerr runs \texttt{kerr\_a06}, \texttt{kerr\_a06\_r100}, \texttt{kerr\_a06\_wgt}), O (the Sobolev fits, \texttt{scripts/fit\_kerr.py}), P (\texttt{kerr\_a06\_r100\_src}), Q (Manko--Novikov, \texttt{mn\_b1}), X (\texttt{mn\_b1\_r100}, \texttt{mn\_b1\_r100\_src}) and Y, Z (the rotated configuration, \texttt{mn\_b1\_rot45\_r100}, \texttt{mn\_b1\_rot45\_r100\_src}) of \texttt{Paper/hub\_recipe.sh}; the exact solutions \texttt{stationary/kerr.py} and \texttt{stationary/manko\_novikov.py}, checked by \texttt{tests/test\_kerr.py}, \texttt{tests/test\_manko\_novikov.py} and \texttt{scripts/check\_manko\_novikov.py}; grading \texttt{scripts/grade\_kerr.py}, \texttt{scripts/grade\_exact.py}, \texttt{scripts/kerr\_error\_multipoles.py} and \texttt{scripts/geometry\_stationary\_runs.py}.
 \item The second stages (Sec.~\ref{sec:secondstage}, Table~\ref{tab:stages}): phase h of \texttt{Paper/hub\_recipe.sh} with \texttt{ST2\_BASE} set to the first stage (\texttt{ms\_s2h\_st2\_rar}, \texttt{ab\_none\_st2\_rar}, \texttt{ms\_s2d\_st2\_rar}, and those on the exact solutions, \texttt{wr\_*\_st2\_rar}, \texttt{kerr\_a06*\_st2\_*}, \texttt{mn\_b1*\_st2\_rar*}) and phase i (\texttt{hs\_025\_n65k\_st2\_rar}).
-The larger spectral references: \texttt{mendieta\_specref.sbatch} with the tags \texttt{l14} ($L=14$, $J=48$) and \texttt{big\_l20} ($L=20$, $J=48$, one hour on one A30); at $S_2=-1/6$ \texttt{big\_l20\_ladder\_grid}, the same basis with \texttt{--outer-shell-fracs 1,0.9,0.8,0.7 --grid 96x42}.
+The larger spectral references: \texttt{mendieta\_specref.sbatch} with the tags \texttt{l14} ($L=14$, $J=48$) and \texttt{big\_l20} ($L=20$, $J=48$, one hour on one A30); at $S_2=-1/6$ \texttt{big\_l20\_ladder\_grid}, the same basis with \texttt{--outer-shell-fracs 1,0.9,0.8,0.7 --grid 96x42}; at $S_2=-1/4$ \texttt{l26}, \texttt{l32}, \texttt{l38\_ladder\_grid} ($J=48$, \texttt{--grid 96x54}, \texttt{96x66}, \texttt{96x78}) and \texttt{l26\_r64}, \texttt{l32\_r64}, \texttt{l38\_r64\_ladder\_grid} ($J=64$, 128 radial nodes, \texttt{--jvp-block 8}), each started from the one before with \texttt{--init}.
 Figures~\ref{fig:stageinv} and~\ref{fig:stagevac}: \texttt{scripts/compare\_stage\_invariants.py}; Fig.~\ref{fig:errloss}: \texttt{scripts/plot\_error\_vs\_sqrtloss.py}.
 \item Grading and moments: \texttt{scripts/grade\_rotated.py}, \texttt{scripts/fresh\_sample\_loss.py}, \texttt{scripts/gh\_moments\_runs.py}, \texttt{scripts/tail\_decay.py}.
 \end{itemize}

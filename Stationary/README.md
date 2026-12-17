@@ -237,8 +237,8 @@ stage): `plots/stages_vs_specref.png`.
 `scripts/plot_error_vs_sqrtloss.py` (2026-12-13) plots the L2 error of every first and second
 stage that has a yardstick (exact solution, or a spectral reference that resolves it) against the
 square root of its loss on fresh samples (`plots/error_vs_sqrtloss.png`, table in the `.json`):
-rms dh = 0.056 sqrt(loss) within a factor 2 over 12 decades of loss (Paper/NOTES.md, second-stage
-section, item 15).  It reads `report.json`, `config.json`, `fresh_samples.json` of the runs under
+rms dh = 0.053 sqrt(loss) within a factor 2 over 12 decades of loss, 42 runs (Paper/NOTES.md,
+second-stage section, items 15 and 14e.25; 0.056 before the -1/6 and -1/4 references were redone).  It reads `report.json`, `config.json`, `fresh_samples.json` of the runs under
 `--roots` (default `runs/_cluster runs/_remote runs`).
 
 `scripts/compare_specrefs.py runs/<run> A.npz B.npz ...` (2026-12-14) gives the distance between
@@ -264,6 +264,11 @@ all of its loss on a fresh sample.  Result (14e.20): at -1/6 the grid removes th
 reference moves by 1.6e-9 at most (tag `big_l20_ladder_grid`, the one to quote); at -1/4 it shows
 that l <= 20 is too small a basis (loss 2.1e-10 on the grid); with l <= 32 (`l32_ladder_grid`,
 loss 1.4e-12) the second stage is at 1.25e-8 in h from the reference (14e.22).
+The -1/4 reference to quote is `l38_r64_ladder_grid` (l <= 38, 64 radial modes, 6272 unknowns,
+`--grid 128x78 --jvp-block 8 --init` from `l32_ladder_grid`; loss 1.5e-16, one hour on one A30):
+the reference moves by 5.0e-9 in h from l <= 32 to 38 (6.6e-8 from 26 to 32) and the second stage
+`hs_025_n65k_st2_rar` is at 1.04e-8 in h and 3.4e-9 in lambda from it, 65 and 8 times closer than
+the first stage (14e.25).
 For a large basis lower `--jvp-block` (default 32; 8 for 5000 unknowns on a 24 GB card): it sets the
 device memory of the Jacobian.  Since 2026-12-17 the Legendre functions come from one shared
 recurrence, which removed most of the compilation time and host memory of large l (14e.24).
