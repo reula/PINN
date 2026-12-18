@@ -10,7 +10,7 @@
 # ---------------------------------------------------------------------------
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."                       # SBH
-export JAX_ENABLE_X64=1 XLA_PYTHON_CLIENT_PREALLOCATE=false MPLBACKEND=Agg XLA_PYTHON_CLIENT_MEM_FRACTION=0.7
+export JAX_ENABLE_X64=1 XLA_PYTHON_CLIENT_PREALLOCATE=false MPLBACKEND=Agg XLA_PYTHON_CLIENT_MEM_FRACTION=0.95   # the hub A30 is capped at 18.4 GB: 0.7 of it ran out (2026-12-18)
 # no JAX_COMPILATION_CACHE_DIR: on the hub its autotune cache in $HOME failed with an I/O error (2026-12-18)
 PY=../Stationary/.venv/bin/python
 mkdir -p logs
