@@ -177,6 +177,9 @@ ap.add_argument("--eval_geom", default=None, metavar="OUT.npz",
                      "horizon of each hole (area, irreducible mass, circumferences), the Hawking mass on coordinate "
                      "spheres about each puncture and about the origin, the proper distance between the horizons")
 ap.add_argument("--geom_nt", type=int, default=6, help="--eval_geom: times per window, both ends included")
+ap.add_argument("--psi4_r", default="3,5,8,12,16,20",
+                help="--eval_geom: radii (about the origin) of the spheres on which Psi_4 and its modes are extracted")
+ap.add_argument("--psi4_only", action="store_true", help="--eval_geom: Psi_4 alone (no horizons, maps or axis data)")
 ap.add_argument("--geom_axis_z", type=float, default=3.0,
                 help="--eval_geom: the loss summand and the constraints chi H, |chi M| are also stored on the z axis, "
                      "|z| <= this (601 points), at every time: axis_z, axis_q, axis_chiH, axis_chiM; the same with the "
@@ -1141,7 +1144,7 @@ for _i, _j, _k, _s in ((0, 1, 2, 1), (1, 2, 0, 1), (2, 0, 1, 1), (0, 2, 1, -1), 
     _EPS3[_i, _j, _k] = _s
 
 
-def curvature(P, win, t, X):
+def curvature(P, win, t, X, want_eb=False):
     """4D curvature invariants at (t, X) from the slice's gamma_ij and K_ij (vacuum). With the electric and magnetic
     parts of the Weyl tensor with respect to the slice's normal,
         E_ij = R_ij + K K_ij - K_ik K^k_j,   B_ij = eps_i^kl D_k K_lj   (symmetric trace-free parts taken),
@@ -1168,9 +1171,32 @@ def curvature(P, win, t, X):
     ham = jnp.trace(gi @ E)
     Bm = jnp.einsum("ikl,klj->ij", jnp.sqrt(jnp.linalg.det(g)) * jnp.einsum("imn,km,ln->ikl", jnp.asarray(_EPS3), gi, gi), DK)
     Bm = 0.5 * (Bm + Bm.T)
+    if want_eb:                                            # the trace-free E_ij, B_ij (lower indices) and gamma_ij
+        return g, E - g * ham / 3.0, Bm - g * jnp.trace(gi @ Bm) / 3.0
     Q = gi @ (E - g * ham / 3.0) + 1j * (gi @ (Bm - g * jnp.trace(gi @ Bm) / 3.0))
     I, J = 0.5 * jnp.trace(Q @ Q), -jnp.trace(Q @ Q @ Q) / 6.0
     return 16.0 * jnp.real(I), jnp.abs(27.0 * J ** 2 / I ** 3 - 1.0), jnp.imag(I), ham
+
+
+def psi4(P, win, t, X):
+    """Psi_4 = (E_ij - i B_ij) mbar^i mbar^j at X = (r sin th, 0, r cos th), in the tetrad made orthonormal with the
+    slice's metric from the coordinate directions r, theta, phi (Gram-Schmidt in that order): mbar = (e_th - i e_ph)/sqrt 2.
+    Far from the source, Psi_4 = d^2/dt^2 (h_+ - i h_x) / 2 with this sign convention (axisymmetric head-on: real,
+    h_x = 0; Im Psi_4 is a check)."""
+    g, E, B = curvature(P, win, t, X, want_eb=True)
+    r = jnp.sqrt(jnp.sum(X ** 2))
+    ct, st = X[2] / r, X[0] / r
+    ip = lambda u, v: u @ g @ v
+    er = X / r
+    er = er / jnp.sqrt(ip(er, er))
+    vt = jnp.stack([ct, 0.0, -st])
+    et = vt - ip(vt, er) * er
+    et = et / jnp.sqrt(ip(et, et))
+    vp = jnp.array([0.0, 1.0, 0.0])
+    ep = vp - ip(vp, er) * er - ip(vp, et) * et
+    ep = ep / jnp.sqrt(ip(ep, ep))
+    mb = (et - 1j * ep) / jnp.sqrt(2.0)
+    return mb @ (E - 1j * B) @ mb
 
 
 def surf_point(c, coef, th):
@@ -1217,6 +1243,19 @@ if a.eval_geom:
     surface_jit = jax.jit(surface)
     curv_jit = jax.jit(lambda P, win, t, Xb: jax.lax.map(lambda Xs: jax.vmap(lambda X: curvature(P, win, t, X))(Xs), Xb))
     hor_curv_jit = jax.jit(lambda P, win, t, c, coef: jax.vmap(lambda th: curvature(P, win, t, surf_point(c, coef, th))[0])(TH_Q))
+    PSI_R = np.array([float(v) for v in a.psi4_r.split(",")])
+    PSI_MU, PSI_W = np.polynomial.legendre.leggauss(32)           # cos(theta) nodes and weights on the spheres
+    _sh = {2: 1.0 - PSI_MU ** 2, 3: (1.0 - PSI_MU ** 2) * PSI_MU, 4: (1.0 - PSI_MU ** 2) * (7.0 * PSI_MU ** 2 - 1.0)}
+    PSI_Y = np.stack([_sh[l] / np.sqrt(2.0 * np.pi * np.sum(PSI_W * _sh[l] ** 2)) for l in (2, 3, 4)])   # -2Y_l0, unit norm
+    _st = np.sqrt(1.0 - PSI_MU ** 2)
+    PSI_X = jnp.asarray(np.concatenate([np.stack([r * _st, 0.0 * _st, r * PSI_MU], axis=1) for r in PSI_R]))
+    psi4_jit = jax.jit(lambda P, win, t: jax.lax.map(lambda X: psi4(P, win, t, X), PSI_X))
+
+    def psi4_modes(P, win, t):
+        """Psi_4 on the spheres (nr, 32) and its modes (nr, 3) = 2 pi int Psi_4 -2Y_l0 d cos(theta), l = 2, 3, 4."""
+        v = np.asarray(psi4_jit(P, win, t)).reshape(PSI_R.size, PSI_MU.size)
+        return v, 2.0 * np.pi * np.einsum("rk,k,lk->rl", v, PSI_W, PSI_Y)
+
 
     def curv_map(P, win, t):
         """(Kretschmann, speciality index - 1, E.B, Hamiltonian) on sing_ax.py's grid; NaN inside the cores."""
@@ -1287,7 +1326,7 @@ if a.eval_geom:
                              "hawk_hole", "hawk_origin", "dist", "kret_hor", "common_m_irr", "common_coef",
                              "map_t", "map_kret", "map_spec", "map_eb", "map_ham", "kret_hole", "area_hole",
                              "centres_t", "map_centres", "axis_q", "axis_chiH", "axis_chiM", "axis_q0",
-                             "axis_chiH0", "axis_chiM0", "axis_fields", "axis_fields0")}
+                             "axis_chiH0", "axis_chiM0", "axis_fields", "axis_fields0", "psi4", "psi4_modes")}
     AX_F = np.array([AL, CHI, ns["KHAT_IDX"], BETA.start + 2])    # the fields kept on the axis: alpha, chi, Khat, beta^z
     AX_Z = np.linspace(-a.geom_axis_z, a.geom_axis_z, 601)   # the z axis (rho = 0): constraints at every time (z-t maps)
     last = [None] * NH
@@ -1302,6 +1341,15 @@ if a.eval_geom:
         Pk, wk = jax.tree_util.tree_map(jnp.asarray, S["params"]), tuple(jnp.asarray(v) for v in S["win"])
         for t in (np.zeros(1) if f is None else np.linspace(float(wk[0]), float(wk[1]), a.geom_nt)):
             tt = jnp.asarray(float(t))
+            pv, pm = psi4_modes(Pk, wk, tt)
+            out["psi4"].append(pv)
+            out["psi4_modes"].append(pm)
+            if a.psi4_only:
+                out["t"].append(t)
+                out["window"].append(S["window"])
+                print(f"  window {S['window']} t = {t:6.3f}: r Psi_4 (l = 2) at r = " + ", ".join(
+                    f"{r:g}: {r * pm[j, 0].real:+.3e}{r * pm[j, 0].imag:+.1e}i" for j, r in enumerate(PSI_R)), flush=True)
+                continue
             row = {k_: [] for k_ in ("coef", "newton", "area", "m_irr", "c_polar", "c_equator", "rms_exp", "hawk_hole",
                                      "kret_hor", "kret_hole", "area_hole")}
             cn = cens_np(Pk, wk, t) if NH == 2 else np.asarray(CENS)      # the centres at this time (--move)
@@ -1388,6 +1436,7 @@ if a.eval_geom:
     np.savez(a.eval_geom, r_hole=R_HOLE, r_origin=R_ORIG, mass=MASS, d=a.d, r_min=a.r_min, centres=np.asarray(CENS),
              axis_z=AX_Z, r_c=a.r_c, axis_field_names=np.array(["alpha", "chi", "Khat", "beta^z"]),
              theta_q=np.asarray(TH_Q), z=G_Z, rho=G_RHO,
+             psi4_r=PSI_R, psi4_mu=PSI_MU, psi4_l=np.array([2, 3, 4]),
              **{k_: np.array(v) for k_, v in out.items() if len(v)})
     print("wrote", a.eval_geom)
     sys.exit(0)
