@@ -4849,6 +4849,10 @@ initial data, template and weights, one draw of points, trajectory/mass/template
    (r_c = 1, 4000 iterations: 2.8e-3). r_c = 0.7 to t = 2: drift 4.6e-4; its last job (1199377) waits for nodes.
    OPEN DECISION for the user: move the main line to r_c = 0.7 or 0.5 (restart from t = 0).
 
+**Loss of all single holes with the core, 18 Dec 09:40** (`plots/2026-12-18/loss_now.png`): from 1.2 apart at t = 2
+the third window (t = 2.5 - 2.75) is at held 3.3e-9 at iteration 15000; from the 4000-iteration run at t = 3.5
+(row 109) the first window is at held 1.5e-7 at iteration 8250, below row 104's first window at the same iteration.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
