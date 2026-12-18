@@ -679,4 +679,12 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    untrained jump against the hand-off time (curvature part shrinks, gauge part does not). NEXT: grade each with
    `geom_stage.sh RUN PARENT WINDOW 1.02 0.6` (edit its `--r_min 0.1` to 0.5 for the core runs!) and
    `plot_ax_merger.py`; one table of hand-off error against switch time for the user.
-
+66. 2026-12-18, 04:30. THE USER ASKED FOR A REPORT on the head-on collision: `docs/head_on_report_2026-12-18.pdf`
+   (tex + figs in `docs/head_on_report_2026-12-18/`, set-up figures by `tools/plot_report_head_on.py`). Gradings
+   (README "State of 18 Dec"): main run clean to t = 3 (common horizon 1.0085 < M_ADM, drift 2.1e-4); the
+   4000-iteration twin wrong past t = 3.25 (so job 1199488, row 110, CANCELLED); core 0.5 cures the single hole
+   (rows 104, 105: 30 - 100 times lower, horizon continuous); narrow templates 2 - 4 times lower through the
+   collision. Running: 1199471 (row 105 to t = 3), 1199487 (row 109). Queue: 1199480/81 (main to 3.5/4), 1199483 -
+   85 (single holes from the main run at 3, 3.5, 4), 1199472 - 77 (continuations), 1199377 (r_c 0.7, waits for
+   nodes). Watcher `watch_core.sh`. NEXT: grade rows 106 - 108 (switch-time table for the user); the radiation
+   diagnostic outside the horizon; the template-width decision (user).

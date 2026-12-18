@@ -4823,6 +4823,32 @@ different times."
 6. Row 101 (core 0.1) ended at t = 3.5: held 1.2e-3 at the end of its last window with the Einstein part at 3.5e-6:
    the spikes at the punctures, as above.
 
+**State of 18 Dec and the report on the head-on collision.** The user asked for a report (initial data, the
+setting, loss weights, templates, interpolation, horizons and how they are computed, curvature scalars, constraint
+violation): `docs/head_on_report_2026-12-18.pdf` (source `docs/head_on_report_2026-12-18/head_on_report.tex`,
+figures in its `figs/`; the set-up figures by `tools/plot_report_head_on.py OUT_DIR ID.pkl TEMPLATE.npz RUN_DIR`:
+initial data, template and weights, one draw of points, trajectory/mass/template time). Gradings in it:
+
+1. **Main run (16000 iterations, 1.6 apart) to t = 3 (12 windows; row 94).** Best held per window 1.42e-9, 3.75e-9,
+   6.36e-9, 8.20e-9, 2.64e-8, 3.52e-8, 1.47e-7, 1.51e-7, 5.71e-7, 3.69e-7, 3.31e-7, 5.36e-7. Common horizon first
+   at t = 2.15 (M_irr 0.9743), 0.9843 (2.25), 0.9968 (2.5), 1.0038 (2.75), 1.0085 (3.0; equator/pole 0.763/1.029);
+   below M_ADM = 1.0201 throughout; individual drift 2.1e-4; Hawking mass at large radius 1.020 - 1.022. Mean on
+   the axis |z| <= 3: chi H 7.8e-6 (window 0) to 1.9e-4 (window 11), |chi M| 6.3e-6 to 3.7e-4. Kretschmann x
+   (4/3) M_irr^4 on the individual horizons: 0.99 - 1.03 at t = 0, 0.87 - 1.46 at t = 3. The speciality-index shell
+   (|S - 1| small) moves out at about light speed: rho 2.5 (t = 0), 5.5 (2.25), 6.5 (3).
+2. **The 4000-iteration twin to t = 4.25 (17 windows; row 98): wrong past t = 3.25.** Best held 1.0e-5 to 2.2e-4 in
+   windows 10 - 16; its common horizon goes above M_ADM from t = 3.25 (1.0594 at 4.25) and the individual masses
+   drift 5%. So no single hole from it at t = 4: job 1199488 (row 110) CANCELLED; row 109 (from it at t = 3.5)
+   runs but its parent is already 0.3 - 0.7% off there.
+3. **Single holes with the core of 0.5 (rows 104, 105) train 30 to 100 times lower than with 0.1.** From 1.6
+   apart at t = 3: best held 8.4e-8, 2.3e-8 (core 0.1: 2.8e-6, 1.9e-6); horizon 1.01060 at the hand-off (parent
+   1.0107), 1.01367 (3.25), 1.01582 (3.5); Hawking at r = 5 / 12 / 20: 1.0209 / 1.0200 / 1.0176 at 3.5. From 1.2
+   apart at t = 2: 3.5e-8, 8.1e-9, 4.1e-9; horizon 1.00439 (parent 1.0060), 1.00736 (2.25), 1.00966 (2.5).
+4. **Narrow templates (rows 99, 100) through the collision:** r_c = 0.5 to t = 2.5: best held 2 to 4 times below
+   r_c = 1 (2.2e-6 against 9.1e-6 at t = 2.5); common horizon from 2.10, 0.9973 at 2.5; individual drift 7.5e-4
+   (r_c = 1, 4000 iterations: 2.8e-3). r_c = 0.7 to t = 2: drift 4.6e-4; its last job (1199377) waits for nodes.
+   OPEN DECISION for the user: move the main line to r_c = 0.7 or 0.5 (restart from t = 0).
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

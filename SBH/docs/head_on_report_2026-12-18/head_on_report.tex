@@ -1,0 +1,328 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb,graphicx,booktabs,hyperref,float,caption}
+\captionsetup{font=small}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
+\newcommand{\Ahat}{\hat A}
+\title{Head-on collision of two black holes with a PINN:\\ initial data, algorithm, horizons, curvature and constraints}
+\author{SBH project --- state of 18 December 2026}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Two equal punctures (bare mass $0.5$ each), $1.6$ apart and moving toward each other with Bowen--York momentum
+$P=0.2$, are evolved with the axisymmetric CCZ4 PINN (\texttt{sing\_ax.py}) in time windows of length $0.25$,
+16000 quasi-Newton iterations per window. The main run has reached $t=3$: a common apparent horizon appears at $t=2.15$
+and its irreducible mass grows from $0.974$ to $1.0085$, below $M_\mathrm{ADM}=1.0201$; the individual horizon masses
+drift by only $2\times10^{-4}$ in the whole run. The best held-out loss per window grows from $1.4\times10^{-9}$ to
+$5\times10^{-7}$. After the collision the two-hole description is replaced by a single hole: one template at the
+origin, with a core of radius $0.5$ well inside the common horizon, continued from the two-hole state outside radius
+$0.6$. This single hole trains to held losses of $10^{-8}$ to $10^{-7}$ and carries the horizon on continuously
+(difference to the parent $<0.2\%$). Several switch times ($t=3$, $3.5$, $4$) are queued, as is the continuation of
+the main two-hole run to $t=4$.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Initial data}
+\label{sec:id}
+
+The data are conformally flat and maximal (code \texttt{bbh\_id.py}). The two punctures sit on the $z$ axis at
+$z=\pm d/2$, $d=1.6$, with bare masses $m_1=m_2=0.5$ and linear momenta $\mathbf P_{1,2}=\mp P\,\hat z$, $P=0.2$
+(toward each other). The extrinsic curvature is the Bowen--York solution of the momentum constraint,
+\begin{equation}
+\Ahat_{ij}=\sum_{a=1,2}\frac{3}{2r_a^2}\Big[P^a_i n^a_j+P^a_j n^a_i-(\delta_{ij}-n^a_in^a_j)\,P^a_kn_a^k\Big],
+\qquad K_{ij}=\psi^{-2}\Ahat_{ij},\quad K=0 ,
+\end{equation}
+and the Hamiltonian constraint fixes the conformal factor $\psi$ in the puncture form
+\begin{equation}
+\psi=1+\sum_a\frac{m_a}{2r_a}+u,\qquad \Delta u=-\tfrac18\,\Ahat_{ij}\Ahat^{ij}\,\psi^{-7}.
+\end{equation}
+The regular part $u$ is solved by a small network: $\tanh$ MLP, 4 layers of 40, inputs
+$q_a=a/\sqrt{r_a^2+a^2}$ ($a=0.5$) and the direction cosines, mirror-symmetrised in $z$, with $u=q_0\,N$ so that
+$u\sim1/r$ at infinity. Loss: mean square residual weighted by $(1+(r/2)^2)^{3/2}$, 20000 points redrawn every 500
+iterations, 8000 iterations of SSBroyden with a Wolfe line search. Result (Fig.~\ref{fig:id}):
+\begin{center}
+\begin{tabular}{lcc}\toprule
+ & $d=1.6$, $P=0.2$ (main) & $d=1.2$, $P=0.2$\\\midrule
+$M_\mathrm{ADM}$ & $1.020149$ & $1.013985$\\
+rms Hamiltonian residual & $9.8\times10^{-7}$ ($u=0$: $1.8\times10^{-2}$) & $9.6\times10^{-7}$\\
+$u$ at the origin & $0.0102$ & \\\bottomrule
+\end{tabular}
+\end{center}
+The CCZ4 variables at $t=0$: $\tilde\gamma_{ij}=\delta_{ij}$, $\chi=\psi^{-4}$, $\tilde A_{ij}=\psi^{-6}\Ahat_{ij}$,
+$\hat K=\Theta=0$, $\hat\Gamma^i=0$; lapse $\alpha=1/\psi$ (pre-collapsed), shift $\beta^i=0$.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_initial_data.png}
+\caption{Initial data ($d=1.6$, $P=0.2$) in the $(z,\rho)$ half plane. Left to right: the solved part $u$ of the
+conformal factor; the source $\tfrac18\Ahat^2\psi^{-7}$ (the Hamiltonian violation one would have with $u=0$); the
+remaining Hamiltonian residual of the data on the same logarithmic scale; $u$ and $\psi$ on the axis.}
+\label{fig:id}
+\end{figure}
+
+%======================================================================
+\section{Equations and gauge}
+
+Vacuum CCZ4 (code \texttt{EEccz4\_BH\_puncture.py}, notes in \texttt{docs/equations\_ccz4.pdf}), 22 field components:
+$\tilde\gamma_{ij}$ (6), $\tilde A_{ij}$ (6), $\chi$, $\hat K$, $\Theta$, $\hat\Gamma^i$ (3), $\alpha$, $\beta^i$ (3).
+The residual has 22 rows: 18 ``Einstein'' rows ($\tilde\gamma$, $\tilde A$, $\chi$, $\hat K$, $\Theta$, $\hat\Gamma$) and
+4 gauge rows. Damping parameters $\kappa_1=\kappa_2=\kappa_3=0$. With \texttt{--zero\_z} we set $\Theta=0$ and
+$\hat\Gamma^i=\tilde\Gamma^i(\tilde\gamma)$ (by automatic differentiation): the $Z$ vector vanishes by construction
+and the $\Theta$ and $\hat\Gamma$ rows become the Hamiltonian and momentum constraints. Gauge: 1+log slicing and a
+first-order Gamma driver,
+\begin{equation}
+\partial_t\alpha=\beta^j\partial_j\alpha-2\alpha\hat K,\qquad
+\partial_t\beta^i=\beta^j\partial_j\beta^i+\tfrac34\hat\Gamma^i-\eta\,\beta^i,\quad \eta=0.1 .
+\end{equation}
+
+%======================================================================
+\section{The ansatz: templates, interpolation and the network}
+
+\subsection{The single-hole template}
+A template is a 1D evolution of \emph{one} Brill--Lindquist puncture of mass $m_0=0.5$ with the same equations and
+gauge, computed by our finite-difference code \texttt{reference\_1d/sph\_reference.py}: staggered grid $\Delta r=0.005$,
+fourth-order differences, Kreiss--Oliger dissipation $\sigma=0.1$, RK4 with $\Delta t=\Delta r/4$, outer radius 60,
+floor $\chi\ge10^{-5}$. The table \texttt{sing\_bl\_m0.5\_dense\_r3\_t8.npz} keeps the 10 radial functions
+($a,b$ of $\tilde\gamma$, $c,d$ of $\tilde A$, $\chi$, $\hat K$, $\Theta$, $g$ of $\hat\Gamma$, $\alpha$, radial shift
+$B$) on $r\le3$ (600 points) at 401 times $t=0,0.02,\dots,8$ (Fig.~\ref{fig:tpl}).
+
+\emph{Interpolation} (\texttt{sing\_template.py}): a tensor-product cubic spline in $(\tau,r)$; the radial grid is
+mirrored through $r=0$ with the parity of each function, so the spline is smooth at the centre. Radial functions are
+lifted to Cartesian tensors with $n^i=x^i/r$.
+
+\emph{Trained mass} (\texttt{--tpl\_mu}): each template is rescaled to a mass $\mu(t)$,
+$T_\mu(\tau,r)=T(\tau m_0/\mu,\ r\,m_0/\mu)$ with the factors $1/\lambda$ ($\lambda=\mu/m_0$) on the dimensionful
+entries $c,d,\hat K,\Theta,g$. $\mu(t)=\mu_0+\dot\mu_0(t-t_0)+0.01(q_1x^2+q_2x^3)$ in each window, $x$ the window
+coordinate; $q_1,q_2$ are trained, value and slope are continuous across windows. The template's own time advances as
+$d\tau/dt=m_0/\mu$.
+
+\subsection{Two holes}
+The two templates are superposed with Gaussian weights $W_a=\exp(-(r_a/r_c)^2)$, $r_c=1$:
+\begin{equation}
+f_\mathrm{bg}=f_\mathrm{flat}+\sum_a W_a\big(T_a-f_\mathrm{flat}\big)\ \text{(additive fields)},\quad
+\psi=1+\sum_a(\psi_a-1),\quad \frac1\alpha=1+\sum_a\Big(\frac1{\alpha_a}-1\Big),
+\end{equation}
+and the shift receives the boost term $-v_a\,\omega_a\hat z$ with $\omega_a=W_a(1-W_b)/(1-W(d))$. The network adds a
+correction that vanishes at both punctures,
+\begin{equation}
+U=f_\mathrm{bg}(\tau)+\rho(r_1)\rho(r_2)\,N(t,r_1,r_2,z)+\big(U_0-f_\mathrm{bg}(0)\big),\qquad \rho(r)=\frac{r^2}{r^2+r_c^2},
+\end{equation}
+multiplicatively for $\chi$ and $\alpha$ ($\chi=\chi_\mathrm{bg}e^{\rho\rho N_\chi}$). The last term carries the solved
+initial data $U_0$ (Sec.~\ref{sec:id}) on. $N$ is a $\tanh$ MLP, 6 layers of 60 (19580 parameters), inputs
+$2(t-t_0)/(t_1-t_0)-1$, $r_1/24$, $r_2/24$, $z/24$, with 16 outputs: scalars, the coefficients of tensors in the basis
+$\{\delta,n_1n_1,n_2n_2,\hat z\hat z\}$, and of vectors in $\{n_1,n_2\}$. The last layer starts at zero. In window 0
+$N$ is multiplied by $(t-t_0)/(t_1-t_0)$, so the initial data hold exactly.
+
+\emph{Moving centres} (\texttt{--move}): the punctures are at $z=\pm z_c(t)$, $z_c=d/2-s(t)$, $s$ a cubic per window
+with value and velocity continuous and two trained coefficients. Fig.~\ref{fig:traj} shows $z_c$, the velocity, $\mu$
+and $\tau$ found by training. The holes accelerate to $v\simeq-0.16$ by $t\simeq1.75$ and keep that speed;
+$\mu$ rises to $0.585$ at $t=1.75$ and falls to $0.435$ at $t=3$ (the template's mass is a fitting parameter of the
+near zone, not the horizon mass).
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_template.png}
+\caption{The template (mass 0.5) at its own times $\tau=0,\dots,3$: lapse, $\chi$, $\hat K$ and radial shift $B$;
+right: the template weight $W$ and the network weight $\rho$ for $r_c=1$ (main run), $0.7$ and $0.5$.}
+\label{fig:tpl}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_trajectory.png}
+\caption{Main run: the trained puncture position, velocity, template mass and template time at the window ends
+(dotted: $\tau=t$).}
+\label{fig:traj}
+\end{figure}
+
+\subsection{The single hole after the collision}
+Following the decision of 17 December (nothing inside the horizon reaches the outside; what matters is the radiation
+outside), at a hand-off time $t_h$ the two templates are forgotten and the run continues with \emph{one} hole at the
+origin (\texttt{--merge\_from}):
+\begin{equation}
+U=B_\mu(\tau,r)+\rho(r)\,N(t,r,z)+h(r),\qquad B_\mu=f_\mathrm{flat}+W(T_\mu-f_\mathrm{flat}),\ r_c=2,
+\end{equation}
+with $h$ the static difference between a Brill--Lindquist hole of mass $\mu_\mathrm{init}=1.02$ and the template at
+$\tau=0$ (so the far field starts with the correct mass), $\mu$ trained as above, $N$ the single-hole network (inputs
+$t,r,z$; tensors in $\{\delta,n\hat z+\hat zn,\hat z\hat z\}$). The first window's hand-off condition is the two-hole
+state, imposed only at $|x|\ge0.6$ (inside the common horizon the fields are free). A \emph{core} of radius
+$r_\mathrm{min}=0.5$ contains no collocation points: without it, the two old punctures survive inside the single hole
+($\chi,\alpha\to0$ on the axis at $z=\pm0.3$) and produce loss spikes up to $400$. With the core the single hole
+trains 30 to 100 times lower.
+
+%======================================================================
+\section{Loss, points and optimiser}
+
+\paragraph{Loss.} With $R_k$ the 22 residual rows,
+\begin{align}
+\mathcal L&=\lambda_E\,\big\langle w(r)\textstyle\sum_{k\le17}c_k(r)R_k^2\big\rangle
++\lambda_G\big\langle\textstyle\sum_{k\ge18}R_k^2\big\rangle
++\lambda_\mathrm{end}\big(\mathcal L_E+\mathcal L_G\big)_{t=t_1}\nonumber\\
+&\quad+\lambda_\mathrm{bc}\big\langle(\partial_tU+\partial_rU+(U-U_\mathrm{flat})/R)^2\big\rangle_{|x|=R}\nonumber\\
+&\quad+\lambda_\mathrm{ic}\big\langle(U-U_\mathrm{prev})^2\big\rangle_{t=t_0},
+\end{align}
+\begin{center}
+\begin{tabular}{lll}\toprule
+term & weight & detail\\\midrule
+Einstein rows 0--17 & $\lambda_E=1$ & $w(r)=r^2/(0.1^2+r^2)$, $r$ = distance to the nearest puncture;\\
+ & & constraint rows 14--17: $c_k=1+(r/1)^2$; others $c_k=1$\\
+gauge rows 18--21 & $\lambda_G=1$ & \\
+end slice $t=t_1$ & $\lambda_\mathrm{end}=2$ & Einstein + gauge on the last time of the window\\
+outer boundary $R=24$ & $\lambda_\mathrm{bc}=1$ & Sommerfeld, speed 1\\
+hand-off $t=t_0$ & $\lambda_\mathrm{ic}=10$ & match the previous window's end (window 0: exact)\\\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Points} (Fig.~\ref{fig:points}). Each draw: 20000 interior points in $[t_0,t_1]\times\{|x|\le24\}$ ---
+12.5\% in a half-Gaussian of width 0.15 starting at the core edge $r_\mathrm{min}=0.05$, 37.5\% in a 3D Gaussian of
+$\sigma=0.5$, 25\% in a Gaussian of $\sigma=2$, 25\% uniform in the ball; every second point about the second hole;
+5000 on the end slice, 2500 on the outer sphere, 8000 on the hand-off slice. Held-out set: 2000 interior (+250 end,
++500 hand-off). All points are redrawn every 250 iterations. Single hole: the same counts, one centre, core 0.5, inner
+cloud of width 0.3.
+
+\paragraph{Windows and optimiser.} Windows of length 0.25 (the two-hole run stops when the separation falls below 0.5,
+$t\approx4.2$). In each window 16000 iterations of SSBroyden (inverse-Hessian update) with a strong Wolfe line search
+($c_2=0.9$), the inverse Hessian kept across redraws, the parameters of the lowest held loss kept at the end; a guard
+restarts a segment that ends in non-finite parameters. One A30: $\approx2.9$\,h per two-hole window, $1.45$\,h per
+single-hole window. A test of window 0 to 64000 iterations showed a floor near $7.5\times10^{-10}$ from 25000
+iterations; 16000 (held $1.4\times10^{-9}$) was kept.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_points.png}
+\caption{One draw of the 20000 interior points at $t=0$, coloured by cloud; right: their distances to their own
+puncture.}
+\label{fig:points}
+\end{figure}
+
+%======================================================================
+\section{Diagnostics: how horizons, masses and curvature are computed}
+
+\paragraph{Apparent horizons.} A surface $r=h(\cos\theta)$ about a centre, $h=\sum_{\ell<10}h_\ell P_\ell(\cos\theta)$.
+The residual is the outgoing null expansion
+\begin{equation}
+\Theta_+=D_is^i-K+K_{ij}s^is^j
+\end{equation}
+($s^i$ the unit normal) at 10 Gauss--Legendre nodes, solved by Newton's method with the Jacobian by automatic
+differentiation. Starting guess: the coordinate sphere where the mean expansion changes sign --- for each individual
+hole the first sign change outward from its centre; for the common horizon and the single hole the \emph{outermost}
+one. The common horizon is searched about the origin both by continuation from the previous time and afresh at every
+time; the larger solution is kept. A surface is accepted when the residual is small and its radius lies in the search
+interval.
+
+\paragraph{Masses.} Area $A$ by 64-point quadrature, irreducible mass $M_\mathrm{irr}=\sqrt{A/16\pi}$; Hawking mass on
+coordinate spheres about the origin; circumference ratio (polar over equatorial) of the horizon as a roundness measure.
+
+\paragraph{Curvature scalars.} The electric and magnetic Weyl parts with respect to the slice normal (vacuum),
+$E_{ij}=R_{ij}+KK_{ij}-K_{ik}K^k{}_j$, $B_{ij}=\epsilon_i{}^{kl}D_kK_{lj}$ (symmetric trace-free parts), and
+$Q=E+iB$ give $I=\tfrac12Q^i{}_jQ^j{}_i$, $J=-\tfrac16Q^i{}_jQ^j{}_kQ^k{}_i$. Kretschmann:
+$\mathcal K=8(E_{ij}E^{ij}-B_{ij}B^{ij})=16\,\mathrm{Re}\,I$ ($48M^2/R^6$ for Schwarzschild). Speciality index
+$\mathcal S=27J^2/I^3$, equal to 1 where the Weyl tensor is of Petrov type D (one hole); we plot $|\mathcal S-1|$.
+$E_{ij}B^{ij}=\mathrm{Im}\,I$ vanishes for this twist-free axisymmetric problem and serves as a check. On a horizon we plot $\mathcal K\cdot\frac43M_\mathrm{irr}^4$, which equals 1 for an isolated
+Schwarzschild hole.
+
+\paragraph{Constraint violation.} The Hamiltonian and momentum constraints, multiplied by $\chi$ (they diverge at the
+puncture otherwise): $\chi\mathcal H$ and $|\chi\mathcal M|$, plus the summand of the loss, evaluated on the axis and in
+$(z,\rho)$ maps.
+
+%======================================================================
+\section{Results}
+
+\subsection{Loss}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_loss.png}
+\caption{Loss against iteration. Black: the main two-hole run (16000 iterations per window, $t=0$ to 3, 12 windows).
+Orange: the single hole with core 0.5 continued at $t=3$ from the 4000-iteration twin of the main run (2 windows, $t=3$
+to 3.5); its ``window 0'' is its first window. Right: held loss and its best value per window (dots).}
+\label{fig:loss}
+\end{figure}
+Best held loss per window of the main run: $1.4\times10^{-9}$, $3.8\times10^{-9}$, $6.4\times10^{-9}$,
+$8.2\times10^{-9}$, $2.6\times10^{-8}$, $3.5\times10^{-8}$, $1.5\times10^{-7}$, $1.5\times10^{-7}$, $5.7\times10^{-7}$,
+$3.7\times10^{-7}$, $3.3\times10^{-7}$, $5.4\times10^{-7}$. The growth comes from the region between the holes, where
+the network's correction is largest (Fig.~\ref{fig:zt}, last panel): the superposed templates are worst there.
+Narrower templates ($r_c=0.5$, $0.7$; 4000-iteration runs) gave 2 to 4 times lower loss through the collision and four
+times less drift of the individual horizon masses.
+
+\subsection{Horizons}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_horizons.png}
+\caption{Top: main run --- individual (solid) and common (dashed) apparent horizons in the $(z,\rho)$ plane and their
+irreducible masses. Bottom: the 4000-iteration twin to $t=4.25$, and the single hole with core 0.5 started from it at
+$t=3$ (dash-dotted, orange); the twin's common horizon mass exceeds $M_\mathrm{ADM}$ from $t\approx3.25$ --- that run
+is under-trained there.}
+\label{fig:hor}
+\end{figure}
+\begin{center}
+\begin{tabular}{lcccccc}\toprule
+$t$ & 2.15 & 2.25 & 2.5 & 2.75 & 3.0 & 3.25, 3.5\\\midrule
+main run: common horizon $M_\mathrm{irr}$ & 0.9743 & 0.9843 & 0.9968 & 1.0038 & 1.0085 & queued\\
+single hole (from the twin at $t=3$) & & & & & 1.0106 & 1.0137, 1.0158\\\bottomrule
+\end{tabular}
+\end{center}
+The individual horizons of the main run keep $M_\mathrm{irr}=0.58337$ to $2\times10^{-4}$ up to $t=3$. The common
+horizon appears at $t=2.15$ (not at 2.10) and stays below $M_\mathrm{ADM}=1.0201$ ($M_\mathrm{irr}^2/M_\mathrm{ADM}^2=0.98$
+at $t=3$). The Hawking mass at large radius is $1.020$--$1.022$. At $t=3$ the common horizon is still elongated
+(equatorial/polar radius $0.763/1.029$, circumference ratio 1.25); the ratio minus one decays with an e-folding time
+$\approx1$, so a 1\% round horizon would come only at $t\approx6.3$: the switch is therefore made earlier, once the
+single hole's exclusion zone covers both old ones (user, 17 Dec). At the hand-off the single hole's horizon agrees with
+the parent's to $0.01\%$ (1.01060 against 1.0107); from the closer pair ($d=1.2$, switch at $t=2$): 1.00439 against
+1.0060.
+
+\subsection{Curvature scalars}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_invariants.png}
+\caption{Main run at $t=0$, 2.25, 3: $\log_{10}\mathcal K$; $\log_{10}|\mathcal S-1|$; $\mathcal K$ and
+$|\mathcal H|$ next to the axis; $\mathcal K\frac43M_\mathrm{irr}^4$ on the individual horizons (1 for isolated
+Schwarzschild).}
+\label{fig:inv}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_invariants_single.png}
+\caption{The same for the single hole with core 0.5 at $t=3.25$ and 3.5 (white patch: the core).}
+\label{fig:invs}
+\end{figure}
+At $t=0$ the scaled Kretschmann on each horizon is within 1--3\% of 1 (the holes are nearly isolated). By $t=3$ it
+ranges from 0.87 to 1.46 over each individual horizon, highest on the outer pole. The speciality index shows an
+expanding shell where $|\mathcal S-1|$ is small that moves out at about the speed of light
+($\rho\approx2.5$ at $t=0$, 5.5 at 2.25, 6.5 at 3, 7 at 3.5) --- the departure from type D that the collision sends
+outward. On the single hole's horizon the scaled Kretschmann goes from 0.18--2.05 at $t=3$ to 0.28--1.63 at 3.25 and
+0.40--2.3 at 3.5 (the horizon is still far from round).
+
+\subsection{Constraint violation}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_zt.png}
+\caption{Main run on the axis in the $(z,t)$ plane: $\chi\mathcal H$, $|\chi\mathcal M|$, the loss summand, the
+network's $\alpha$ and $\chi$, and what the network adds to $\ln\alpha$; lines: puncture tracks, template widths,
+apparent horizons.}
+\label{fig:zt}
+\end{figure}
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}\toprule
+window ($t$) & 0 (0--0.25) & 3 (0.75--1) & 7 (1.75--2) & 8 (2--2.25) & 10 (2.5--2.75) & 11 (2.75--3)\\\midrule
+mean $\chi\mathcal H$ on axis & $7.8\times10^{-6}$ & $2.9\times10^{-5}$ & $1.1\times10^{-4}$ & $1.4\times10^{-4}$ & $1.9\times10^{-4}$ & $1.9\times10^{-4}$\\
+mean $|\chi\mathcal M|$ on axis & $6.3\times10^{-6}$ & $5.3\times10^{-5}$ & $2.5\times10^{-4}$ & $3.6\times10^{-4}$ & $3.8\times10^{-4}$ & $3.7\times10^{-4}$\\
+mean loss summand & $3.5\times10^{-9}$ & $1.5\times10^{-8}$ & $6.0\times10^{-7}$ & $1.1\times10^{-6}$ & $1.3\times10^{-6}$ & $1.2\times10^{-6}$\\
+rms network part of $\ln\alpha$ & $4\times10^{-4}$ & $0.015$ & $0.075$ & $0.094$ & $0.135$ & $0.153$\\\bottomrule
+\end{tabular}
+\end{center}
+The constraints stay at $10^{-4}$ (on $|z|\le3$) through the merger; the largest values sit between and just outside the
+two horizons. Near the axis the Hamiltonian constraint is 3 to 4 orders below the Kretschmann scalar
+(Fig.~\ref{fig:inv}, third column). Inside the single hole's core the fields are unconstrained, as intended; outside it
+$|\mathcal H|\lesssim10^{-3}$ (Fig.~\ref{fig:invs}).
+
+%======================================================================
+\section{What is running and open points}
+\begin{enumerate}
+\item Main two-hole run continued to $t=3.5$ and $4$ (the stop rule ends it at separation 0.5).
+\item Single holes with core 0.5 from the \emph{main} run at $t=3$, 3.5, 4 --- the comparison of switch times asked for
+on 17 December; one table of the hand-off jump and horizon mass against switch time will follow.
+\item The single holes already trained (from $d=1.6$ at $t=3$, from $d=1.2$ at $t=2$) continued to $t=5.5$--6.5; from
+the 4000-iteration twin at $t=3.5$ (running).
+\item Template width $0.7$ to $t=2.5$.
+\item Open decision: move the main line to template width 0.7 or 0.5 (restart from $t=0$ at 16000 iterations).
+\item To build: a radiation diagnostic outside the horizon (e.g.\ $\Psi_4$ or the Weyl scalars at fixed radii) and
+longer runs for the ringdown (period $\approx17$ for mass 1); re-adjusting the single hole's template (mass = horizon
+mass, core just inside the horizon) once its horizon is round.
+\end{enumerate}
+
+\end{document}
