@@ -11,7 +11,7 @@
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."                       # SBH
 export JAX_ENABLE_X64=1 XLA_PYTHON_CLIENT_PREALLOCATE=false MPLBACKEND=Agg XLA_PYTHON_CLIENT_MEM_FRACTION=0.7
-export JAX_COMPILATION_CACHE_DIR=$HOME/.cache/jax_sing1d
+# no JAX_COMPILATION_CACHE_DIR: on the hub its autotune cache in $HOME failed with an I/O error (2026-12-18)
 PY=../Stationary/.venv/bin/python
 mkdir -p logs
 BASEM="--hard_ic --zero_z --w_constraint 0 --res_rin 0.1 --keep_best --w_power 2 --hidden 60 --con_r0 1 --con_q 2 --template_file reference_1d/sing_bl_m0.5_dense_r3_t8.npz --keep_H --open_core"
