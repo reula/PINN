@@ -688,3 +688,12 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    85 (single holes from the main run at 3, 3.5, 4), 1199472 - 77 (continuations), 1199377 (r_c 0.7, waits for
    nodes). Watcher `watch_core.sh`. NEXT: grade rows 106 - 108 (switch-time table for the user); the radiation
    diagnostic outside the horizon; the template-width decision (user).
+67. 2026-12-18, 11:00. (a) `--fit_tpl window` (the user's idea: fit tau, mu to the two-hole state outside the
+   horizon): halves the lapse jump, cost -15%; the rest is non-spherical (gt, Ghat, shift at r 2 - 5). Row 111.
+   (b) Psi_4 in `--eval_geom --psi4_only` + `tools/plot_ax_psi4.py`: no radiation from the merger reaches r >= 8
+   before t of about 10 - 20; needs single-hole evolutions to t = 25 - 45 (the two-hole ansatz ends at t = 4.2).
+   (c) RUNS MOVED TO THE HUB: `ax_merge_fit.sh` (row 111 with the fit, then row 106 without), then
+   `ax_main_to425.sh` (main run on to t = 4.25, then single holes from it at 3.5, 4); keepalive pid in
+   `~/hub_keepalive_axmain.log` (RELAUNCH relaunches both). Results on serafin `~/Julia/PINN/SBH/runs`.
+   NEXT: grade 111 vs 106; Psi_4 of every single hole; plan long single-hole runs (longer windows: test 0.5, 1.0).
+

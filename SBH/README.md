@@ -4877,6 +4877,26 @@ two-hole run's (2.24 against 2.87): its lapse has collapsed less. Untrained firs
 term 1.93e-2 without the fit, 1.60e-2 with it; Einstein part 4.0e-3 and 4.6e-3. TEST (row 111): beside row 106,
 only `--fit_tpl window --fit_rs 1.05` differs.
 
+**Psi_4 and the radiation (18 Dec; the user: "Perhaps we can start computing the psi4 part of Weyl and see the
+radiating modes. There is no problem on continuing the run with the two holes for a long while and see the radiation
+before switching.").** `--eval_geom ... --psi4_only [--psi4_r 3,5,8,12,16,20]` extracts Psi_4 = (E_ij - i B_ij)
+mbar^i mbar^j on coordinate spheres about the origin (tetrad e_r, e_theta, e_phi made orthonormal with the slice
+metric, mbar = (e_theta - i e_phi)/sqrt 2; 32 Gauss-Legendre nodes in cos theta) and its spin-weight -2 modes
+l = 2, 3, 4 (geom npz: psi4, psi4_modes, psi4_r); seconds per run. `tools/plot_ax_psi4.py OUT.png "LABEL=GEOM.npz[+STAGE]"`
+plots r Re Psi_4 (l = 2) against t and against u = t - r_*, and l = 4. Main run, t = 0 to 3
+(`plots/2026-12-18/psi4_main_run.png`): Im Psi_4 = 0 exactly (axisymmetric, twist-free), l = 3 below 1.4e-4 (equal
+masses); r Psi_4 at r >= 8 almost constant (the static tidal field of the two holes, about 2e-3 at r = 8, 2e-4 at
+r = 20) with seams of up to 1e-4 at r = 20; at r = 3 and 5 it swings from +5e-3 to -3.5e-2 / -6e-3 (near zone of
+the infall). NO RADIATION FROM THE COLLISION HAS REACHED THE SPHERES YET: at t = 3 the spheres r >= 8 are at
+retarded time u < -5, the merger is at u about 2. To see it at r = 12 to 20 the evolution must reach t of 25 to 45
+(the l = 2 ringdown of mass 1.02 has period about 17). The two-hole ansatz cannot go that far: its shift term
+divides by 1 - W(separation), and --stop_sep 0.5 ends it at t = 4.2 (the punctures would meet at t = 5.8); the
+long evolution has to be the single hole, which inherits the outgoing waves outside the horizon at the hand-off.
+Moved to the HUB (the user, 18 Dec: "If we need to run something urgent we can always use the HUB"):
+`jobs/hub/ax_merge_fit.sh` (rows 111 and 106) and then `jobs/hub/ax_main_to425.sh` (main run to t = 4.25, rows 107,
+108); Mendieta jobs 1199480, 1199481, 1199483 - 1199485, 1199786, 1199787 cancelled. On the hub: memory fraction 0.95
+(A30 capped at 18.4 GB), no JAX compilation cache, tqdm installed into the venv; 0.31 s per iteration.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
