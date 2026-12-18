@@ -4853,6 +4853,30 @@ initial data, template and weights, one draw of points, trajectory/mass/template
 the third window (t = 2.5 - 2.75) is at held 3.3e-9 at iteration 15000; from the 4000-iteration run at t = 3.5
 (row 109) the first window is at held 1.5e-7 at iteration 8250, below row 104's first window at the same iteration.
 
+**Fitting the template's start to the two-hole state (`--fit_tpl`, 18 Dec; the user: "we can first adjust tau and
+mu at fixed time (or probably on a whole window) minimizing the jump outside the outer horizon").** Before the first
+single-hole window, `--fit_tpl slice|window` chooses the template's mass mu0, own time tau0 (and with `window` its
+rate d mu/dt) by least squares (a 11 x 21 grid in (mu0, tau0), then Levenberg-Marquardt) on the jump between the
+fresh single hole (network 0: template + tail) and the two-hole state at `--fit_n` 4000 points outside `--fit_rs`
+(default `--merge_rs`; choose it outside the common horizon: 1.05 at t = 3, the pole radius being 1.029), on the
+hand-off slice (`slice`) or over the whole last two-hole window (`window`). The static tail keeps `--mu_init`.
+`--fit_only` prints the fit and stops. The fitted values go into settings.json (mu_init, mud_init, merge_tau), from
+which a resumed run takes them. From the main run at t = 3, fit_rs 1.05:
+
+| | mu0 | d mu/dt | tau0 | cost | gt | At | chi | Khat | Ghat | alpha | beta |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| no fit | 1.02 | 0 | 2.8706 | 1.35e-2 | 1.8e-2 | 2.7e-2 | 1.3e-2 | 1.1e-2 | 3.7e-2 | 3.9e-2 | 2.1e-2 |
+| slice | 0.9979 | (0) | 2.2228 | 1.14e-2 | 1.6e-2 | 2.8e-2 | 1.2e-2 | 7.3e-3 | 3.0e-2 | 2.1e-2 | 2.5e-2 |
+| window (t = 2.75 - 3) | 0.9927 | +0.0004 | 2.2385 | 1.14e-2 | 1.6e-2 | 2.8e-2 | 1.3e-2 | 7.8e-3 | 3.0e-2 | 2.1e-2 | 2.4e-2 |
+
+(rms jump outside 1.05.) The fit halves the lapse jump near the hole (5.8e-2 to 3.1e-2 on 1.05 <= |x| < 2) and
+lowers Khat, but the cost falls only 15%: the rest sits in gt, Ghat and the shift at 2 <= |x| < 5 (2.4e-2, 3.3e-2,
+2.4e-2, unchanged by the fit), the non-spherical part of the merged hole and the two-hole run's shift, which no
+spherical template can match; the network carries it. The template's time comes out 0.63 earlier than the
+two-hole run's (2.24 against 2.87): its lapse has collapsed less. Untrained first window (mini settings): hand-off
+term 1.93e-2 without the fit, 1.60e-2 with it; Einstein part 4.0e-3 and 4.6e-3. TEST (row 111): beside row 106,
+only `--fit_tpl window --fit_rs 1.05` differs.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

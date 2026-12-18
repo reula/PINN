@@ -160,6 +160,16 @@ ap.add_argument("--merge_rs", type=float, default=0.0,
                 help="--merge_from: no hand-off point of the first window inside this radius (choose it inside the common horizon)")
 ap.add_argument("--merge_tau", type=float, default=None,
                 help="--merge_from: the template's own time at the hand-off (default: the two-hole run's template time there)")
+ap.add_argument("--fit_tpl", choices=("none", "slice", "window"), default="none",
+                help="--merge_from: before the first window, choose the template's mass mu0 and own time tau0 (and with "
+                     "'window' its rate d mu/dt) by least squares on the jump between the fresh single hole (network 0) "
+                     "and the two-hole state outside --fit_rs: 'slice' on the hand-off slice only, 'window' on the whole "
+                     "last window of the two-hole run (t from its start to the hand-off). Replaces --mu_init / "
+                     "--merge_tau as the template's start (the static tail h keeps --mu_init)")
+ap.add_argument("--fit_rs", type=float, default=0.0,
+                help="--fit_tpl: no fit point inside this radius (default --merge_rs); choose it outside the common horizon")
+ap.add_argument("--fit_n", type=int, default=4000, help="--fit_tpl: points of the fit")
+ap.add_argument("--fit_only", action="store_true", help="--fit_tpl: print the fit and the jump before / after, then stop")
 ap.add_argument("--spherical", action="store_true", help="control: the 1D ansatz (no z input, no extra functions)")
 ap.add_argument("--theta_fixed", type=float, default=None, help="check: all points at this polar angle (degrees)")
 ap.add_argument("--eval_geom", default=None, metavar="OUT.npz",
@@ -296,7 +306,8 @@ def load_run(run_dir, window=-1):
         raise SystemExit(f"{run_dir}: no window_*.pkl")
     S = pickle.load(open(os.path.join(run_dir, files[window] if window < 0 else f"window_{window:03d}.pkl"), "rb"))
     cfg, av = S["config"], [__file__]
-    skip = {"help", "out", "resume", "eval_geom", "self_check", "merge_from", "merge_window", "merge_rs", "merge_tau"}
+    skip = {"help", "out", "resume", "eval_geom", "self_check", "merge_from", "merge_window", "merge_rs", "merge_tau",
+            "fit_tpl", "fit_rs", "fit_n", "fit_only"}
     for act in ap._actions:
         if act.dest in skip or cfg.get(act.dest) is None:
             continue
@@ -891,6 +902,76 @@ if a.self_check and MERGE:
     sys.exit(0)
 
 
+MUD0M = 0.0                                                # --merge_from: d mu/dt of the template at the hand-off
+if MERGE and a.fit_tpl != "none" and os.path.exists(os.path.join(a.out, "settings.json")) and any(
+        f.startswith("window_") and f.endswith(".pkl") for f in os.listdir(a.out)):   # resumed: the fit made at its start
+    _o = json.load(open(os.path.join(a.out, "settings.json")))
+    MU_INIT, MUD0M, TAU0M = float(_o["mu_init"]), float(_o.get("mud_init", 0.0)), float(_o["merge_tau"])
+    print(f"--fit_tpl: resumed with the fitted template start mu0 {MU_INIT:.5f}, d mu/dt {MUD0M:+.5f}, tau0 {TAU0M:.5f}", flush=True)
+if MERGE and a.fit_tpl != "none" and not (os.path.isdir(a.out) and any(       # not once the run has a window
+        f.startswith("window_") and f.endswith(".pkl") for f in os.listdir(a.out))):
+    Go, Po, wo = OTH
+    FIT_RS = a.fit_rs if a.fit_rs > 0 else a.merge_rs
+    t1f = T0M + (a.tfinal - T0M) / a.N_window
+    P0f = P_init(jax.random.PRNGKey(3))                    # network 0: the template and the tail alone
+    bf = draw(jax.random.PRNGKey(11), (jnp.asarray(T0M), jnp.asarray(t1f), jnp.asarray(MU_INIT), jnp.asarray(0.0),
+                                       jnp.asarray(TAU0M)), 8, 8, a.fit_n, lambda Q: Q, P0f, FIT_RS)
+    Qf = bf[3]
+    if a.fit_tpl == "window":                              # times all over the two-hole run's last window
+        tf = wo[0] + (wo[1] - wo[0]) * jax.random.uniform(jax.random.PRNGKey(12), (Qf.shape[0],), jnp.float64)
+        Qf = Qf.at[:, 0].set(tf)
+    Uf = jax.jit(jax.vmap(lambda q: Go["u_point"](Po, wo, q)))(Qf)
+    rf = np.linalg.norm(np.asarray(Qf[:, 1:4]), axis=1)
+
+    def _model(pp):
+        win = (jnp.asarray(T0M), jnp.asarray(t1f), pp[0], pp[1], pp[2])
+        return jax.vmap(lambda q: u_point(P0f, win, q))(Qf)
+
+    res_f = jax.jit(lambda pp: ((_model(pp) - Uf) / np.sqrt(Qf.shape[0])).ravel())
+    cost = lambda pp: float(jnp.sum(res_f(pp) ** 2))
+    p_old = jnp.array([MU_INIT, 0.0, TAU0M])
+    grid = [(m, tt) for m in np.linspace(0.8, 1.3, 11) * a.mu_init for tt in np.linspace(0.5, 1.5, 21) * TAU0M]
+    cg = [cost(jnp.array([m, 0.0, tt])) for m, tt in grid]
+    pp = jnp.array([grid[int(np.argmin(cg))][0], 0.0, grid[int(np.argmin(cg))][1]])
+    free = np.array([1.0, 1.0 if a.fit_tpl == "window" else 0.0, 1.0])
+    jac_f = jax.jit(jax.jacfwd(res_f))
+    lam, c = 1e-3, cost(pp)
+    for it in range(60):                                   # Levenberg-Marquardt on 2 or 3 parameters
+        rr, J = res_f(pp), jac_f(pp) * free
+        A, g = J.T @ J, J.T @ rr
+        A = A + jnp.diag(jnp.where(free > 0, 0.0, 1.0))
+        step = -jnp.linalg.solve(A + lam * jnp.diag(jnp.diag(A)), g)
+        cn = cost(pp + step)
+        if cn < c:
+            pp, lam, dc, c = pp + step, lam / 3.0, c - cn, cn
+            if dc < 1e-12 * c:
+                break
+        else:
+            lam *= 4.0
+    grp = (("gt", GT), ("At", AT), ("chi", slice(CHI, CHI + 1)), ("Khat", slice(ns["KHAT_IDX"], ns["KHAT_IDX"] + 1)),
+           ("Ghat", GH), ("alpha", slice(AL, AL + 1)), ("beta", BETA))
+
+    def _jump(p_):
+        d = np.asarray(_model(p_) - Uf)
+        return ", ".join(f"{nm} {np.sqrt((d[:, sl_] ** 2).mean()):.2e}" for nm, sl_ in grp)
+
+    print(f"--fit_tpl {a.fit_tpl}: {Qf.shape[0]} points at |x| = {rf.min():.3f} .. {rf.max():.2f}"
+          + (f", t = {float(wo[0]):g} .. {float(wo[1]):g}" if a.fit_tpl == "window" else f", t = {T0M:g}"), flush=True)
+    print(f"  before: mu0 {MU_INIT:.5f}, tau0 {TAU0M:.5f}: cost {cost(p_old):.3e}; rms jump {_jump(p_old)}", flush=True)
+    print(f"  grid best: mu0 {grid[int(np.argmin(cg))][0]:.4f}, tau0 {grid[int(np.argmin(cg))][1]:.4f}: cost {min(cg):.3e}", flush=True)
+    print(f"  after ({it + 1} LM steps): mu0 {float(pp[0]):.5f}, d mu/dt {float(pp[1]):+.5f}, tau0 {float(pp[2]):.5f}: "
+          f"cost {c:.3e}; rms jump {_jump(pp)}", flush=True)
+    for lo, hi in ((FIT_RS, 2.0), (2.0, 5.0), (5.0, R + 1.0)):
+        m_ = (rf >= lo) & (rf < hi)
+        if m_.sum() > 10:
+            d0, d1 = np.asarray(_model(p_old) - Uf)[m_], np.asarray(_model(pp) - Uf)[m_]
+            print(f"  |x| in [{lo:g}, {min(hi, R):g}) ({m_.sum()} points), rms jump before / after: " + ", ".join(
+                f"{nm} {np.sqrt((d0[:, sl_] ** 2).mean()):.1e} / {np.sqrt((d1[:, sl_] ** 2).mean()):.1e}" for nm, sl_ in grp), flush=True)
+    MU_INIT, MUD0M, TAU0M = float(pp[0]), float(pp[1]), float(pp[2])
+    if a.fit_only:
+        sys.exit(0)
+
+
 if a.self_check:
     win = win_first(a.tfinal / a.N_window)
     TRJ = {"traj": jnp.array([0.4, -0.5])} if a.move else {}      # --move: a (large) test trajectory
@@ -1350,7 +1431,7 @@ if a.tpl_mu:
     SET.update(tpl_mu=True, mu_init=MU_INIT, mu_scale=a.mu_scale)
 if MERGE:
     SET.update(merge_from=os.path.basename(os.path.normpath(a.merge_from)), merge_t0=T0M, merge_rs=a.merge_rs,
-               merge_tau=TAU0M, mu_init=MU_INIT, open_core=True, r_c=a.r_c, r_min=a.r_min)
+               merge_tau=TAU0M, mu_init=MU_INIT, mud_init=MUD0M, fit_tpl=a.fit_tpl, fit_rs=a.fit_rs, open_core=True, r_c=a.r_c, r_min=a.r_min)
 STOP_F = os.path.join(a.out, "STOPPED")
 if a.resume and os.path.exists(STOP_F):
     print("nothing to do: " + open(STOP_F).read().strip())
@@ -1421,7 +1502,7 @@ for k in range(k0, a.N_window):
     if prev is None and MERGE:                            # the hand-off from the two-hole run, outside merge_rs only
         Go, Po, wo = OTH
         Uic_fn = jax.jit(jax.vmap(lambda q: Go["u_point"](Po, wo, q.at[0].set(wo[1]))))
-        win, rs_ic = win + (jnp.asarray(MU_INIT), jnp.asarray(0.0), jnp.asarray(TAU0M)), a.merge_rs
+        win, rs_ic = win + (jnp.asarray(MU_INIT), jnp.asarray(MUD0M), jnp.asarray(TAU0M)), a.merge_rs
     elif prev is None:
         Uic_fn = jax.jit(jax.vmap(U0_point))
         if a.move:
