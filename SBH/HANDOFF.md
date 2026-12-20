@@ -702,4 +702,9 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    t = 4 to t = 10, 24 windows of 0.25, about 34 h; keepalive log `~/hub_keepalive_axlong.log`). Mendieta: the
    continuations of rows 104, 105 resubmitted (1200054 - 59) after the settings-key failure (fixed). NEXT: Psi_4 of
    the long run as windows arrive (`geom_stage.sh ... geom_psi4` with EXTRA=--psi4_only RMIN=0.5); longer windows.
+69. 2026-12-20, 05:00. The user asked why the two-hole core (0.05) is so much thinner than the single hole's (0.5):
+   history (0.05 from the at-rest stall of a 0.225 open core, 13 Dec; 0.5 to cover the surviving punctures, 17 Dec).
+   Proposed one rule (core about half the horizon radius); the user approved the test: row 112, main run with
+   `--r_min 0.15`, t = 0 to 1 (Mendieta probe 1200077, run 1200078). Grade against the main run's windows 0 - 3
+   (held 1.42e-9, 3.75e-9, 6.36e-9, 8.20e-9; individual M_irr drift) with the loss plot.
 
