@@ -696,4 +696,10 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    `ax_main_to425.sh` (main run on to t = 4.25, then single holes from it at 3.5, 4); keepalive pid in
    `~/hub_keepalive_axmain.log` (RELAUNCH relaunches both). Results on serafin `~/Julia/PINN/SBH/runs`.
    NEXT: grade 111 vs 106; Psi_4 of every single hole; plan long single-hole runs (longer windows: test 0.5, 1.0).
+68. 2026-12-20, 03:40. Hub batches done: main run to t = 4.25 (last two windows troubled, punctures 0.5 apart); the
+   later the switch the lower the single hole's loss (t = 4: 7.8e-9, 1.8e-9 vs t = 3: 4.9e-8, 7.2e-9), horizon
+   continuous within 0.04%; `--fit_tpl` no gain (dropped). RUNNING on the hub: `ax_long_t4.sh` (single hole from
+   t = 4 to t = 10, 24 windows of 0.25, about 34 h; keepalive log `~/hub_keepalive_axlong.log`). Mendieta: the
+   continuations of rows 104, 105 resubmitted (1200054 - 59) after the settings-key failure (fixed). NEXT: Psi_4 of
+   the long run as windows arrive (`geom_stage.sh ... geom_psi4` with EXTRA=--psi4_only RMIN=0.5); longer windows.
 

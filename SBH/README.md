@@ -4897,6 +4897,30 @@ Moved to the HUB (the user, 18 Dec: "If we need to run something urgent we can a
 108); Mendieta jobs 1199480, 1199481, 1199483 - 1199485, 1199786, 1199787 cancelled. On the hub: memory fraction 0.95
 (A30 capped at 18.4 GB), no JAX compilation cache, tqdm installed into the venv; 0.31 s per iteration.
 
+**The switch time and the fitted template, graded (19 - 20 Dec; all on the hub).** Main run continued to t = 4.25
+(17 windows; best held windows 12 - 16: 1.8e-7, 1.5e-7, 2.0e-7, 9.0e-7, 4.5e-7; windows 15, 16 start with held 12
+and 0.25 and spike during training: the punctures are 0.58 - 0.51 apart, near the end of the two-hole ansatz).
+Common horizon 1.0119 (3.25), 1.0144 (3.5), 1.0161 (3.75), 1.0173 (4.0), 1.0180 (4.25), all below M_ADM 1.0201;
+individual holes 0.5838 - 0.5842. Single holes from it (core 0.5, 16000 iterations, two windows each;
+`plots/2026-12-19/loss_switch_main.png`, `merger_switch_main.png`):
+
+| switch at t = | best held, windows 0, 1 | horizon at the hand-off (two-hole run) | horizon 0.5 later (two-hole run) |
+|---|---|---|---|
+| 3 (row 106) | 4.9e-8, 7.2e-9 | 1.00853 (1.00857) | 1.01402 (1.01438) |
+| 3, fitted template (row 111) | 6.0e-8, 7.9e-9 | 1.00851 | 1.01402 |
+| 3.5 (row 107) | 1.3e-8, 2.2e-9 | 1.01413 (1.01438) | 1.01681 (1.01731) |
+| 4 (row 108) | 7.8e-9, 1.8e-9 | 1.01695 (1.01731) | 1.01813 |
+
+The later the switch, the lower the single hole's loss (6 times lower from t = 4 than from t = 3), as the user
+expected; the horizon is continuous within 0.04%. The fitted template (`--fit_tpl window`) brings NOTHING (loss 15%
+higher, the same horizon): the fit is dropped. Hawking masses at r = 5 / 12 / 20: 1.0186 - 1.0198 / 1.0204 - 1.0213 /
+1.0215 - 1.0227. Psi_4 (`plots/2026-12-19/psi4_main_and_switch.png`): the single holes continue the two-hole Psi_4
+at every radius with small seams; still no radiation at r >= 8 (u < -5). Next: the single hole from t = 4 on to
+t = 10 on the hub (`jobs/hub/ax_long_t4.sh`), the first long evolution for Psi_4. On Mendieta the continuations
+of rows 104, 105 had failed at once (new settings keys from `--fit_tpl`; fixed: absent keys at their defaults are
+no change) and were resubmitted (1200054 - 1200059). Mendieta also finished: row 105 to t = 3 (best held 1.7e-9
+in its last window), row 109 (from the 4000-iteration run at t = 3.5, 1.4e-8), r_c = 0.7 to t = 2.5 (row 100).
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
