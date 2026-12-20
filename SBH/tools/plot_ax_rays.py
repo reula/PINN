@@ -1,91 +1,89 @@
-"""A sing_ax.py run ray by ray: errors against the 1D reference, the non-spherical parts, the mass. (2026-12-10)
+"""z-t and rho-t diagrams of Psi_4, the Hamiltonian constraint and the curvature scalars (2026-12-20, the user:
+"give plots on z,t for psi4 and H, and also for the geometrical quantities").
 
-    python tools/plot_ax_rays.py OUT.png T [--rin R] AX_RUN_DIR [NAME=RUN_1D_DIR ...]
+    python tools/plot_ax_rays.py OUT.png "LABEL=RUN/geom_psi4.npz[+STAGE/geom_psi4.npz]" [--tmark T ...]
 
-AX_RUN_DIR/report.npz of sing_ax.py: err_rays (n_t, 5, n_r, 10), the ten radial functions read off along the rays
-theta = 0, 45, 90, 135, 180 degrees minus the 1D reference; nonsph (n_t, 5, n_r, 4), the parts of gt, At, Ghat, beta
-that a spherical field does not have; mass_rays (n_t, 5, n_r), m/M - 1 by the spherical formula along each ray.
-Panels: |error| of alpha, Khat, B, chi on each ray (one colour per ray), the non-spherical parts (largest over the
-rays) and |m/M - 1| on each ray. NAME=RUN_1D_DIR adds a sing_1d.py run (its report.npz) as a black dashed line: the
-radial network's error at the same time. Prints the rms by band of r. --rin R shades the exact core.
+Needs `sing_ax.py --eval_geom ...` (with or without --psi4_only) after 2026-12-20: the rays ray_axis (161 points on
+the axis |z| <= --ray_z), ray_eq and ray_psi4 (200 points on the equator rho <= --ray_r) at every time.
+Row 1: on the axis (z, t) log10 Kretschmann and log10 |H| (H = R + K^2 - K_ij K^ij, the Hamiltonian constraint),
+on the equator (rho, t) log10 |speciality index - 1| (on the axis the Weyl tensor is of type D by symmetry). Row 2, the equator (rho, t): rho Re Psi_4, rho d/dt Re Psi_4 (the static tidal part
+removed: what moves), log10 |H|. Dashed white lines: light rays rho = t - t0 from the origin at the --tmark times
+(default: the first and the last time). "+STAGE": the single hole after the switch replaces the two-hole run from
+its first time on (horizontal line). At a window seam (two rows at the same t) the later window is kept.
 """
 import sys
 
-import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-argv = sys.argv[1:]
-rin = 0.0
-if "--rin" in argv:
-    i = argv.index("--rin")
-    rin = float(argv[i + 1])
-    del argv[i:i + 2]
-out, T, axd = argv[0], float(argv[1]), argv[2]
-runs1 = [s.split("=", 1) for s in argv[3:]]
-z = np.load(f"{axd}/report.npz")
-k = int(np.argmin(np.abs(z["t"] - T)))
-r, th, names = z["r"], z["theta"], [str(n) for n in z["fields"]]
-E, NS, M = z["err_rays"][k], z["nonsph"][k], z["mass_rays"][k]
-COLS = ["#2a6fdb", "#1b9e77", "#e8a33d", "#d1495b", "#8a5cd0"]
-DASH = ["--", ":", "-."]
-PAN = ["alpha", "Khat", "B", "chi"]
-plt.rcParams.update({"font.size": 9, "axes.titlesize": 9.5})
-fig, axs = plt.subplots(2, 3, figsize=(13.5, 7.0), constrained_layout=True, sharex=True)
-one = []
-for lab, d in runs1:
-    z1 = np.load(f"{d}/report.npz")
-    k1 = int(np.argmin(np.abs(z1["t"] - T)))
-    one.append((lab, z1["r"], z1["err"][k1], z1["mass"][k1], [str(n) for n in z1["fields"]], float(z1["t"][k1])))
-for ax, p in zip([axs[0, 0], axs[0, 1], axs[0, 2], axs[1, 0]], PAN):
-    for j, c in enumerate(COLS):
-        ax.loglog(r, np.maximum(np.abs(E[j, :, names.index(p)]), 1e-13), color=c, lw=1.2, label=f"ray theta = {th[j]:g}")
-    for (lab, r1, e1, m1, n1, t1), ls in zip(one, DASH):
-        ax.loglog(r1, np.maximum(np.abs(e1[:, n1.index(p)]), 1e-13), color="#222222", lw=1.3, ls=ls, label=lab)
-    ax.set_title(f"|error of {p}| against the 1D reference, t = {z['t'][k]:g}")
-ax = axs[1, 1]
-for j, (nm, c) in enumerate(zip(z["nonsph_names"], COLS)):
-    ax.loglog(r, np.maximum(NS[:, :, j].max(axis=0), 1e-13), color=c, lw=1.2, label=f"{nm}")
-ax.set_title("non-spherical parts of the network's fields (largest over the rays)")
-ax.legend(fontsize=8)
-ax = axs[1, 2]
-for j, c in enumerate(COLS):
-    ax.loglog(r, np.maximum(np.abs(M[j]), 1e-13), color=c, lw=1.2)
-for (lab, r1, e1, m1, n1, t1), ls in zip(one, DASH):
-    ax.loglog(r1, np.maximum(np.abs(m1), 1e-13), color="#222222", lw=1.3, ls=ls)
-ax.set_title("|m/M - 1| along each ray (Misner-Sharp, spherical formula)")
-for ax in axs.flat:
-    ax.grid(alpha=0.3, which="both", lw=0.4)
-    ax.set_xlim(0.9 * r.min(), 1.1 * r.max())
-    if rin > 0:
-        ax.axvspan(0.9 * r.min(), rin, color="#999999", alpha=0.18, lw=0)
-for ax in axs[1]:
-    ax.set_xlabel("distance r to the puncture")
-axs[0, 0].legend(fontsize=7.5, loc="best")
-if rin > 0:
-    fig.suptitle(f"grey: r < {rin:g}, the template's exact core (no network there)", fontsize=9)
-fig.savefig(out, dpi=140)
-print("wrote", out)
+args, tmarks, specs = sys.argv[2:], [], []
+out = sys.argv[1]
+i = 0
+while i < len(args):
+    if args[i] == "--tmark":
+        tmarks.append(float(args[i + 1]))
+        i += 2
+    else:
+        specs.append(args[i])
+        i += 1
 
-BANDS = [(max(rin, 0.2), 0.5), (0.5, 1.0), (1.0, 3.0), (3.0, 10.0), (10.0, 20.0)]
-rms = lambda x: float(np.sqrt(np.mean(x ** 2)))
-print(f"t = {z['t'][k]:g}; rms over r in the band (and over the 5 rays); spread = max over r of (max - min over the rays)")
-hdr = "band        " + "".join(f"{p + ' ax':>11s}{p + ' spread':>14s}" + "".join(f"{p + ' ' + o[0][:12]:>20s}" for o in one) for p in PAN)
-print(hdr)
-for lo, hi in BANDS:
-    s = (r >= lo) & (r < hi)
-    line = f"{lo:5.3g}-{hi:<5.3g} "
-    for p in PAN:
-        i = names.index(p)
-        line += f"{rms(E[:, s, i]):11.2e}{np.ptp(E[:, s, i], axis=0).max():14.2e}"
-        for lab, r1, e1, m1, n1, t1 in one:
-            s1 = (r1 >= lo) & (r1 < hi)
-            line += f"{rms(e1[s1, n1.index(p)]):20.2e}"
-    print(line)
-print("non-spherical parts, max over the band and the rays: " + ", ".join(str(n) for n in z["nonsph_names"]))
-for lo, hi in BANDS:
-    s = (r >= lo) & (r < hi)
-    print(f"{lo:5.3g}-{hi:<5.3g} " + "".join(f"{NS[:, s, j].max():11.2e}" for j in range(4))
-          + f"   max |m/M - 1| on the rays {np.abs(M[:, s]).max():.2e}"
-          + "".join(f", {o[0]}: {np.abs(o[3][(o[1] >= lo) & (o[1] < hi)]).max():.2e}" for o in one))
+
+def load(files):
+    parts, tsw = [], None
+    for k, f in enumerate(files.split("+")):
+        z = np.load(f)
+        d = {"t": np.asarray(z["t"], float), "ax": np.asarray(z["ray_axis"]), "eq": np.asarray(z["ray_eq"]),
+             "p4": np.asarray(z["ray_psi4"]).real}
+        parts.append(d)
+        Z, R = np.asarray(z["ray_z"]), np.asarray(z["ray_r"])
+    if len(parts) == 2:                                    # the stage replaces the parent from its first time on
+        tsw = parts[1]["t"][0]
+        keep = parts[0]["t"] < tsw - 1e-9
+        parts = [{k: v[keep] for k, v in parts[0].items()}, parts[1]]
+    d = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
+    t = d["t"]
+    last = np.r_[np.diff(t) > 1e-9, True]                   # at a seam keep the later window's row
+    d = {k: v[last] for k, v in d.items()}
+    return d, Z, R, tsw
+
+
+fig, ax = plt.subplots(2 * len(specs), 3, figsize=(17, 9.5 * len(specs)), squeeze=False)
+for n, spec in enumerate(specs):
+    lab, files = spec.split("=", 1)
+    d, Z, R, tsw = load(files)
+    t = d["t"]
+    lg = lambda v: np.log10(np.maximum(np.abs(v), 1e-14))
+    p4 = R[None] * d["p4"]
+    dp4 = np.gradient(p4, t, axis=0)
+    panels = [(0, 0, Z, lg(d["ax"][..., 0]), "viridis", "log10 Kretschmann on the axis", "z", None),
+              (0, 1, Z, lg(d["ax"][..., 2]), "magma", "log10 |H| (Hamiltonian constraint) on the axis", "z", (-7, -1)),
+              (0, 2, R, lg(d["eq"][..., 1]), "magma", "log10 |speciality index - 1| on the equator", "rho", (-6, 0.5)),
+              (1, 0, R, p4, "RdBu_r", "rho Re Psi_4 on the equator", "rho", "sym"),
+              (1, 1, R, dp4, "RdBu_r", "rho d/dt Re Psi_4 on the equator (what moves)", "rho", "sym"),
+              (1, 2, R, lg(d["eq"][..., 2]), "magma", "log10 |H| on the equator", "rho", (-7, -1))]
+    for r_, c_, X, V, cm, ti, xl, lim in panels:
+        a = ax[2 * n + r_, c_]
+        V = np.where(np.isfinite(V), V, np.nan)
+        if lim == "sym":
+            m = np.nanpercentile(np.abs(V[:, X > 2.0]), 99)
+            kw = dict(vmin=-m, vmax=m)
+        elif lim is None:
+            kw = dict(vmin=np.nanpercentile(V, 2), vmax=np.nanpercentile(V, 99.5))
+        else:
+            kw = dict(vmin=lim[0], vmax=lim[1])
+        pm = a.pcolormesh(X, t, V, cmap=cm, shading="nearest", **kw)
+        fig.colorbar(pm, ax=a, pad=0.01)
+        for t0 in (tmarks or [t[0], t[-1]]):
+            for sgn in ((1,) if xl == "rho" else (1, -1)):
+                a.plot(sgn * (t - t0)[t >= t0], t[t >= t0], "w--", lw=0.8)
+        if tsw is not None:
+            a.axhline(tsw, color="w", lw=1.0)
+        a.set_xlim(X.min(), X.max())
+        a.set_ylim(t[0], t[-1])
+        a.set_xlabel(xl)
+        a.set_ylabel("t")
+        a.set_title(f"{lab}: {ti}", fontsize=9.5)
+    print(f"{lab}: t = {t[0]:g} .. {t[-1]:g}, {t.size} times" + (f", single hole from t = {tsw:g}" if tsw else ""))
+fig.tight_layout()
+fig.savefig(out, dpi=115)
+print("wrote", out)

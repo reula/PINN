@@ -180,6 +180,9 @@ ap.add_argument("--geom_nt", type=int, default=6, help="--eval_geom: times per w
 ap.add_argument("--psi4_r", default="3,5,8,12,16,20",
                 help="--eval_geom: radii (about the origin) of the spheres on which Psi_4 and its modes are extracted")
 ap.add_argument("--psi4_only", action="store_true", help="--eval_geom: Psi_4 alone (no horizons, maps or axis data)")
+ap.add_argument("--ray_z", type=float, default=8.0, help="--eval_geom: rays at every time: the axis |z| <= ray_z ...")
+ap.add_argument("--ray_r", type=float, default=20.0, help="--eval_geom: ... and the equator rho <= ray_r (Kretschmann, "
+                "speciality index, Hamiltonian constraint on both, Psi_4 on the equator; z-t / rho-t diagrams)")
 ap.add_argument("--geom_axis_z", type=float, default=3.0,
                 help="--eval_geom: the loss summand and the constraints chi H, |chi M| are also stored on the z axis, "
                      "|z| <= this (601 points), at every time: axis_z, axis_q, axis_chiH, axis_chiM; the same with the "
@@ -1250,6 +1253,13 @@ if a.eval_geom:
     _st = np.sqrt(1.0 - PSI_MU ** 2)
     PSI_X = jnp.asarray(np.concatenate([np.stack([r * _st, 0.0 * _st, r * PSI_MU], axis=1) for r in PSI_R]))
     psi4_jit = jax.jit(lambda P, win, t: jax.lax.map(lambda X: psi4(P, win, t, X), PSI_X))
+    RAY_Z = np.linspace(-a.ray_z, a.ray_z, 161)
+    RAY_R = np.linspace(0.05, a.ray_r, 200)
+    RAY_XA = jnp.asarray(np.stack([0.0 * RAY_Z, 0.0 * RAY_Z, RAY_Z], axis=1))          # the axis
+    RAY_XE = jnp.asarray(np.stack([RAY_R, 0.0 * RAY_R, 0.0 * RAY_R], axis=1))          # the equator z = 0
+    ray_curv_jit = jax.jit(lambda P, win, t, X: jax.lax.map(
+        lambda x: (lambda c: jnp.stack([c[0], c[1], c[3]]))(curvature(P, win, t, x)), X))
+    ray_psi4_jit = jax.jit(lambda P, win, t: jax.lax.map(lambda x: psi4(P, win, t, x), RAY_XE))
 
     def psi4_modes(P, win, t):
         """Psi_4 on the spheres (nr, 32) and its modes (nr, 3) = 2 pi int Psi_4 -2Y_l0 d cos(theta), l = 2, 3, 4."""
@@ -1326,7 +1336,8 @@ if a.eval_geom:
                              "hawk_hole", "hawk_origin", "dist", "kret_hor", "common_m_irr", "common_coef",
                              "map_t", "map_kret", "map_spec", "map_eb", "map_ham", "kret_hole", "area_hole",
                              "centres_t", "map_centres", "axis_q", "axis_chiH", "axis_chiM", "axis_q0",
-                             "axis_chiH0", "axis_chiM0", "axis_fields", "axis_fields0", "psi4", "psi4_modes")}
+                             "axis_chiH0", "axis_chiM0", "axis_fields", "axis_fields0", "psi4", "psi4_modes",
+                             "ray_axis", "ray_eq", "ray_psi4")}
     AX_F = np.array([AL, CHI, ns["KHAT_IDX"], BETA.start + 2])    # the fields kept on the axis: alpha, chi, Khat, beta^z
     AX_Z = np.linspace(-a.geom_axis_z, a.geom_axis_z, 601)   # the z axis (rho = 0): constraints at every time (z-t maps)
     last = [None] * NH
@@ -1344,6 +1355,9 @@ if a.eval_geom:
             pv, pm = psi4_modes(Pk, wk, tt)
             out["psi4"].append(pv)
             out["psi4_modes"].append(pm)
+            out["ray_axis"].append(np.asarray(ray_curv_jit(Pk, wk, tt, RAY_XA)))     # (161, 3): Kretschmann, |S - 1|, H
+            out["ray_eq"].append(np.asarray(ray_curv_jit(Pk, wk, tt, RAY_XE)))       # (200, 3)
+            out["ray_psi4"].append(np.asarray(ray_psi4_jit(Pk, wk, tt)))             # (200,) complex
             if a.psi4_only:
                 out["t"].append(t)
                 out["window"].append(S["window"])
@@ -1437,6 +1451,7 @@ if a.eval_geom:
              axis_z=AX_Z, r_c=a.r_c, axis_field_names=np.array(["alpha", "chi", "Khat", "beta^z"]),
              theta_q=np.asarray(TH_Q), z=G_Z, rho=G_RHO,
              psi4_r=PSI_R, psi4_mu=PSI_MU, psi4_l=np.array([2, 3, 4]),
+             ray_z=RAY_Z, ray_r=RAY_R, ray_names=np.array(['kretschmann', 'speciality-1', 'hamiltonian']),
              **{k_: np.array(v) for k_, v in out.items() if len(v)})
     print("wrote", a.eval_geom)
     sys.exit(0)

@@ -4930,6 +4930,22 @@ Template width 0.7 (row 100) to t = 2.5: best held equal to width 0.5 within a f
 width 1; common horizon from t = 2.10, 0.9975 at 2.5 (width 0.5: 0.9973; width 1, 16000 iterations: 0.9968).
 `loss_template_width.png`, `loss_single_holes_mendieta.png`, `merger_mendieta.png`.
 
+**Aligned losses and z-t / rho-t diagrams (20 Dec, the user: "put the losses after the transition to single hole
+at the point where it happens ... Also give plots on z,t for psi4 and H, and also for the geometrical quantities").**
+(1) `tools/plot_1d_loss.py`: a `--merge_from` run starts in the cumulative panels at its parent's iteration at the
+switch (from the parent's trajectory.csv / history.csv next to it): `plots/2026-12-20/loss_switch_main_aligned.png`
+(single holes at iterations 192000, 224000, 256000), `loss_single_holes_mendieta_aligned.png`. (2) `--eval_geom`
+now stores rays at every time (also with --psi4_only; 26 s for the 17-window main run): the axis |z| <= `--ray_z` 8
+(161 points) and the equator rho <= `--ray_r` 20 (200 points), with Kretschmann, |speciality index - 1|, H (= R + K^2
+- K_ij K^ij) and, on the equator, Psi_4. `tools/plot_ax_rays.py OUT.png "LABEL=RUN/geom_psi4.npz[+STAGE/...]"
+[--tmark T]`: axis Kretschmann and H against (z, t), equator speciality index, rho Re Psi_4, rho d/dt Re Psi_4 and H
+against (rho, t), light rays from the --tmark times. (On the axis the speciality index is 0: type D by symmetry; Psi_4
+vanishes there, spin weight -2.) `rays_switch_t4.png` (main run, single hole from t = 4), `rays_d12_switch_t2.png`
+(1.2 apart, single hole from t = 2). Seen: a front leaves the holes at the speed of light (zero line of the speciality
+index from rho 2.5 at t = 0 to rho 8 at t = 4.5; the edge of rho d/dt Psi_4 at rho = 1.5 + t): the initial data's
+burst; the merger's signal follows it from t about 2. H is 1e-5 - 1e-4 outside the holes and 1e-6 beyond rho = 8,
+with horizontal seams at the windows; inside the single hole's core it is free (no points), as intended.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
