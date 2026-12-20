@@ -1510,7 +1510,9 @@ print(f"settings: {a.settings}" + (f" NON-STANDARD ({', '.join(NONSTD)})" if NON
 SET_F = os.path.join(a.out, "settings.json")
 if os.path.exists(SET_F):
     old = json.load(open(SET_F))
-    diff = [f"{k_}: {old.get(k_)} -> {v_}" for k_, v_ in SET.items() if old.get(k_) != v_]
+    NEW_DEF = {"mud_init": 0.0, "fit_tpl": "none", "fit_rs": 0.0}        # keys added later: absent = their default
+    diff = [f"{k_}: {old.get(k_)} -> {v_}" for k_, v_ in SET.items()
+            if old.get(k_) != v_ and not (k_ not in old and k_ in NEW_DEF and v_ == NEW_DEF[k_])]
     if diff:
         raise SystemExit(f"{SET_F}: this run was started with other settings ({'; '.join(diff)}); settings are not mixed "
                          "inside a run")
