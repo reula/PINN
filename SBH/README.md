@@ -4921,6 +4921,15 @@ of rows 104, 105 had failed at once (new settings keys from `--fit_tpl`; fixed: 
 no change) and were resubmitted (1200054 - 1200059). Mendieta also finished: row 105 to t = 3 (best held 1.7e-9
 in its last window), row 109 (from the 4000-iteration run at t = 3.5, 1.4e-8), r_c = 0.7 to t = 2.5 (row 100).
 
+**The Mendieta runs graded (20 Dec; `plots/2026-12-20/`).** Single hole from 1.2 apart at t = 2 (row 105, core 0.5)
+to t = 3: best held 3.5e-8, 8.1e-9, 4.1e-9, 1.7e-9; horizon 1.00469 at the hand-off (two-hole 1.00604), 1.00992
+(2.5), 1.01276 (3.0), below M_ADM 1.01399 (the two-hole run, 4000 iterations, overshoots it from t = 2.25).
+Single hole from the 4000-iteration run at t = 3.5 (row 109): best held 6.2e-8, 1.4e-8; horizon 1.01951 at the
+hand-off (two-hole 1.02725, already wrong), 1.02134 at t = 4, 0.1% above M_ADM: it inherits the parent's error.
+Template width 0.7 (row 100) to t = 2.5: best held equal to width 0.5 within a factor 1.3 and 2 to 4 times below
+width 1; common horizon from t = 2.10, 0.9975 at 2.5 (width 0.5: 0.9973; width 1, 16000 iterations: 0.9968).
+`loss_template_width.png`, `loss_single_holes_mendieta.png`, `merger_mendieta.png`.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
