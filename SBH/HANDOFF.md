@@ -707,4 +707,7 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    Proposed one rule (core about half the horizon radius); the user approved the test: row 112, main run with
    `--r_min 0.15`, t = 0 to 1 (Mendieta probe 1200077, run 1200078). Grade against the main run's windows 0 - 3
    (held 1.42e-9, 3.75e-9, 6.36e-9, 8.20e-9; individual M_irr drift) with the loss plot.
-
+70. (20 Dec, 16 UTC) Long single hole on the hub at t = 6.75 of 10: loss falling (1.3e-10 per window), horizon
+   1.01908 and round to 0.6%, Psi_4 merger pulse moving out (README "Long single hole to t = 6.5"). Watch: Hawking
+   mass at r = 20 falls 4e-3; template mu drifts up (gauge). Core 0.15 probe fine (2.3e-4 vs 3.9e-4), run 1200078
+   and the Mendieta continuations 1200054 - 59 wait on priority.

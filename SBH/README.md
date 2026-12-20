@@ -4957,6 +4957,24 @@ reaches +-2 (dotted). Outside the horizon the loss summand falls from 1e-6 - 1e-
 +0.3 between the two holes before, -0.3 next to the core after (the single template's lapse is more collapsed than
 the merged hole's; consistent with the fitted template time 0.6 earlier, 18 Dec).
 
+**Long single hole to t = 6.5 (20 Dec 2026; the hub run `ax_long_t4.sh`, single hole from the main run at t = 4,
+core 0.5, 16000 iterations per window of 0.25, to t = 10).** Ten windows done at 15:50 UTC (0.28 s/iteration, the
+eleventh running). Best held per window: 7.8e-9, 1.8e-9, 8.2e-10, 4.5e-10, 2.4e-10, 2.2e-10, 1.8e-10, 1.2e-10,
+1.3e-10, 1.3e-10 (the loss keeps FALLING with time, `plots/2026-12-20/loss_long_t4.png`). Horizon (geom_stage.sh,
+r_min 0.5, 4 times per window): M_irr 1.01695 (t = 4), 1.01870 (5), 1.01904 (6), 1.01908 (6.5), levelling off
+below M_ADM 1.0201; seams between windows 1e-5. C_polar/C_equator 1.097 -> 1.037 (5) -> 1.006 (6.5): the merged
+horizon becomes round, monotonically (no oscillation resolved yet). Hawking mass at r = 5 / 12 / 20 at t = 6.5:
+1.0194 / 1.0191 / 1.0179; the one at r = 20 FALLS from 1.0221 (t = 4) - 4e-3, far more than a head-on collision
+radiates (about 1e-3 M): a drift of the outer region (Sommerfeld boundary at 24 or the slice), to watch.
+The template's mass parameter mu rises 1.021 -> 1.088 (t = 6.5) at dmu/dt 0.01 -> 0.04 while the horizon's mass
+stays put: gauge (the template's coordinate size), not physics. Psi_4 (`plots/2026-12-20/psi4_long_t4.png`,
+`rays_long_t4.png`): the merger pulse of r Re Psi_4 (l = 2) leaves outward at light speed: at r = 3 its trough
+-0.038 at u = 2, then through zero to +0.018 at t = 6.5 (start of the ringdown); at r = 5 the trough -0.030 at
+t = 5.6 (u = 0); at r = 8 it has just begun (-0.008 at t = 6.5). Jumps at the switch: 2e-3 at r = 5. Im Psi_4 = 0,
+l = 3 below 6e-4. On the equator the H constraint is 1e-6 - 1e-5 after the switch (1e-5 - 1e-4 before). z-t of the
+whole run: `zt_long_t4.png`; horizons: `merger_long_t4.png`. Core 0.15 probe (row 112, job 1200077, 500
+iterations): held 2.3e-4, against 3.9e-4 for the main run's probe (core 0.05); the run 1200078 waits for a GPU.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
