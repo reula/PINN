@@ -107,7 +107,14 @@ def value(G, pn):
 rows = []
 for spec in specs:
     label, rest = spec.split("=", 1)
-    rows.append((label, [load(p) for p in rest.split("+")]))
+    Gs = [load(p) for p in rest.split("+")]
+    for i in range(len(Gs) - 1):                       # a continuation replaces the run before it from its first time
+        keep = Gs[i]["t"] < Gs[i + 1]["t"][0] - 1e-9  # on (2026-12-20); the last row at the switch time is kept
+        keep |= np.isclose(Gs[i]["t"], Gs[i + 1]["t"][0]) & (np.cumsum(np.isclose(Gs[i]["t"], Gs[i + 1]["t"][0])) == 1)
+        for k_, v_ in Gs[i].items():
+            if isinstance(v_, np.ndarray) and v_.shape[:1] == keep.shape:
+                Gs[i][k_] = v_[keep]
+    rows.append((label, Gs))
 lim = {}
 for pn in panels:
     allv = np.concatenate([value(G, pn)[0][np.isfinite(G["axis_q"])] for _, Gs in rows for G in Gs])

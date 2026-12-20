@@ -4946,6 +4946,17 @@ index from rho 2.5 at t = 0 to rho 8 at t = 4.5; the edge of rho d/dt Psi_4 at r
 burst; the merger's signal follows it from t about 2. H is 1e-5 - 1e-4 outside the holes and 1e-6 beyond rho = 8,
 with horizontal seams at the windows; inside the single hole's core it is free (no points), as intended.
 
+**z-t plots through the switch (20 Dec, the user: "z-t plots similar to the ones already done for the earlier part
+of the runs, with the interior part, the horizons, the exclusion zone").** `tools/plot_ax_zt.py` now cuts a run at
+the first time of the continuation joined to it with "+" (before, the two-hole run was drawn under the single hole
+up to its own end). `plots/2026-12-20/zt_main_switch_t3.png`, `zt_main_switch_t4.png` (main run to the switch, then
+the single hole), `zt_d12_switch_t2.png` (1.2 apart; its two-hole geom re-evaluated for the axis data). After the
+switch the core |z| < 0.5 is white, the single hole's horizon meets the axis at about +-1 (cyan), its template
+reaches +-2 (dotted). Outside the horizon the loss summand falls from 1e-6 - 1e-5 (two holes, last windows) to
+1e-8; the constraints chi H, |chi M| fall to 1e-5 - 1e-4. The network's change of ln alpha flips sign at the switch:
++0.3 between the two holes before, -0.3 next to the core after (the single template's lapse is more collapsed than
+the merged hole's; consistent with the fitted template time 0.6 earlier, 18 Dec).
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
