@@ -5,7 +5,7 @@
 Rows: r Re Psi_4^{l=2} against t at every extraction radius (left) and against the retarded time
 u = t - r_* (r_* = r + 2M ln(r/2M - 1), M = --mass, default 1.02) (middle), and r Re Psi_4^{l=4} against u (right).
 Window seams (a change of window at the same t) show as short jumps. "+STAGE" appends a single-hole stage that
-continues the two-hole run (both on the same axes, the stage dashed).
+continues the two-hole run (both on the same axes, the stage dashed; the legend names the two line styles).
 """
 import sys
 
@@ -46,6 +46,9 @@ for row, spec in enumerate(specs):
         ax[row, c].grid(alpha=0.25)
         ax[row, c].axhline(0, color="k", lw=0.5)
         ax[row, c].set_title(f"{lab}: {yl}" + (" against t" if c == 0 else " against u"), fontsize=10)
+    if "+" in files:                                       # which run drew which part (the user, 2026-12-21)
+        for sty, name in (("-", "two holes"), ("--", "single hole (after the switch)")):
+            ax[row, 0].plot([], [], color="k", lw=1.2, ls=sty, label=name)
     ax[row, 0].legend(fontsize=8)
 fig.tight_layout()
 fig.savefig(out, dpi=120)
