@@ -4975,6 +4975,32 @@ l = 3 below 6e-4. On the equator the H constraint is 1e-6 - 1e-5 after the switc
 whole run: `zt_long_t4.png`; horizons: `merger_long_t4.png`. Core 0.15 probe (row 112, job 1200077, 500
 iterations): held 2.3e-4, against 3.9e-4 for the main run's probe (core 0.05); the run 1200078 waits for a GPU.
 
+**Long single hole finished at t = 10; core 0.15 graded on three windows (21 Dec 2026).**
+1. Long run (hub, `ax_long_t4.sh`, finished 21 Dec 11:12 UTC, 24 windows): best held per window from the eleventh on
+   1.3e-10 - 1.7e-10 (one 3.7e-10), level - `plots/2026-12-21/loss_long_t10.png`. Horizon: M_irr 1.01910 (t = 7),
+   1.01914 (8), 1.01918 (9), 1.01921 (10): still creeping up 4e-5 per unit time, below M_ADM 1.0201.
+   C_polar/C_equator 1.0024 (7), 0.99970 (8), 1.00007 (9), 1.0014 (10): round to 0.15%, the wiggle is at the level
+   of the error, not a resolved ringing. Mean coordinate radius shrinks 0.947 (5.5) -> 0.896 (10). Hawking mass at
+   r = 5 / 12 / 20 at t = 10: 1.01914 / 1.01810 / 1.01591 - the outer one has now fallen 6e-3 since t = 4, and the one
+   at r = 5 is BELOW the horizon's mass: an outer drift of 1e-3 per unit time at r = 20, not radiation (to look at:
+   boundary at 24, one window = 0.25). Template mu: up to 1.10 at t about 7, back to 1.033 at t = 10; tau 6.92 at
+   t = 10 - THE TEMPLATE TABLE ENDS AT tau = 8 (`sing_bl_m0.5_dense_r3_t8.npz`), reached at t about 12: a longer
+   evolution needs a longer table (reference_1d/sph_reference.py).
+   Psi_4 (`psi4_long_t10.png`, `rays_long_t10.png`, `zt_long_t10.png`, `merger_long_t10.png`): r Re Psi_4 (l = 2)
+   trough at r = 3 / 5 / 8 at t = 3.5 / 5.6 / 9.1 with -0.038 / -0.030 / -0.022 (outward at about light speed, the
+   amplitude still falling with r: near zone); at r = 3 the following crest +0.027 at t = 7.9, at r = 5 +0.025 and
+   rising at t = 10; r = 12 begins (-0.005). Im = 0, l = 3 below 6e-4. H on the equator 1e-6 - 1e-5 throughout.
+2. Core 0.15 (row 112, job 1200078 running, window 3 at iteration 5500 held 4.1e-9): best held of windows 0 - 2
+   6.2e-10, 6.2e-10, 5.1e-10 against the main run's (core 0.05) 1.42e-9, 3.75e-9, 6.36e-9: 2.3, 6 and 12 times
+   lower, and NOT rising from window to window. Individual M_irr to t = 0.75 within 1e-5 of 0.583368 in both runs
+   (geom_close.sh with RMIN=0.15). `plots/2026-12-21/loss_core015.png`. The stall feared from the 0.225 test at
+   rest has not appeared in windows 0 - 2; window 3 (t 0.75 - 1) decides.
+3. Mendieta continuations 1200054 - 59 FAILED at once on 21 Dec: my resubmission exported BASE="" and
+   `sing1d.sbatch` takes an empty BASE as unset (its 1D default `--no_template` went in front). Resubmitted with
+   BASE=" " as 1200408 - 10 (single hole from the 4000-iteration... `axm_from_d16_P02_t3_rs06_core05_iters16000`
+   to N_window 6/10/14) and 1200411 - 13 (`axm_from_d12_P02_t2_rs06_core05_iters16000` to 8/12/14). Rule: for
+   sing_ax.py jobs export BASE=" " or the whole base in BASE, never "".
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

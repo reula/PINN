@@ -711,3 +711,8 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    1.01908 and round to 0.6%, Psi_4 merger pulse moving out (README "Long single hole to t = 6.5"). Watch: Hawking
    mass at r = 20 falls 4e-3; template mu drifts up (gauge). Core 0.15 probe fine (2.3e-4 vs 3.9e-4), run 1200078
    and the Mendieta continuations 1200054 - 59 wait on priority.
+71. (21 Dec, 15 UTC) Long single hole FINISHED at t = 10 (README "Long single hole finished at t = 10"): Psi_4 pulse
+   at r = 8; open: Hawking-mass drift outside, template table ends at tau = 8 (t about 12) - a longer run needs a
+   longer table; hub idle. Core 0.15 (row 112): 2 - 12 times lower loss than core 0.05 in windows 0 - 2, same
+   horizon masses; window 3 running (job 1200078, watcher pid 68879). Continuations resubmitted (BASE=" " rule):
+   1200408 - 13; check their first settings line.
