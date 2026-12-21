@@ -5001,6 +5001,30 @@ iterations): held 2.3e-4, against 3.9e-4 for the main run's probe (core 0.05); t
    to N_window 6/10/14) and 1200411 - 13 (`axm_from_d12_P02_t2_rs06_core05_iters16000` to 8/12/14). Rule: for
    sing_ax.py jobs export BASE=" " or the whole base in BASE, never "".
 
+**The core-0.15 run moved to the hub, to go "all the way" (21 Dec 2026; the user: "prepare the template to reach
+the whole intended run. We should try to continue the larger core run all the way asap").**
+1. Batch `jobs/hub/ax_core015.sh` (started 13:53 UTC; log `logs/ax_core015.log`, keepalive on the mini
+   `~/hub_keepalive_axcore015.log` with RELAUNCH, MAX_RELAUNCH 8; watcher scratch `watch_core015_hub.sh`):
+   (a) `ax2_T425_d16_P02_cluster_keepH_opencore_rmin015_move_mu_iters16000` = the two holes with `--r_min 0.15`,
+   resumed from windows 0 - 2 of the Mendieta run (row 112; copied with settings.json, trajectory.csv, report.npz -
+   the resume needs report.npz - and history.csv cut at window 2), to `--N_window 17 --tfinal 4.25`; (b) the single
+   hole from its window 15 (t = 4), `axm_from_d16c015_P02_t4_core05_iters16000` (core 0.5, hand-off sphere 0.6,
+   mu 1.02, as row 108), to t = 20 (64 windows). About 0.3 s/iteration: 18 h for (a), 3.7 days for (b).
+   Window 3 on the hub starts from the same held loss as on Mendieta (1.162015e-02): the same settings. The
+   Mendieta job 1200078 (the same window) was cancelled once the hub trained.
+2. The template for the whole run. No new table is needed: `reference_1d/sing_bl_m0.5_dense_r3_t24.npz` (13 Dec)
+   holds the 1D solution to tau = 24, and its thinned copy `..._t24_dt006.npz` (every 0.06, the size of the t <= 8
+   table) is what fits in the GPU. The single hole's tau starts at 4.24 and advances 0.47 - 0.49 per unit of t
+   (6.92 at t = 10 in the finished long run): the t <= 8 table serves to t = 11 (tau about 7.4), the thinned one
+   from there (tau <= 24: t about 45). The batch changes the table at t = 11 only if tau there is in [7.0, 7.95].
+   Checked again today (cubic in time, tables' radius >= 0.1): thinned against fine 4.9e-10 in the fields and
+   3e-8 in d/dtau for tau 7 - 10, 9e-10 and 9e-8 for 10 - 16, 1.3e-9 and 1e-7 for 16 - 20. Below tau = 7 thinning
+   by two or by three gives the SAME difference (9e-7 and 6e-5 at tau 4 - 5, 3e-7 and 2e-5 at 5 - 7): there the
+   fine table itself is rough in time at the scale of its snapshots, at the 1e-6 level (not looked at further;
+   possibly a floor of the single hole's residual before t = 10).
+3. `tools/plot_ax_psi4.py`: the legend names the line styles (solid = two holes, dashed = single hole after the
+   switch; the user asked what the dashed lines were). `plots/2026-12-21/psi4_long_t10.png` redrawn.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

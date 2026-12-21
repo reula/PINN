@@ -716,3 +716,9 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    longer table; hub idle. Core 0.15 (row 112): 2 - 12 times lower loss than core 0.05 in windows 0 - 2, same
    horizon masses; window 3 running (job 1200078, watcher pid 68879). Continuations resubmitted (BASE=" " rule):
    1200408 - 13; check their first settings line.
+72. (21 Dec, 14 UTC) RUNNING on the hub: `jobs/hub/ax_core015.sh` = two holes with core 0.15 to t = 4.25, then
+   the single hole from t = 4 to t = 20 (rows 112, 113; README "The core-0.15 run moved to the hub"). The batch
+   changes the template table at t = 11 (tau guard). Grade the two-hole part against the main run window by
+   window (loss plot, horizons with `RMIN=0.15 RC=1 geom_close.sh`), watching t 0.75 - 1 for a stall. Mendieta:
+   only the continuations 1200408 - 13 wait. Not started (the user has not said): the finished long single hole
+   (core-0.05 parent) beyond t = 10.
