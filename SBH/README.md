@@ -4997,7 +4997,7 @@ iterations): held 2.3e-4, against 3.9e-4 for the main run's probe (core 0.05); t
    rest has not appeared in windows 0 - 2; window 3 (t 0.75 - 1) decides.
 3. Mendieta continuations 1200054 - 59 FAILED at once on 21 Dec: my resubmission exported BASE="" and
    `sing1d.sbatch` takes an empty BASE as unset (its 1D default `--no_template` went in front). Resubmitted with
-   BASE=" " as 1200408 - 10 (single hole from the 4000-iteration... `axm_from_d16_P02_t3_rs06_core05_iters16000`
+   BASE=" " as 1200408 - 10 (`axm_from_d16_P02_t3_rs06_core05_iters16000`
    to N_window 6/10/14) and 1200411 - 13 (`axm_from_d12_P02_t2_rs06_core05_iters16000` to 8/12/14). Rule: for
    sing_ax.py jobs export BASE=" " or the whole base in BASE, never "".
 
