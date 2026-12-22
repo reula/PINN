@@ -5038,6 +5038,35 @@ The hub stopped the server after 12 h (22 Dec 01:58 UTC; the keepalive relaunche
 window 7 trained before were lost, and history.csv holds that window's first rows twice.
 Mendieta: the continuation of the single hole from the 4000-iteration run at t = 3 runs (job 1200408, sixth window).
 
+**Plots comparing the two cores; the quasinormal mode on the Psi_4 plot (22 Dec 2026; the user: "produce the plots
+comparing the two core choices", "see the improvement on all the plots for the long run", "plot the theoretical
+quasinormal mode of the resulting single black hole").**
+1. The long run's plot set with one row per core, both cut at the core-0.15 run's last time (now t = 1.75), in
+   `plots/2026-12-22/`: `zt_core_compare.png` (chi H, |chi M|, loss summand on the axis: the summand is 10 - 100
+   times lower with core 0.15 everywhere outside the cores, the constraints about equal), `zt_core_compare_net.png`
+   (what the network adds: with core 0.05 it adds up to 0.28 to ln chi between the holes, with core 0.15 about
+   0.1), `rays_core_compare.png` (H on the axis and the equator: fewer and weaker window seams with core 0.15),
+   `psi4_core_compare.png` (r Psi_4 the same to the eye; l = 4 at r >= 8 without the steps of 1e-4 of the main
+   run), `merger_core_compare.png`, `loss_core015.png`, and the new `mirr_drift_core_compare.png`
+   (`tools/plot_ax_mirr_drift.py OUT.png "LABEL=RUN/geom.npz" ... [--tmax T]`: M_irr(t) / M_irr(0) - 1 of each hole
+   and the difference between the two holes). At ALL evaluated times (not only the window ends quoted before):
+   max drift 1.7e-4 (core 0.05, the hole at z < 0 near t = 1.6) against 2.5e-5 (core 0.15); difference between the
+   holes 1.9e-4 against 3.9e-5.
+2. Kept current: `plots/core_compare_latest/` holds the same set (plus `loss_core_compare.png` with the four runs),
+   redrawn every 3 h by a detached loop on the mini (scratch `compare_cores_loop.sh` -> `compare_cores.sh`: fetch
+   from the hub, `geom_close.sh` with RMIN=0.15 / `geom_stage.sh` for the single hole (table to tau = 24, thinned,
+   once it is beyond t = 11), the core-0.05 lineage = main run + long single hole cut at the same time with
+   `trim_geom.py`); it stops when the hub batch ends.
+3. `tools/plot_ax_psi4.py --qnm [--qnm_min 1.5]`: dotted, the fundamental l = 2 quasinormal mode of a Schwarzschild
+   hole of mass --mass (omega M = 0.37367 - 0.08896 i; for M = 1.02 period 17.2, damping time 11.5), frequency and
+   damping fixed, amplitude and phase (a, b) fitted at each radius from the pulse's extremum to the end of the
+   data, drawn half a period beyond the data. Radii where the pulse has not arrived (extremum below 3 times the
+   initial static value) or with less than 1.5 of time after it are left out. On the finished long run
+   (`plots/2026-12-22/psi4_long_t10_qnm.png`): r = 3 fitted on t = 3.5 - 10 (0.38 periods), amplitude 5.0e-2, rms
+   misfit 10% of it - the network's crest comes at t = 7.9, the mode's at 9.3; r = 5 on t = 5.65 - 10 (0.25
+   periods), misfit 5.5%. Under half a period, and it starts at the merger pulse (not yet a ringdown): no verdict
+   yet; the run to t = 20 covers 0.9 periods at r = 3.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

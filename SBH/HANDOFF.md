@@ -725,3 +725,7 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
 73. (22 Dec, 03 UTC) Core 0.15 at t = 1.75: 2 - 52 times lower loss than the main run, horizons steadier (README
    "Core 0.15 graded to t = 1.75"). Two-hole windows take 2.8 h on the hub: collision about 23 Dec 06 UTC. The hub
    server stopped after 12 h; keepalive relaunched (1 of 8).
+74. (22 Dec) Comparison plots of the two cores: `plots/core_compare_latest/` redrawn every 3 h by the mini's loop
+   (scratch `compare_cores_loop.sh`, log `compare_cores_loop.log`; if the scratch dir was cleared, the recipe is in
+   README "Plots comparing the two cores"). `plot_ax_psi4.py --qnm` overlays the l = 2 quasinormal mode; new
+   `tools/plot_ax_mirr_drift.py`. Horizon-mass drift at all times: 1.7e-4 (core 0.05) vs 2.5e-5 (core 0.15).
