@@ -722,3 +722,6 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    window (loss plot, horizons with `RMIN=0.15 RC=1 geom_close.sh`), watching t 0.75 - 1 for a stall. Mendieta:
    only the continuations 1200408 - 13 wait. Not started (the user has not said): the finished long single hole
    (core-0.05 parent) beyond t = 10.
+73. (22 Dec, 03 UTC) Core 0.15 at t = 1.75: 2 - 52 times lower loss than the main run, horizons steadier (README
+   "Core 0.15 graded to t = 1.75"). Two-hole windows take 2.8 h on the hub: collision about 23 Dec 06 UTC. The hub
+   server stopped after 12 h; keepalive relaunched (1 of 8).

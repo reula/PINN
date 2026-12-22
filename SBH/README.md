@@ -5025,6 +5025,19 @@ the whole intended run. We should try to continue the larger core run all the wa
 3. `tools/plot_ax_psi4.py`: the legend names the line styles (solid = two holes, dashed = single hole after the
    switch; the user asked what the dashed lines were). `plots/2026-12-21/psi4_long_t10.png` redrawn.
 
+**Core 0.15 graded to t = 1.75 (22 Dec 2026, 02:40 UTC; hub batch `ax_core015.sh`).** Seven windows saved, the
+eighth (t 1.75 - 2) running. Best held per window against the main run (core 0.05):
+0.25: 6.2e-10 / 1.42e-9; 0.5: 6.2e-10 / 3.75e-9; 0.75: 5.1e-10 / 6.36e-9; 1.0: 5.0e-10 / 8.20e-9;
+1.25: 1.1e-9 / 2.64e-8; 1.5: 1.5e-9 / 3.52e-8; 1.75: 2.8e-9 / 1.47e-7 - 2.3, 6, 12, 16, 24, 23 and 52 times lower;
+no stall in t 0.75 - 1 (the fear from the 0.225 test at rest). Individual horizons (`RMIN=0.15 RC=1 geom_close.sh`):
+M_irr within 8e-6 of 0.583368 and the two holes equal within 7e-6 at every time; the main run drifts to 3e-5 with
+5e-5 between the holes at t = 1.75. `plots/2026-12-22/loss_core015.png`.
+Times: a two-hole window takes 2.8 h on the hub (0.62 s/iteration; my "18 h to the collision" of 21 Dec was the
+single hole's rate - wrong): the collision (t = 4.25) about 23 Dec 06 UTC, then the single hole (1.4 h a window).
+The hub stopped the server after 12 h (22 Dec 01:58 UTC; the keepalive relaunched, 1 of 8): the 45 minutes of
+window 7 trained before were lost, and history.csv holds that window's first rows twice.
+Mendieta: the continuation of the single hole from the 4000-iteration run at t = 3 runs (job 1200408, sixth window).
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
