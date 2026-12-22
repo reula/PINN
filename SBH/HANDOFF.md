@@ -732,3 +732,8 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
 75. (22 Dec, 15 UTC) Core 0.15 at t = 2.5: loss 1e-9 - 3e-9 through the common horizon's appearance (main run
    1e-7 - 6e-7). Hub server lives 12 h: up to one window lost per stop; keepalive now MAX_RELAUNCH 20. Idea not
    done: a checkpoint inside a window (sing_ax.py saves whole windows only).
+76. (22 Dec, 17 UTC) `--ckpt_every` in sing_ax.py (checkpoint inside a window; tested bit-identical on the mini,
+   both code paths); the hub batch passes `--ckpt_every 1000` and takes it at the next server stop (about 23 Dec
+   02 UTC) - CHECK then that the log shows "checkpoint at it 1000" lines and, after the following stop, "resumed
+   inside window". New plots: rays one row per run, `plot_ax_spec_maps.py` (speciality index on x-z at several
+   times). README "Checkpoint inside a window, rays in one row, speciality maps".

@@ -11,7 +11,8 @@
 #               to 5e-10 for tau >= 7 and NOT to be used below 7, README 14 Dec; the fine table to 24 is three times
 #               the size and is a constant inside every compiled routine)
 # The change of table happens only if tau at t = 11 lies in [7.0, 7.95]; otherwise the batch stops with a message.
-# Resumable: relaunching continues each run (--resume).
+# Resumable: relaunching continues each run (--resume), and from 22 Dec inside the window in training
+# (--ckpt_every 1000: the hub stops its server every 12 h; a checkpoint costs about 10 s for the 3 GB matrix).
 #
 #   cd ~/serafin/Julia/PINN/SBH && setsid nohup bash jobs/hub/ax_core015.sh >> logs/ax_core015.log 2>&1 < /dev/null &
 # ---------------------------------------------------------------------------
@@ -33,7 +34,7 @@ if [ -f "runs/$ONE/window_000.pkl" ]; then                      # a relaunch: th
     echo "--- $TWO: done before (the single hole has windows)"
 else
     echo "--- $TWO to t = 4.25: $(date -u '+%F %T UTC')"
-    "$PY" -u sing_ax.py --out "runs/$TWO" --resume --settings cluster $BASE2 --N_window 17 --tfinal 4.25 >> "logs/$TWO.log" 2>&1
+    "$PY" -u sing_ax.py --out "runs/$TWO" --resume --ckpt_every 1000 --settings cluster $BASE2 --N_window 17 --tfinal 4.25 >> "logs/$TWO.log" 2>&1
     echo "--- $TWO: exit code $? $(date -u '+%F %T UTC')"
 fi
 
@@ -44,7 +45,7 @@ if [ -f "runs/$ONE/window_027.pkl" ]; then                      # a relaunch aft
     echo "--- $ONE: t = 11 reached before"
 else
     echo "--- $ONE to t = 11 (table to tau = 8): $(date -u '+%F %T UTC')"
-    "$PY" -u sing_ax.py --out "runs/$ONE" --resume --settings cluster $BASEM --template_file "$T8" --N_window 28 --tfinal 11.0 >> "logs/$ONE.log" 2>&1
+    "$PY" -u sing_ax.py --out "runs/$ONE" --resume --ckpt_every 1000 --settings cluster $BASEM --template_file "$T8" --N_window 28 --tfinal 11.0 >> "logs/$ONE.log" 2>&1
     echo "--- $ONE to t = 11: exit code $? $(date -u '+%F %T UTC')"
 fi
 TAU=$("$PY" - "runs/$ONE/trajectory.csv" <<'EOF'
@@ -58,6 +59,6 @@ echo "--- $ONE: template time tau at t = 11: $TAU"
 "$PY" -c "import sys; t = float('$TAU'); sys.exit(0 if 7.0 <= t <= 7.95 else 1)" 2>/dev/null \
     || { echo "!!! tau at t = 11 is not in [7.0, 7.95]: the coarse table is not taken; batch stops"; exit 1; }
 echo "--- $ONE to t = 20 (table to tau = 24, every 0.06): $(date -u '+%F %T UTC')"
-"$PY" -u sing_ax.py --out "runs/$ONE" --resume --settings cluster $BASEM --template_file "$T24" --N_window 64 --tfinal 20.0 >> "logs/$ONE.log" 2>&1
+"$PY" -u sing_ax.py --out "runs/$ONE" --resume --ckpt_every 1000 --settings cluster $BASEM --template_file "$T24" --N_window 64 --tfinal 20.0 >> "logs/$ONE.log" 2>&1
 echo "--- $ONE to t = 20: exit code $? $(date -u '+%F %T UTC')"
 echo "=== ax_core015 batch finished $(date -u '+%F %T UTC')"

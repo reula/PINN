@@ -110,6 +110,13 @@ ap.add_argument("--chunks", type=int, default=None, help="default: mini 1, clust
 ap.add_argument("--iters", type=int, default=4000)
 ap.add_argument("--n_change", type=int, default=250)
 ap.add_argument("--keep_best", action="store_true")
+ap.add_argument("--ckpt_every", type=int, default=0,
+                help="save the state of the window in training every this many iterations (a multiple of --n_change; 0 = "
+                     "never): parameters, random key, the best held point of --keep_best and the inverse Hessian of "
+                     "--keep_H, in --out/ckpt.pkl and ckpt_H_<it>.npy. --resume continues the window from there (the same "
+                     "points and matrix as the uninterrupted run) and removes from history.csv the rows of the lost part. "
+                     "Not a setting: it may be given or changed at any resume. Why (2026-12-22): the hub stops its server "
+                     "every 12 h and a window of 16000 iterations takes 2.8 h; one was lost 2.7 h in")
 ap.add_argument("--keep_H", action="store_true", help="carry the inverse Hessian across the redraws of a window")
 ap.add_argument("--zero_z", action="store_true", help="Theta = 0 and Ghat = Gamma~(gt)")
 ap.add_argument("--w_constraint", type=float, default=10.0, help="only 0 is implemented (with --zero_z the term is 0)")
@@ -224,6 +231,8 @@ if MERGE and (a.d > 0 or a.z_c != 0 or a.spherical or not a.open_core or a.r_in 
                      "and --mu_init, --merge_rs given")
 if a.inner_hw > 0 and a.r_min <= 0:
     raise SystemExit("--inner_hw needs --r_min (or --r_in)")
+if a.ckpt_every < 0 or a.ckpt_every % a.n_change:
+    raise SystemExit(f"--ckpt_every {a.ckpt_every}: a multiple of --n_change ({a.n_change}), or 0")
 tfile = a.template_file or os.path.join(REF, "sing_bl_m0.5_dense.npz")
 R_TPL = 3.0 * a.r_c
 if MERGE:                                                  # the table is read at r m0/mu: its radius in the table's units
@@ -313,7 +322,7 @@ def load_run(run_dir, window=-1):
     S = pickle.load(open(os.path.join(run_dir, files[window] if window < 0 else f"window_{window:03d}.pkl"), "rb"))
     cfg, av = S["config"], [__file__]
     skip = {"help", "out", "resume", "eval_geom", "self_check", "merge_from", "merge_window", "merge_rs", "merge_tau",
-            "fit_tpl", "fit_rs", "fit_n", "fit_only"}
+            "fit_tpl", "fit_rs", "fit_n", "fit_only", "ckpt_every"}
     for act in ap._actions:
         if act.dest in skip or cfg.get(act.dest) is None:
             continue
@@ -1457,6 +1466,83 @@ if a.eval_geom:
     sys.exit(0)
 
 
+# ---- checkpoint inside a window (--ckpt_every) ----------------------------------------------------------
+CKPT = os.path.join(a.out, "ckpt.pkl")
+
+
+def ckpt_clear(keep=None):
+    """Removes the checkpoint files of --out (all but the matrix file `keep`), and half-written ones."""
+    for f in os.listdir(a.out):
+        if (f.startswith("ckpt_H_") and f != keep) or f.endswith(".ckpt_tmp") or (f == "ckpt.pkl" and keep is None):
+            try:
+                os.remove(os.path.join(a.out, f))
+            except OSError:
+                pass
+
+
+def ckpt_save(k, it, w, key, kb_h, kb_w, kb_it, H, seconds, held):
+    """The state after `it` iterations of window k. The matrix goes first, to its own file named by `it`; ckpt.pkl,
+    which names it, is put in place last and in one step (os.replace), so a kill at any moment leaves either the
+    previous checkpoint or this one, never a mixture."""
+    t_s = time.time()
+    hname = None
+    if H is not None:
+        hname = f"ckpt_H_{it}.npy"
+        tmp = os.path.join(a.out, hname + ".ckpt_tmp")
+        with open(tmp, "wb") as fh:
+            np.save(fh, H)
+        os.replace(tmp, os.path.join(a.out, hname))
+    c = dict(window=k, it=it, w=np.asarray(w), key=np.asarray(key), kb_h=float(kb_h), kb_it=int(kb_it),
+             kb_w=None if kb_w is None else np.asarray(kb_w), H=hname, seconds=float(seconds), held=float(held),
+             iters=a.iters, n_change=a.n_change, n_par=int(np.asarray(w).size))
+    tmp = CKPT + ".ckpt_tmp"
+    with open(tmp, "wb") as fh:
+        pickle.dump(c, fh)
+    os.replace(tmp, CKPT)
+    ckpt_clear(keep=hname or "")
+    print(f"  checkpoint at it {it} ({time.time() - t_s:.1f} s)", flush=True)
+
+
+def ckpt_load(k, n_par):
+    """The checkpoint of window k if --out holds one that fits this run (window, --iters, --n_change, number of
+    parameters, its matrix file present); otherwise None, and the window starts again."""
+    if not os.path.exists(CKPT):
+        return None
+    try:
+        c = pickle.load(open(CKPT, "rb"))
+    except Exception as e:                                 # a damaged file: the window starts again
+        print(f"  checkpoint not readable ({type(e).__name__}); the window starts again", flush=True)
+        return None
+    if (c.get("window"), c.get("iters"), c.get("n_change"), c.get("n_par")) != (k, a.iters, a.n_change, n_par) \
+            or not 0 < c["it"] < a.iters:
+        print(f"  checkpoint of window {c.get('window')} at it {c.get('it')} does not fit window {k} of this run; the "
+              "window starts again", flush=True)
+        return None
+    if c["H"] is not None:
+        hf = os.path.join(a.out, c["H"])
+        if not os.path.exists(hf):
+            print(f"  checkpoint at it {c['it']}: its matrix file {c['H']} is missing; the window starts again", flush=True)
+            return None
+        c["H"] = np.load(hf)
+    return c
+
+
+def hist_cut(hist, k, it):
+    """At a resume: history.csv keeps the rows of the windows before k and those of window k up to iteration `it`
+    (the checkpoint; 0 without one). The rows of the part that was lost and is trained again would otherwise be
+    there twice (seen on 22 Dec in the hub run)."""
+    if not os.path.exists(hist):
+        return
+    rows = list(csv.reader(open(hist)))
+    keep = [rows[0]] + [r for r in rows[1:] if int(r[0]) < k or (int(r[0]) == k and int(r[1]) <= it)]
+    if len(keep) < len(rows):
+        tmp = hist + ".ckpt_tmp"
+        with open(tmp, "w", newline="") as fh:
+            csv.writer(fh).writerows(keep)
+        os.replace(tmp, hist)
+        print(f"  history.csv: {len(rows) - len(keep)} row(s) of the lost part of window {k} removed", flush=True)
+
+
 # ---- training ----------------------------------------------------------------------------------------
 edges = np.linspace(T0M if MERGE else 0.0, a.tfinal, a.N_window + 1)
 if MERGE and not a.tfinal > T0M:
@@ -1599,6 +1685,17 @@ for k in range(k0, a.N_window):
     t_start, it = time.time(), 0
     kb_h, kb_w, kb_it = np.inf, None, 0                           # --keep_best: lowest held loss so far
     Hq = [None]                                                   # --keep_H: the inverse Hessian, rebuilt in every window
+    if a.resume:                                                  # --ckpt_every: go on inside the window
+        c = ckpt_load(k, w.size)
+        if c is not None:
+            w, key, it = jnp.asarray(c["w"]), jnp.asarray(c["key"]), int(c["it"])
+            kb_h, kb_it = float(c["kb_h"]), int(c["kb_it"])
+            kb_w = None if c["kb_w"] is None else jnp.asarray(c["kb_w"])
+            Hq[0] = c["H"]
+            t_start = time.time() - float(c["seconds"])
+            print(f"  resumed inside window {k} from the checkpoint at it {it} (held then {c['held']:.3e}; best held "
+                  f"{kb_h:.3e} at it {kb_it}; inverse Hessian {'kept' if Hq[0] is not None else 'rebuilt'})", flush=True)
+        hist_cut(hist, k, it)
     while it < a.iters:
         key, kd = jax.random.split(key)
         batch = chunked(draw(kd, win, a.n_int, a.n_end, a.n_ic, Uic_fn, unr(w), rs_ic))
@@ -1625,6 +1722,8 @@ for k in range(k0, a.N_window):
               + (f"  mu(t1) {float(mu_of(unr(w), win, win[1])[0]):.6f}" if a.tpl_mu else "")
               + (f"  peak mem {st['peak_bytes_in_use'] / 1e9:.2f} GB" if st and "peak_bytes_in_use" in st else ""),
               flush=True)
+        if a.ckpt_every > 0 and it % a.ckpt_every == 0 and it < a.iters:
+            ckpt_save(k, it, w, key, kb_h, kb_w, kb_it, Hq[0], row["seconds"], row["held"])
     Hq[0] = None
     if a.keep_best and kb_w is not None:
         print(f"  keep best: held {kb_h:.3e} at it {kb_it} (last it {it}: {row['held']:.3e})", flush=True)
@@ -1633,6 +1732,7 @@ for k in range(k0, a.N_window):
     S = {"params": jax.tree_util.tree_map(np.asarray, P), "win": [np.asarray(v) for v in win], "window": k,
          "key": np.asarray(key), "config": vars(a)}
     pickle.dump(S, open(os.path.join(a.out, f"window_{k:03d}.pkl"), "wb"))      # first: a failing report loses nothing
+    ckpt_clear()
     if MERGE:
         rep["t"].append(t1)
         np.savez(REP, t=np.array(rep["t"]), config=np.array(str(vars(a))))

@@ -5080,6 +5080,33 @@ sing_ax.py saves only whole windows. Keepalive restarted with MAX_RELAUNCH 20 (t
 (t = 4.25) now about 23 Dec 12 UTC. Mendieta: both continuation chains run (1200409: single hole from the
 4000-iteration run at t = 3, seventh window; 1200411: single hole from 1.2 apart at t = 2, eighth window).
 
+**Checkpoint inside a window, rays in one row, speciality maps (22 Dec 2026; the user: "yes, add the mid-window
+checkpoint", "put the 6 panels of rays into a single row for easy comparison", "add also the speciality index in
+xz for different times in a single plot").**
+1. `sing_ax.py --ckpt_every N` (a multiple of `--n_change`; 0 = off, the default; not a setting, so a running
+   lineage takes it at its next resume): every N iterations the window in training is saved - parameters, random
+   key, the best held point of `--keep_best`, the inverse Hessian of `--keep_H` (its own file `ckpt_H_<it>.npy`,
+   3 GB for the two-hole network; `ckpt.pkl` names it and is put in place last, in one step, so a kill leaves the
+   previous checkpoint or the new one) - and `--resume` goes on from there; the files are removed when the window
+   is saved. At a resume the rows of the lost part of the window are removed from history.csv (they were there
+   twice before: windows 7 and 10 of the hub run still are). Test on the mini (scratch `ck/`, mini settings,
+   width 20, 300 iterations per window, checkpoint every 100): the two-hole run killed after iteration 250 of
+   window 0 and after 150 of window 1, and the single hole (`--merge_from`) killed after 150, resumed: history.csv
+   and the saved windows IDENTICAL (difference 0.0, the same key) to the uninterrupted runs without the flag.
+   The hub disk writes 295 MB/s: about 10 s per checkpoint. `jobs/hub/ax_core015.sh` passes `--ckpt_every 1000`
+   (one every 10 min for two holes, 5 min for the single hole); serafin updated; the running batch takes it at the
+   hub's next stop (about 23 Dec 02 UTC), so from then a stop costs at most 1000 iterations.
+2. `tools/plot_ax_rays.py`: with several runs (or `--row`) each run is one row of the six panels with ONE colour
+   scale per column; a single run stays 2 x 3. `plots/core_compare_latest/rays_core_compare.png`.
+3. `tools/plot_ax_spec_maps.py OUT.png "LABEL=RUN/geom.npz[+STAGE/geom.npz]" ... [--times ..] [--n 6] [--zmax Z]
+   [--quantity spec|kret|ham|eb]`: log10 |speciality index - 1| on the x-z plane (the half plane mirrored), one
+   column per time, one row per run, one colour scale; punctures and cores marked.
+   `plots/core_compare_latest/spec_maps_core_compare.png` (the two cores, t = 0 .. 2.5: the same picture, the
+   zero line of S - 1 moving out at light speed from rho = 2.5), `plots/2026-12-22/spec_maps_long_t10.png` (main
+   run and its single hole, t = 0, 2, 4, 6, 8, 10: after the switch |S - 1| falls to 1e-3 - 1e-4 within r = 5 by
+   t = 10 - the field near the hole approaches type D - with thin shells moving out). Both are in the 3-hourly
+   redraw (`compare_cores.sh`).
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
