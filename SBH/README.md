@@ -5067,6 +5067,19 @@ quasinormal mode of the resulting single black hole").**
    periods), misfit 5.5%. Under half a period, and it starts at the merger pulse (not yet a ringdown): no verdict
    yet; the run to t = 20 covers 0.9 periods at r = 3.
 
+**Core 0.15 graded to t = 2.5 (22 Dec 2026, 14:40 UTC).** Ten windows saved; the eleventh (t 2.5 - 2.75) running
+again. Best held, core 0.15 / main run (core 0.05): t 2.0: 2.7e-9 / 1.5e-7 (57 times lower); 2.25: 2.1e-9 / 5.7e-7
+(270); 2.5: 1.6e-9 / 3.7e-7 (230): the loss of the core-0.15 run stays at 1e-9 - 3e-9 THROUGH the appearance of the
+common horizon, where the main run rose to 1e-7 - 6e-7. Common horizon first at t = 2.15 in both runs (none at 2.10),
+M_irr 0.97418 (main run 0.97427), 0.98437 at 2.25 (0.98435), 0.99689 at 2.5 (0.99676): equal to 1.3e-4. Individual
+horizons to t = 2.5 at all times: drift 2.5e-5, difference between the holes 3.9e-5 (main run 3.7e-4, 3.3e-4).
+Plots: `plots/core_compare_latest/` (to t = 2.5).
+The hub stops the server every 12 h (01:58 and 13:59 UTC), not 24: the second stop came 2.7 h into the eleventh
+window (2.8 h a window), all lost. Expected loss per stop: up to one window (2.8 h two holes, 1.4 h single hole);
+sing_ax.py saves only whole windows. Keepalive restarted with MAX_RELAUNCH 20 (two used before). Collision
+(t = 4.25) now about 23 Dec 12 UTC. Mendieta: both continuation chains run (1200409: single hole from the
+4000-iteration run at t = 3, seventh window; 1200411: single hole from 1.2 apart at t = 2, eighth window).
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
