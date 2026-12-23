@@ -19,6 +19,10 @@
 # PROBE=gradbisect runs tools/oneapi_grad_bisect.py (which float64 gradient forms fail, one process per case).
 # GDB=1 runs the program under gdb and prints the native backtrace where it dies (with PROBE=gradbisect: of CASE).
 #
+# ON THIS BACKEND sing_ax.py NEEDS  --ew_algebra --chunks 1  (added here; CX_FLAGS replaces them): without them
+# the first gradient dies in the plugin's oneDNN, or trains at 10 - 30 s per iteration (SBH/README.md, 23 Dec 2026).
+# With them: the core-0.15 two-hole probe, 0.69 s per iteration on one tile; first compile about 25 min.
+#
 # STATE OF KNOWLEDGE (SBH/README.md, 20 Oct 2026): on this backend the float64 GRADIENT code of the BH loss did not
 # compile (IndexError: _Map_base::at; IGC segmentation violation; oneDNN matmul primitive), and a compile takes
 # about 20 min with no persistent cache. So: PROBE=oneapi and a 500-iteration probe in `testing` BEFORE any run,
@@ -35,6 +39,7 @@ set -uo pipefail
 unset LD_LIBRARY_PATH PYTHONPATH PYTHONHOME
 SBH_DIR=${SBH_DIR:-$HOME/Julia/PINN/SBH}
 cd "$SBH_DIR"
+export CXXI_VENV=${CXXI_VENV:-$HOME/venvs/pinn-oneapi-012}    # jax + plugin 0.12.1 (0.11.2 dies before the first loss)
 source "$HOME/Julia/PINN/clementina/env.sh"
 cxxi_pick_data
 PY=$(cxxi_python)
@@ -63,7 +68,7 @@ if [ -f "runs/$OUTDIR/FAILED" ]; then
     echo "ERROR: an earlier job of this run failed ($(cat "runs/$OUTDIR/FAILED")); remove runs/$OUTDIR/FAILED to continue" >&2
     exit 1
 fi
-$WRAP "$PY" -u "${SCRIPT:-sing_ax.py}" --out "runs/$OUTDIR" --resume --ckpt_every 1000 --settings cluster ${BASE:-} ${SING_ARGS:-}
+$WRAP "$PY" -u "${SCRIPT:-sing_ax.py}" --out "runs/$OUTDIR" --resume --ckpt_every 1000 --settings cluster ${CX_FLAGS:---ew_algebra --chunks 1} ${BASE:-} ${SING_ARGS:-}
 rc=$?
 [ $rc -ne 0 ] && echo "job ${SLURM_JOB_ID:-?} exit code $rc $(date -u '+%F %T UTC')" > "runs/$OUTDIR/FAILED"
 echo "=== done $(date -u '+%F %T UTC') exit code $rc"
