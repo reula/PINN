@@ -110,6 +110,10 @@ ap.add_argument("--chunks", type=int, default=None, help="default: mini 1, clust
 ap.add_argument("--iters", type=int, default=4000)
 ap.add_argument("--n_change", type=int, default=250)
 ap.add_argument("--keep_best", action="store_true")
+ap.add_argument("--ew_einsum", action="store_true",
+                help="every jnp.einsum as an elementwise product and a sum instead of matrix products (the same "
+                     "numbers to rounding; not a setting). For the Intel oneAPI backend of Clementina, whose oneDNN "
+                     "lacks kernels for some float64 products the gradient of the residual makes; use with --chunks 1")
 ap.add_argument("--ckpt_every", type=int, default=0,
                 help="save the state of the window in training every this many iterations (a multiple of --n_change; 0 = "
                      "never): parameters, random key, the best held point of --keep_best and the inverse Hessian of "
@@ -244,6 +248,37 @@ ns = load(["--n_stars", "1", "--BL_masses", repr(MASS), "--BL_momenta", "0", "--
            "--chi_bg_mode", "physical", "--bh_center_mode", "fixed"] + rest, outdir=tempfile.mkdtemp(prefix="singax_"))
 jax, jnp, np = ns["jax"], ns["jnp"], ns["np"]
 ON_GPU = jax.devices()[0].platform == "gpu"
+
+
+def ew_einsum(subscripts, *operands, **kw):
+    """--ew_einsum: jnp.einsum("...->...") as one broadcast product and one sum. XLA turns every two-operand einsum
+    into a matrix product, which on GPUs goes to the BLAS library; this form stays inside the compiled kernels."""
+    if "->" not in subscripts or "." in subscripts or kw:
+        return _EINSUM(subscripts, *operands, **kw)
+    ins, out = subscripts.replace(" ", "").split("->")
+    ins, ops = ins.split(","), [jnp.asarray(x) for x in operands]
+    for n, sub in enumerate(ins):                          # a repeated index inside one operand: its diagonal
+        while len(set(sub)) < len(sub):
+            c = next(ch for ch in sub if sub.count(ch) > 1)
+            i = sub.index(c)
+            j = sub.index(c, i + 1)
+            ops[n] = jnp.diagonal(ops[n], axis1=i, axis2=j)             # the diagonal becomes the last axis
+            sub = sub[:i] + sub[i + 1:j] + sub[j + 1:] + c
+        ins[n] = sub
+    order = out + "".join(sorted(set("".join(ins)) - set(out)))
+    prod = None
+    for sub, x in zip(ins, ops):
+        x = jnp.transpose(x, sorted(range(len(sub)), key=lambda q: order.index(sub[q])))
+        shape, it = [], iter(x.shape)
+        for c in order:
+            shape.append(next(it) if c in sub else 1)
+        x = x.reshape(shape)
+        prod = x if prod is None else prod * x
+    return jnp.sum(prod, axis=tuple(range(len(out), len(order)))) if len(order) > len(out) else prod
+
+
+if a.ew_einsum:                                            # jax.numpy itself: the residual's source and the helpers use it
+    _EINSUM, jnp.einsum = jnp.einsum, ew_einsum
 if a.chunks is None:
     a.chunks = 4 if a.settings == "cluster" else 1
 
@@ -322,7 +357,7 @@ def load_run(run_dir, window=-1):
     S = pickle.load(open(os.path.join(run_dir, files[window] if window < 0 else f"window_{window:03d}.pkl"), "rb"))
     cfg, av = S["config"], [__file__]
     skip = {"help", "out", "resume", "eval_geom", "self_check", "merge_from", "merge_window", "merge_rs", "merge_tau",
-            "fit_tpl", "fit_rs", "fit_n", "fit_only", "ckpt_every"}
+            "fit_tpl", "fit_rs", "fit_n", "fit_only", "ckpt_every", "ew_einsum"}
     for act in ap._actions:
         if act.dest in skip or cfg.get(act.dest) is None:
             continue
