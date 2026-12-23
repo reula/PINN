@@ -159,6 +159,13 @@ for _f in ("einsum", "as_yTx_T", "broadcast_sum", "batched"):
     CASES[f"xty_625x60_625x32_{_f}"] = (lambda f=_f: _xty(_FORMS[f], 625, 60, 32))
 
 
+for _n in (128, 200, 256, 257, 300, 384, 400, 500, 511, 512, 513, 600, 700, 800, 1000, 1023, 1024, 1025, 1200, 1250, 1500,
+           2000, 2047, 2048, 2049, 2500, 3000, 4000, 4096, 4800, 5000, 6000):
+    CASES[f"scan_rows_{_n}"] = (lambda n=_n: _xty(_FORMS["matmul_T"], n, 60, 60))
+for _m in (4, 8, 16, 20, 32, 40, 64, 100, 128):
+    CASES[f"scan_cols_{_m}_rows_625"] = (lambda m=_m: _xty(_FORMS["matmul_T"], 625, m, m))
+
+
 def _grad_layer(n, m, k):
     """The gradient of a tanh layer's weights, as reverse mode writes it."""
     jax, jnp, np, r = _setup()
