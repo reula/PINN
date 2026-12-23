@@ -107,6 +107,13 @@ ap.add_argument("--r_in", type=float, default=0.0, help="exact core: the network
 ap.add_argument("--r_in_shift", action="store_true", help="rho = sh^p/(sh^p + r_c^p), sh = max(r - r_in, 0)")
 ap.add_argument("--r_min", type=float, default=0.0, help="no points inside (default: --r_in)")
 ap.add_argument("--chunks", type=int, default=None, help="default: mini 1, cluster 4")
+ap.add_argument("--tiles", type=int, default=1,
+                help="2026-12-23: the loss and its gradient on this many GPU devices at once (the tiles of an Intel Max "
+                     "card: a Clementina job with one card sees two), 1 / K of every point set on each, one Python "
+                     "thread per device, the results averaged; the optimiser and its inverse Hessian stay on the first "
+                     "device. Needs --chunks 1 and point counts divisible by K. The dense layers are then evaluated as a "
+                     "product and a sum (no matrix-product kernels: the Intel plugin has none for the small row counts "
+                     "of the split sets). Not a setting: the same run may continue on any number of devices")
 ap.add_argument("--iters", type=int, default=4000)
 ap.add_argument("--n_change", type=int, default=250)
 ap.add_argument("--keep_best", action="store_true")
@@ -407,7 +414,7 @@ def load_run(run_dir, window=-1):
     S = pickle.load(open(os.path.join(run_dir, files[window] if window < 0 else f"window_{window:03d}.pkl"), "rb"))
     cfg, av = S["config"], [__file__]
     skip = {"help", "out", "resume", "eval_geom", "self_check", "merge_from", "merge_window", "merge_rs", "merge_tau",
-            "fit_tpl", "fit_rs", "fit_n", "fit_only", "ckpt_every", "ew_algebra", "stage_base"}
+            "fit_tpl", "fit_rs", "fit_n", "fit_only", "ckpt_every", "ew_algebra", "stage_base", "tiles"}
     for act in ap._actions:
         if act.dest in skip or cfg.get(act.dest) is None:
             continue
@@ -493,15 +500,20 @@ def cens_np(P, win, t):
 
 
 # ---- ansatz ----------------------------------------------------------------------------------------
+def _dense(h, kernel):
+    """h (n_in,) times kernel (n_in, n_out); with --tiles as a product and a sum (no matrix-product kernel)."""
+    return jnp.sum(h[:, None] * kernel, axis=0) if a.tiles > 1 else h @ kernel
+
+
 def mlp_value(net, t, r, z, ws, we):
     """r: the distance to the puncture, or the (2,) distances to the two punctures (--d)."""
     mp = net["params"]["MLP"]
     h = jnp.concatenate([jnp.stack([2.0 * (t - ws) / (we - ws) - 1.0]), jnp.atleast_1d(r) / a.x_scale,
                          jnp.stack([(0.0 if a.spherical else 1.0) * z / a.x_scale])])
     for i in range(len(mp) - 1):
-        h = jnp.tanh(h @ mp[f"Dense_{i}"]["kernel"] + mp[f"Dense_{i}"]["bias"])
+        h = jnp.tanh(_dense(h, mp[f"Dense_{i}"]["kernel"]) + mp[f"Dense_{i}"]["bias"])
     L = mp[f"Dense_{len(mp) - 1}"]
-    return h @ L["kernel"] + L["bias"]
+    return _dense(h, L["kernel"]) + L["bias"]
 
 
 def net_N(P, t, r, z, ws, we):
@@ -1743,6 +1755,47 @@ else:
     loss_fn = jax.jit(lambda w, fz, unr, win, batch: total(parts(_join(w, fz, unr), win, batch)), static_argnums=2)
     vg_fn = jax.jit(jax.value_and_grad(lambda w, fz, unr, win, batch: total(parts(_join(w, fz, unr), win, batch))),
                     static_argnums=2)
+TILES = None
+if a.tiles > 1:                                            # the loss and its gradient on several devices at once
+    from concurrent.futures import ThreadPoolExecutor
+    if a.chunks > 1:
+        raise SystemExit("--tiles: use --chunks 1")
+    TILES = jax.devices()[:a.tiles]
+    if os.environ.get("SING_AX_FAKE_TILES"):               # test of the mechanics on one device
+        TILES = (jax.devices() * a.tiles)[:a.tiles]
+    if len(TILES) < a.tiles:
+        raise SystemExit(f"--tiles {a.tiles}: JAX sees {len(jax.devices())} device(s)")
+    _POOL, _WARM = ThreadPoolExecutor(a.tiles), set()
+    _loss1, _vg1 = loss_fn, vg_fn
+
+    def spread(tree):
+        """A copy of the tree on every device."""
+        return [jax.device_put(tree, d) for d in TILES]
+
+    def tiled(batch):
+        """Every per-point array (n, ...) of a batch: rows i, i + K, ... on device i."""
+        for x in batch:
+            if x.shape[0] % a.tiles:
+                raise SystemExit(f"--tiles {a.tiles}: a batch array of {x.shape[0]} points is not divisible by it")
+        return [tuple(jax.device_put(jnp.asarray(x)[i::a.tiles], d) for x in batch) for i, d in enumerate(TILES)]
+
+    def _on_tiles(name, one):
+        if name not in _WARM:                              # the first call (the compilation) one device after another
+            _WARM.add(name)
+            return [one(i) for i in range(a.tiles)]
+        return list(_POOL.map(one, range(a.tiles)))
+
+    def loss_fn(w, fz, unr, win, batch):                   # fz, win, batch: one per device (spread, tiled)
+        out = _on_tiles("loss", lambda i: float(_loss1(jax.device_put(w, TILES[i]), fz[i], unr, win[i], batch[i])))
+        return jnp.asarray(np.mean(out))
+
+    def vg_fn(w, fz, unr, win, batch):
+        def one(i):
+            v, g = _vg1(jax.device_put(w, TILES[i]), fz[i], unr, win[i], batch[i])
+            return float(v), np.asarray(g)
+        out = _on_tiles("vg", one)
+        return jnp.asarray(np.mean([o[0] for o in out])), jnp.asarray(np.mean([o[1] for o in out], axis=0))
+    print(f"--tiles {a.tiles}: {TILES}", flush=True)
 parts_jit = jax.jit(parts)
 report_jit = report
 hist = os.path.join(a.out, "history.csv")
@@ -1810,6 +1863,7 @@ for k in range(k0, a.N_window):
         grid_map(P, win, t1)                              # after the training the GPU has no room left to load them
         if NH == 2:                                       # (2026-12-14: CUDA out of memory in grid_map after window 4,
             report2(P, win, t1)                           # eleven jobs lost their trained window)
+    FZa, wina = (spread(FZ), spread(win)) if TILES else (FZ, win)
     t_start, it = time.time(), 0
     kb_h, kb_w, kb_it = np.inf, None, 0                           # --keep_best: lowest held loss so far
     if STAGE and a.keep_best:                                     # the first stage alone (N2 = 0) competes
@@ -1828,15 +1882,16 @@ for k in range(k0, a.N_window):
         hist_cut(hist, k, it)
     while it < a.iters:
         key, kd = jax.random.split(key)
-        batch = chunked(draw(kd, win, a.n_int, a.n_end, a.n_ic, Uic_fn, Pof(w), rs_ic))
+        batch = draw(kd, win, a.n_int, a.n_end, a.n_ic, Uic_fn, Pof(w), rs_ic)
+        batch = tiled(batch) if TILES else chunked(batch)
         if os.environ.get("SING_AX_DUMP_HLO"):             # debug: the program of the loss gradient, then stop
             open(os.environ["SING_AX_DUMP_HLO"], "w").write(vg_fn.lower(w, FZ, unr, win, batch).as_text())
             raise SystemExit("wrote " + os.environ["SING_AX_DUMP_HLO"])
-        w, qst = qn_segment(mb, lambda v: loss_fn(v, FZ, unr, win, batch), lambda v: vg_fn(v, FZ, unr, win, batch), w, opts, Hq)
+        w, qst = qn_segment(mb, lambda v: loss_fn(v, FZa, unr, wina, batch), lambda v: vg_fn(v, FZa, unr, wina, batch), w, opts, Hq)
         it += a.n_change
         hp = {n: float(v) for n, v in parts_jit(Pof(w), win, held).items()}
         row = dict(window=k, iteration=it, seconds=round(time.time() - t_start, 1),
-                   train=float(loss_fn(w, FZ, unr, win, batch)), held=sum(hp.values()), **{f"held_{n}": hp[n] for n in PART_NAMES})
+                   train=float(loss_fn(w, FZa, unr, wina, batch)), held=sum(hp.values()), **{f"held_{n}": hp[n] for n in PART_NAMES})
         if a.keep_H:
             row.update(qn_update=qst.get("n_update", -1), qn_skip=qst.get("n_skip", -1), qn_reset=qst.get("n_reset", -1))
         if a.keep_best and np.isfinite(row["held"]) and row["held"] < kb_h:
