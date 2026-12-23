@@ -180,6 +180,72 @@ for _n, _m, _k in ((625, 60, 32), (13600, 60, 60), (13600, 60, 16)):
     CASES[f"grad_tanh_{_n}x{_m}x{_k}"] = (lambda n=_n, m=_m, k=_k: _grad_layer(n, m, k))
 
 
+# Timings (the RESULT is milliseconds per call after the first): the training of sing_ax.py on Clementina spent its
+# time in the plugin's radix sort (gdb, 23 Dec 2026), which XLA uses to make scatter-additions deterministic; a
+# scatter-addition is what the gradient of an index selection x[:, idx] is.
+def _time(f, *args, n=20):
+    import time
+    jax, jnp, np, r = _setup()
+    f = jax.jit(f)
+    jax.block_until_ready(f(*args))
+    t0 = time.time()
+    for _ in range(n):
+        out = f(*args)
+    jax.block_until_ready(out)
+    return 1e3 * (time.time() - t0) / n
+
+
+_IDX = (0, 3, 5, 6, 9, 11, 12, 15, 17, 20, 21)
+
+
+@case
+def time_grad_of_index_selection():
+    jax, jnp, np, r = _setup()
+    idx = np.array(_IDX)
+    return _time(jax.grad(lambda X: jnp.sum(jnp.tanh(X[:, idx]))), r(20000, 22))
+
+
+@case
+def time_grad_of_index_selection_unique():
+    jax, jnp, np, r = _setup()
+    idx = np.array(_IDX)
+    return _time(jax.grad(lambda X: jnp.sum(jnp.tanh(X.at[:, idx].get(unique_indices=True, indices_are_sorted=True)))), r(20000, 22))
+
+
+@case
+def time_grad_of_selection_matrix():
+    jax, jnp, np, r = _setup()
+    M = np.zeros((22, len(_IDX)))
+    M[np.array(_IDX), np.arange(len(_IDX))] = 1.0
+    return _time(jax.grad(lambda X: jnp.sum(jnp.tanh(jnp.sum(X[:, :, None] * M[None], axis=1)))), r(20000, 22))
+
+
+@case
+def time_grad_of_slices_stacked():
+    jax, jnp, np, r = _setup()
+    return _time(jax.grad(lambda X: jnp.sum(jnp.tanh(jnp.stack([X[:, i] for i in _IDX], axis=1)))), r(20000, 22))
+
+
+@case
+def time_grad_of_tanh_only():
+    jax, jnp, np, r = _setup()
+    return _time(jax.grad(lambda X: jnp.sum(jnp.tanh(X))), r(20000, 22))
+
+
+@case
+def time_argsort_int32_220000():
+    jax, jnp, np, r = _setup()
+    k = jax.random.randint(jax.random.PRNGKey(3), (220000,), 0, 1 << 30, dtype=jnp.int32)
+    return _time(jnp.argsort, k)
+
+
+@case
+def time_scatter_add_220000():
+    jax, jnp, np, r = _setup()
+    i = jax.random.randint(jax.random.PRNGKey(3), (220000,), 0, 5000, dtype=jnp.int32)
+    return _time(lambda v: jnp.zeros(5000).at[i].add(v), r(220000))
+
+
 def _mlp(n, width, depth, d_in=4, d_out=22, second=False):
     jax, jnp, np, r = _setup()
     sizes = [d_in] + [width] * depth + [d_out]
