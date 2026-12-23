@@ -5257,6 +5257,63 @@ Started on Clementina (TRIES rows 114, 115), all with the hub run's flags and cl
 first, the limit being 48 h), `cx_probe_two_holes_width100` (500 iterations at width 100, 52600 parameters: its
 inverse Hessian alone is 22 GB).
 
+**Clementina, first results, and a second stage: `sing_ax.py --stage_base` (23 Dec 2026, 21 - 23 UTC; the user:
+"with Clementina we can make a second stage network run on top of the previous instead of just enlarging the
+network").**
+
+Window 0 (t = 0 to 0.25) of the two-hole run with core 0.15, held loss against iteration
+([loss_clementina_width60_width80.png](plots/2026-12-23/loss_clementina_width60_width80.png)):
+
+| iteration | width 60, hub A30 | width 60, Clementina (control) | width 80, Clementina |
+|---|---|---|---|
+| 2000 | 2.62e-07 | 1.73e-07 | 4.62e-07 |
+| 6000 | 3.83e-09 | 2.72e-09 | 8.34e-09 |
+| 10000 | 1.04e-09 | 8.93e-10 | 1.61e-09 |
+| 13000 | 7.40e-10 | 6.70e-10 | 9.61e-10 |
+| 16000 | 6.17e-10 | 5.80e-10 (best 5.74e-10) | running |
+| s per iteration, whole window | 0.646 | **0.357** | 0.50 |
+| peak memory | 13 GB (4 chunks) | 15.2 GB | 29.4 GB |
+
+1. The control settles the open point above: Clementina with `--ew_algebra --chunks 1` gives the hub's run (best
+   held 5.74e-10 against 6.17e-10; the curves cross and recross). The factor 3.6 at iteration 500 was the steep
+   part of the descent: the same probe on Mendieta WITH `--ew_algebra` (job 1200938) gave 1.10e-04 there, against
+   2.31e-04 without and 8.37e-04 on Clementina.
+2. Speed: over a whole window one Intel tile is 1.8 times faster than the A30 (0.357 against 0.646 s per
+   iteration); the 0.69 of the 500-iteration probe was the first, costlier iterations. `--ew_algebra` does not
+   speed up the A30 (Mendieta probe: 0.66 s per iteration against 0.65).
+3. Width 80 is not ahead of width 60 at any iteration of window 0 so far (1.4 times the held loss at 13000, with
+   1.4 times the seconds per iteration). The probe at width 100 ran out of memory: its inverse Hessian, 20.6 GiB,
+   could not be allocated a second time (width 80 already peaks at 29 GB).
+
+`--stage_base RUN_DIR` (the second stage; multi-stage networks, Wang and Lai 2024, built as Stationary's
+`--stage-base`). The finished run RUN_DIR is the first stage. In every window its network N1, its trajectory of
+the centres and its template mass are frozen (read from its `window_KKK.pkl`, with its window tuple), and a
+correction network N2 is trained on the same loss and the same kind of points:
+
+    N = N1 + eps N2      (inside the same ansatz: u = B + rho(r_1) rho(r_2) N + ..., the factor t of window 0 included)
+
+N2 is this run's `--layers x --hidden` network, last layer zero (the stage starts exactly at the first stage; the
+line "held before training" is the first stage's held loss on this run's held points), first-layer weights times
+`--stage_first_scale` (3), fresh in every window. `--stage_eps` (0 = automatic): eps is the square root of the
+first stage's held loss in the window, its rms residual, so that N2 is of order one. Only N2 is trained
+(the inverse Hessian is the correction's); eps and the frozen parameters are arguments of the compiled loss, not
+constants, so the program is compiled once for all windows. The hand-off target of a window is the CORRECTED
+previous window. With `--keep_best` the start (N2 = 0) competes, so a window never ends above its first stage on
+the held points. The window files hold N1, N2, eps, trajectory and mass together: `--eval_geom`, `--merge_from`
+and `--resume` read a staged run like any other. Give the first stage's problem flags (the run stops if its
+windows do not match).
+Checks on the mini (width 20, mini settings): a plain run after the change repeats the earlier one to every digit
+(held 0.008972576908271501 at iteration 50); a second stage over a 300-iteration first stage starts at its loss
+(1.90e-03) and reaches 3.27e-04 in 300 iterations, at 0.28 s per iteration against 0.63 for the first stage (no
+gradient through N1) - a first stage that far from converged shows the mechanics, not the gain.
+
+Started on Clementina (TRIES rows 116, 117), flags and settings of the control:
+`ax2_d16_P02_rmin015_width60_stage2_clementina` (job 1606473): the second stage over the control,
+correction 6 x 60, 16000 iterations per window, windows 0 and 1;
+`ax2_d16_P02_rmin015_width60_iters32000_clementina` (job 1606474): the equal-budget control, ONE width-60
+network trained 32000 iterations in window 0. To read: the second stage's best held loss in window 0 against
+5.74e-10 (its start), against the 32000-iteration run (same total iterations) and against width 80 (row 115).
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

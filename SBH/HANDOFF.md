@@ -761,4 +761,17 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    speed up the A30? (it halves the mini's time) - if yes, propose it for every run. The hub batch is in its last
    two-hole window (t 4.0 - 4.25), the single hole follows by itself. The watcher for Clementina is scratch
    `watch_cx_runs.sh` (needs the user's VPN up on the mini).
+81. (23 Dec, 23 UTC) CLEMENTINA CONFIRMED AND 1.8x FASTER; SECOND STAGE BUILT. Control width 60 window 0: best held
+   5.74e-10 (hub 6.17e-10), 0.357 s per iteration over the window (hub 0.646; the probe's 0.69 was the first
+   iterations). Width 80 is BEHIND width 60 at every iteration of window 0 so far; width 100 does not fit (out of
+   memory). `--ew_algebra` gives no speed on the A30 (Mendieta 1200938: 0.66 s). The user: "we can make a second
+   stage network run on top of the previous instead of just enlarging the network" -> `sing_ax.py --stage_base
+   RUN` (README "a second stage"; N = N1 + eps N2, first stage frozen per window, eps = rms residual, compiled
+   once). IN FLIGHT on Clementina (TRIES 116, 117): second stage over the control (1606473, windows 0 - 1), and
+   the equal-budget control, 32000 iterations in window 0 (1606474). GRADE: second stage window 0 best held
+   against 5.74e-10, against the 32000-iteration run and against width 80; loss plot with `tools/plot_1d_loss.py`
+   (histories fetched into scratch `cxh/`; plot so far `plots/2026-12-23/loss_clementina_width60_width80.png`).
+   If the second stage wins: run it over the hub's core-0.15 run to t = 4.25 (copy that run to Clementina), then a
+   second stage of the single hole. The user expected Clementina 10x an A30: one run uses ONE tile; a several-fold
+   gain needs one run spread over the tiles of a node (not written). Width 80 keeps running (requested run).
 
