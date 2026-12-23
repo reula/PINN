@@ -5107,6 +5107,25 @@ xz for different times in a single plot").**
    t = 10 - the field near the hole approaches type D - with thin shells moving out). Both are in the 3-hourly
    redraw (`compare_cores.sh`).
 
+**Core 0.15 graded to t = 3.5; the checkpoint works on the hub; the hub turned three times slower (23 Dec 2026,
+15:30 UTC).** Fourteen windows saved, the fifteenth (t 3.5 - 3.75) at iteration 15750. Best held, core 0.15 / main
+run: t 2.75: 1.3e-9 / 3.3e-7 (250 times lower); 3.0: 1.6e-9 / 5.4e-7 (330); 3.25: 3.7e-9 / 1.8e-7 (50); 3.5:
+2.0e-9 / 1.5e-7 (80); 3.75 so far 2.2e-9 / 2.0e-7. Common horizon M_irr, core 0.15 / main run: 1.00859 / 1.00857
+(t = 3), 1.01180 / 1.01191 (3.25), 1.01406 / 1.01438 (3.5) - at 3.5 the core-0.15 value is the one the single hole
+from the main run at t = 3 had given (1.01402): the main run's two-hole value was 3e-4 high. Individual horizons
+found to t = 3.5 in both; drift at all times 3.1e-4 (main run 8.1e-4), difference between the holes 3.9e-5 (3.3e-4).
+Plots: `plots/core_compare_latest/` (to t = 3.5).
+Checkpoint on the hub: 46 checkpoints written (about 5 s each); at the stop of 14:11 UTC the run "resumed inside
+window 14 from the checkpoint at it 14000" with the matrix kept (the stop of 02:05 UTC, the last one before the new
+code, still cost the window in progress).
+Speed: window 14 ran at 0.62 s/iteration up to iteration 6750 and at 1.8 - 2.5 from 7000 on (about 09:35 UTC), also
+after the relaunch in a new server: one window now takes 6 - 8 h instead of 2.8. Nothing changed on our side at
+that moment (the same process, memory 12.97 GB as before); the hub caps us at 18.4 of the A30's 24 GB, so another
+user's job on the same card is the likely cause (not verifiable from inside the container). If it lasts, the two
+remaining two-hole windows end about 24 Dec 08 UTC, and the single hole to t = 20 would take 10 days instead of 3.7.
+Mendieta: single hole from the 4000-iteration run at t = 3 has 10 windows (t = 5.5; last best held 2.5e-9), single
+hole from 1.2 apart at t = 2 has 12 (t = 5; 5.9e-10); their last jobs (1200410, 1200413) wait on priority.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

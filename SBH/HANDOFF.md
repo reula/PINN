@@ -737,3 +737,6 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    02 UTC) - CHECK then that the log shows "checkpoint at it 1000" lines and, after the following stop, "resumed
    inside window". New plots: rays one row per run, `plot_ax_spec_maps.py` (speciality index on x-z at several
    times). README "Checkpoint inside a window, rays in one row, speciality maps".
+77. (23 Dec, 15:30 UTC) Core 0.15 at t = 3.5 (50 - 330 times below the main run's loss). `--ckpt_every` verified on
+   the hub (resumed inside window 14). OPEN: the hub runs 3 times slower since 23 Dec 09:35 UTC (1.8 s/iteration;
+   likely another job on the same card); if it lasts into the single hole, propose Mendieta for it.
