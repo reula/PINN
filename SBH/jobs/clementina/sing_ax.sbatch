@@ -39,7 +39,10 @@ set -uo pipefail
 unset LD_LIBRARY_PATH PYTHONPATH PYTHONHOME
 SBH_DIR=${SBH_DIR:-$HOME/Julia/PINN/SBH}
 cd "$SBH_DIR"
-export CXXI_VENV=${CXXI_VENV:-$HOME/venvs/pinn-oneapi-012}    # jax + plugin 0.12.1 (0.11.2 dies before the first loss)
+# jax + plugin 0.12.1 (0.11.2 dies before the first loss). NOT ${CXXI_VENV:-...}: a submission shell that has
+# sourced clementina/env.sh exports CXXI_VENV = the 0.11.2 venv into the job (jobs 1606473, 1606474 died of it,
+# 23 Dec 2026). Another venv: export CX_VENV.
+export CXXI_VENV=${CX_VENV:-$HOME/venvs/pinn-oneapi-012}
 source "$HOME/Julia/PINN/clementina/env.sh"
 cxxi_pick_data
 PY=$(cxxi_python)
