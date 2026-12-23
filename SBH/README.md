@@ -5208,6 +5208,55 @@ the row and column counts, small networks with and without second derivatives; `
 under gdb, native backtrace at the crash). Environment variables exported before `sbatch` reach the job
 (`XLA_FLAGS`, `ONEDNN_VERBOSE=all|dispatch`, `PYTHONFAULTHANDLER=1`, `CXXI_ZE_MODE`).
 
+**Clementina XXI runs sing_ax.py: `--ew_algebra --chunks 1` (23 Dec 2026, 18 - 21 UTC; the user: "let us try
+to run in Clementina, it should go much faster and we could try bigger networks").** Three things stood between
+the code and that backend, found one after the other with gdb on the running job, oneDNN's log and the program of
+the loss gradient (`SING_AX_DUMP_HLO=FILE`: sing_ax.py writes the StableHLO text of `vg_fn` and stops):
+
+1. The small contractions of the residual (56 different `jnp.einsum` strings, on 3-vectors and 3 x 3 tensors,
+   vmapped over the points) become batched matrix products; in the gradient some carry a fused factor, for which
+   the plugin's oneDNN has no float64 kernel (the crash of the section above, kind 2).
+2. The first network layer's gradient is a transposed product with 4 columns; with 2 chunks (1250 rows) it has
+   no kernel either (kind 1 depends on the column count too). With one chunk every product of the gradient is
+   created (2500 rows and up).
+3. `jnp.linalg.inv` / `det` of the 3 x 3 and 4 x 4 metrics go through an LU factorisation: 16 factorisations and
+   222 triangular solves per gradient evaluation and 18 sorts of the pivots ALONG THE ROWS of an (N, 3) array.
+   The plugin sorts row by row from the CPU (oneDPL radix sort, several kernel launches per row): 9 of 10 gdb
+   samples of the training process were inside `RadixSortPairs`. With (1) and (2) solved the probe trained, at
+   about 10 s per iteration (iteration 250 after 3273 s).
+
+`--ew_algebra` (not a setting; the same numbers to rounding) removes (1) and (3): it replaces, in `jax.numpy`
+itself and so in the residual's source and the helpers, `jnp.einsum` by one broadcast product and one sum
+(repeated indices as diagonals; values and gradients of all 56 strings equal to 4e-14) and `jnp.linalg.inv` /
+`det` up to 4 x 4 by cofactors (equal to 1e-15 on well-conditioned matrices). The gradient's program then has no
+sort, no library call and no loop; its only matrix products are the network's layers. `--chunks 1` removes (2).
+`jobs/clementina/sing_ax.sbatch` now passes both (variable `CX_FLAGS` replaces them) and takes the 0.12.1 venv.
+
+The probe (first window of the core-0.15 two-hole run, 500 iterations, cluster settings; held loss before
+training 1.711569e-02 everywhere):
+
+| where | held at iteration 250 | held at 500 | seconds per iteration (250 to 500) | peak memory |
+|---|---|---|---|---|
+| Mendieta, one A30, 4 chunks (job 1200077) | 3.421e-03 | 2.307e-04 | 0.65 | 13.0 GB |
+| Clementina, `--ew_algebra --chunks 1` (job 1606399) | 3.397e-03 | 8.367e-04 | **0.69** | 15.2 GB |
+| Clementina, einsum only elementwise, LU kept (1606350, cancelled) | 3.859e-03 | - | about 10 | |
+| Clementina, `--xla_disable_hlo_passes=cublas-gemm-rewriter` (1606331, cancelled) | 3.335e-03 | - | about 25 (iteration 250 after 7443 s) | |
+
+So: it runs, at the A30's speed per run, not faster; the first compile costs about 25 min (cached afterwards).
+What Clementina adds is room (64 GB per tile against the A30's 24: wider networks, one chunk) and many cards at
+once. The held losses agree at iteration 250 (1 %); at 500 they differ by 3.6 in the steep part of the descent -
+of the size rounding alone makes between two forms of the same run on the mini (1.07e-3, 1.28e-3, 1.77e-3 at
+iteration 300 for the plain run, einsum elementwise, and `--ew_algebra`; equal to 13 digits at iteration 50, 9 at
+100) - but not proven equal: the control run below settles it against the hub's 6.2e-10 per window.
+On the mini (CPU) `--ew_algebra` halves the time (300 iterations: 385 s -> 189 s); whether it speeds the A30 is
+being measured (Mendieta `short`, job 1200938, the same probe with `--ew_algebra` and 4 chunks).
+
+Started on Clementina (TRIES rows 114, 115), all with the hub run's flags and cluster settings:
+`ax2_d16_P02_rmin015_width60_clementina` (the control: width 60, windows 0 and 1),
+`ax2_d16_P02_rmin015_width80_clementina` (width 80, 34100 parameters, to t = 4.25; a second job chained behind the
+first, the limit being 48 h), `cx_probe_two_holes_width100` (500 iterations at width 100, 52600 parameters: its
+inverse Hessian alone is 22 GB).
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

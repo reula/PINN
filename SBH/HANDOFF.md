@@ -753,3 +753,12 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    trains: compare held losses at iterations 250 / 500 with Mendieta's 3.5088e-3 / 2.4249e-4 and the seconds per
    iteration with the hub's 0.62, tell the user BEFORE moving any run. If not: plugin 0.12.2 in a container, or
    upstream report. The hub is back at 0.62 s per iteration (window 15, t 3.75 - 4.0, best held 2.0e-9).
+80. (23 Dec, 21 UTC) CLEMENTINA RUNS sing_ax.py with `--ew_algebra --chunks 1` (in the sbatch by default): 0.69 s
+   per iteration at width 60 (the A30: 0.65), first compile 25 min. README "Clementina XXI runs sing_ax.py".
+   IN FLIGHT there (TRIES 114, 115): control width 60 windows 0 - 1 (job 1606433; compare best held with the hub's
+   6.2e-10, 6.2e-10 - if it is far off, STOP the width-80 run and find out why before anything else), width 80 to
+   t = 4.25 (1606434, chained 1606435), probe width 100 (1606436). Mendieta `short` 1200938: does `--ew_algebra`
+   speed up the A30? (it halves the mini's time) - if yes, propose it for every run. The hub batch is in its last
+   two-hole window (t 4.0 - 4.25), the single hole follows by itself. The watcher for Clementina is scratch
+   `watch_cx_runs.sh` (needs the user's VPN up on the mini).
+
