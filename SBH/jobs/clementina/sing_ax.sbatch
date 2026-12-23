@@ -15,7 +15,8 @@
 # (/data/contrib/pci_143/pinn/SBH/runs: results do not belong in /home). Needed there, copied by rsync: the
 # template tables reference_1d/sing_bl_m0.5_dense_r3_t8.npz (and ..._t24_dt006.npz), the reference
 # reference_1d/ref_single_m0.5_dr0.005_t20.npz, and for --resume / --merge_from the run directories.
-# PROBE=oneapi runs tools/oneapi_probe.py instead (which float64 operations compile on the Intel backend).
+# PROBE=oneapi runs tools/oneapi_probe.py instead (which float64 operations compile on the Intel backend);
+# PROBE=gradbisect runs tools/oneapi_grad_bisect.py (which float64 gradient forms fail, one process per case).
 #
 # STATE OF KNOWLEDGE (SBH/README.md, 20 Oct 2026): on this backend the float64 GRADIENT code of the BH loss did not
 # compile (IndexError: _Map_base::at; IGC segmentation violation; oneDNN matmul primitive), and a compile takes
@@ -47,6 +48,10 @@ echo "=== $(hostname) ZE_AFFINITY_MASK=${ZE_AFFINITY_MASK:-unset} ZE_FLAT_DEVICE
     || { echo "ERROR: JAX does not see a GPU" >&2; exit 1; }
 if [ "${PROBE:-}" = oneapi ]; then
     "$PY" -u tools/oneapi_probe.py
+    exit $?
+fi
+if [ "${PROBE:-}" = gradbisect ]; then
+    "$PY" -u tools/oneapi_grad_bisect.py
     exit $?
 fi
 : "${OUTDIR:?export OUTDIR, the name of the run under runs/}"
