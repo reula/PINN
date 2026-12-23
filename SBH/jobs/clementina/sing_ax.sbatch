@@ -17,6 +17,7 @@
 # reference_1d/ref_single_m0.5_dr0.005_t20.npz, and for --resume / --merge_from the run directories.
 # PROBE=oneapi runs tools/oneapi_probe.py instead (which float64 operations compile on the Intel backend);
 # PROBE=gradbisect runs tools/oneapi_grad_bisect.py (which float64 gradient forms fail, one process per case).
+# PROBE=multitile runs tools/oneapi_multi_tile_probe.py (one run on the two tiles of the card; PROBE_ARGS).
 # GDB=1 runs the program under gdb and prints the native backtrace where it dies (with PROBE=gradbisect: of CASE).
 #
 # ON THIS BACKEND sing_ax.py NEEDS  --ew_algebra --chunks 1  (added here; CX_FLAGS replaces them): without them
@@ -59,6 +60,10 @@ WRAP=""                                 # GDB=1: under gdb, to get the native ba
 [ "${GDB:-}" = 1 ] && WRAP="gdb -batch -ex run -ex bt --args"
 if [ "${PROBE:-}" = oneapi ]; then
     "$PY" -u tools/oneapi_probe.py
+    exit $?
+fi
+if [ "${PROBE:-}" = multitile ]; then           # value-and-gradient on one tile against the tiles of the job at once
+    "$PY" -u tools/oneapi_multi_tile_probe.py ${PROBE_ARGS:-}
     exit $?
 fi
 if [ "${PROBE:-}" = gradbisect ]; then          # all cases, or the one named by CASE
