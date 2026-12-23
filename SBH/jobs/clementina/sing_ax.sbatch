@@ -17,6 +17,7 @@
 # reference_1d/ref_single_m0.5_dr0.005_t20.npz, and for --resume / --merge_from the run directories.
 # PROBE=oneapi runs tools/oneapi_probe.py instead (which float64 operations compile on the Intel backend);
 # PROBE=gradbisect runs tools/oneapi_grad_bisect.py (which float64 gradient forms fail, one process per case).
+# GDB=1 runs the program under gdb and prints the native backtrace where it dies (with PROBE=gradbisect: of CASE).
 #
 # STATE OF KNOWLEDGE (SBH/README.md, 20 Oct 2026): on this backend the float64 GRADIENT code of the BH loss did not
 # compile (IndexError: _Map_base::at; IGC segmentation violation; oneDNN matmul primitive), and a compile takes
@@ -46,12 +47,14 @@ mkdir -p "$RUNS"
 echo "=== $(hostname) ZE_AFFINITY_MASK=${ZE_AFFINITY_MASK:-unset} ZE_FLAT_DEVICE_HIERARCHY=${ZE_FLAT_DEVICE_HIERARCHY:-FLAT} python $PY  HEAD $(git rev-parse --short HEAD)  $(date -u '+%F %T UTC')"
 "$PY" -c "import jax; d = jax.devices(); print('jax', jax.__version__, jax.default_backend(), d); raise SystemExit(d[0].platform != 'gpu')" \
     || { echo "ERROR: JAX does not see a GPU" >&2; exit 1; }
+WRAP=""                                 # GDB=1: under gdb, to get the native backtrace of a segmentation fault
+[ "${GDB:-}" = 1 ] && WRAP="gdb -batch -ex run -ex bt --args"
 if [ "${PROBE:-}" = oneapi ]; then
     "$PY" -u tools/oneapi_probe.py
     exit $?
 fi
-if [ "${PROBE:-}" = gradbisect ]; then
-    "$PY" -u tools/oneapi_grad_bisect.py
+if [ "${PROBE:-}" = gradbisect ]; then          # all cases, or the one named by CASE
+    $WRAP "$PY" -u tools/oneapi_grad_bisect.py ${CASE:+--case $CASE}
     exit $?
 fi
 : "${OUTDIR:?export OUTDIR, the name of the run under runs/}"
@@ -60,7 +63,7 @@ if [ -f "runs/$OUTDIR/FAILED" ]; then
     echo "ERROR: an earlier job of this run failed ($(cat "runs/$OUTDIR/FAILED")); remove runs/$OUTDIR/FAILED to continue" >&2
     exit 1
 fi
-"$PY" -u "${SCRIPT:-sing_ax.py}" --out "runs/$OUTDIR" --resume --ckpt_every 1000 --settings cluster ${BASE:-} ${SING_ARGS:-}
+$WRAP "$PY" -u "${SCRIPT:-sing_ax.py}" --out "runs/$OUTDIR" --resume --ckpt_every 1000 --settings cluster ${BASE:-} ${SING_ARGS:-}
 rc=$?
 [ $rc -ne 0 ] && echo "job ${SLURM_JOB_ID:-?} exit code $rc $(date -u '+%F %T UTC')" > "runs/$OUTDIR/FAILED"
 echo "=== done $(date -u '+%F %T UTC') exit code $rc"
