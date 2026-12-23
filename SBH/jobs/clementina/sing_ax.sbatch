@@ -54,7 +54,7 @@ if [ "${PROBE:-}" = oneapi ]; then
     exit $?
 fi
 if [ "${PROBE:-}" = gradbisect ]; then          # all cases, or the one named by CASE
-    $WRAP "$PY" -u tools/oneapi_grad_bisect.py ${CASE:+--case $CASE}
+    $WRAP "$PY" -u tools/oneapi_grad_bisect.py ${CASE:+--case $CASE} ${ONLY:+--only $ONLY}
     exit $?
 fi
 : "${OUTDIR:?export OUTDIR, the name of the run under runs/}"

@@ -2,6 +2,7 @@
 
     JAX_ENABLE_X64=1 python tools/oneapi_grad_bisect.py            # all cases, one subprocess each
     JAX_ENABLE_X64=1 python tools/oneapi_grad_bisect.py --case NAME
+    JAX_ENABLE_X64=1 python tools/oneapi_grad_bisect.py --only TEXT   # the cases whose name contains TEXT
 
 tools/oneapi_probe.py shows that the gradient of sum((X@W)^2) in float64 fails there (plugin 0.11.2: IndexError
 _Map_base::at; plugin 0.12.1: segmentation fault) and sing_ax.py dies in its first value-and-gradient of the loss,
@@ -84,9 +85,9 @@ def grad_tanh_8000x40_f64():
     return _grad_sq(8000, 40, 40, square=False)
 
 
-def _xty(form):
+def _xty(form, n=8000, m=40, k=40):
     jax, jnp, np, r = _setup()
-    X, Y = r(8000, 40), r(8000, 40) + 1.0
+    X, Y = r(n, m), r(n, k) + 1.0
     out = jax.jit(form(jnp))(X, Y)
     ref = np.asarray(X).T @ np.asarray(Y)
     return float(np.max(np.abs(np.asarray(out) - ref)) / np.max(np.abs(ref)))
@@ -139,6 +140,37 @@ def ywt_8000x40():
     out = jax.jit(lambda Y, W: Y @ W.T)(Y, W)
     ref = np.asarray(Y) @ np.asarray(W).T
     return float(np.max(np.abs(np.asarray(out) - ref)) / np.max(np.abs(ref)))
+
+
+# The product sing_ax.py's gradient dies on (oneDNN log, 23 Dec 2026): X^T Y with X 625 x 60, Y 625 x 32 in
+# float64 ("matching kernel not found in catalog", then a fallback whose kernel source is missing). Which shapes
+# fail, and which way of writing the same product passes?
+_FORMS = dict(
+    matmul_T=lambda jnp: lambda X, Y: X.T @ Y,
+    einsum=lambda jnp: lambda X, Y: jnp.einsum("ni,nj->ij", X, Y),
+    as_yTx_T=lambda jnp: lambda X, Y: (Y.T @ X).T,
+    broadcast_sum=lambda jnp: lambda X, Y: jnp.sum(X[:, :, None] * Y[:, None, :], axis=0),
+    batched=lambda jnp: lambda X, Y: (X.T[None] @ Y[None])[0],
+)
+for _n, _m, _k in ((625, 60, 32), (625, 60, 60), (625, 32, 60), (625, 32, 32), (625, 40, 40), (8000, 60, 32),
+                   (13600, 60, 60), (13600, 60, 16), (13600, 4, 60), (512, 64, 32), (100, 60, 32)):
+    CASES[f"xty_{_n}x{_m}_{_n}x{_k}"] = (lambda n=_n, m=_m, k=_k: _xty(_FORMS["matmul_T"], n, m, k))
+for _f in ("einsum", "as_yTx_T", "broadcast_sum", "batched"):
+    CASES[f"xty_625x60_625x32_{_f}"] = (lambda f=_f: _xty(_FORMS[f], 625, 60, 32))
+
+
+def _grad_layer(n, m, k):
+    """The gradient of a tanh layer's weights, as reverse mode writes it."""
+    jax, jnp, np, r = _setup()
+    X, W = r(n, m), r(m, k)
+    g = jax.jit(jax.grad(lambda W, X: jnp.sum(jnp.tanh(X @ W))))(W, X)
+    Xn, Wn = np.asarray(X), np.asarray(W)
+    ref = Xn.T @ (1 - np.tanh(Xn @ Wn) ** 2)
+    return float(np.max(np.abs(np.asarray(g) - ref)) / np.max(np.abs(ref)))
+
+
+for _n, _m, _k in ((625, 60, 32), (13600, 60, 60), (13600, 60, 16)):
+    CASES[f"grad_tanh_{_n}x{_m}x{_k}"] = (lambda n=_n, m=_m, k=_k: _grad_layer(n, m, k))
 
 
 def _mlp(n, width, depth, d_in=4, d_out=22, second=False):
@@ -194,6 +226,9 @@ def mlp_6x60_batch5000_second_derivatives():
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--only":      # all cases whose name contains the text
+        CASES = {k: v for k, v in CASES.items() if sys.argv[2] in k}
+        sys.argv = sys.argv[:1]
     if len(sys.argv) == 3 and sys.argv[1] == "--case":
         import time
         t0 = time.time()
