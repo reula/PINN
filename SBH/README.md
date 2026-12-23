@@ -5126,6 +5126,22 @@ remaining two-hole windows end about 24 Dec 08 UTC, and the single hole to t = 2
 Mendieta: single hole from the 4000-iteration run at t = 3 has 10 windows (t = 5.5; last best held 2.5e-9), single
 hole from 1.2 apart at t = 2 has 12 (t = 5; 5.9e-10); their last jobs (1200410, 1200413) wait on priority.
 
+**Clementina XXI asked for (23 Dec 2026; the user: "we can try to run in Clementina ... it should be much
+faster").** Not started: the cluster is reached only through its FortiGate VPN, and the mini (where these
+sessions run) has no VPN client (`openfortivpn` is not installed; it needs sudo and the account's password, the
+user's step) - `ssh oreula@ssh.clementinaxxi.org.ar` times out, the VPN gateway port answers. The instructions are
+`clementina/README.md` (account pci_143, partitions gpunode / testing (20 min), proxy, venv `~/venvs/pinn-oneapi`
+with JAX 0.11.2 + the experimental `jax-oneapi-plugin`, Intel Data Center GPU Max 1550, GPU hours only).
+What is on record against "much faster" (this README, 20 Oct 2026, "Clementina XXI: not usable for SBH yet"): the
+float64 gradient code of the BH loss did not compile on that backend (`IndexError: _Map_base::at`, a crash of
+Intel's graphics compiler, oneDNN's matmul primitive); the lid-driven-cavity code ran there after work-arounds
+(macro-batched jacrev, SVD instead of eigh), with about 20 min of compilation per run and no compile cache.
+Prepared: `jobs/clementina/sing_ax.sbatch` (the twin of `jobs/mendieta/sing1d.sbatch`: exported SCRIPT, OUTDIR,
+BASE, SING_ARGS; `--resume --ckpt_every 1000 --settings cluster`; `runs` linked to /data/contrib/pci_143;
+`PROBE=oneapi` runs `tools/oneapi_probe.py`). Order once there is access: (1) `PROBE=oneapi` in `testing`
+(has the plugin moved since October?); (2) a 500-iteration probe of the single hole and of the two holes, its
+first held losses against the same probe on Mendieta; (3) only then a run.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

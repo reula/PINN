@@ -740,3 +740,7 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
 77. (23 Dec, 15:30 UTC) Core 0.15 at t = 3.5 (50 - 330 times below the main run's loss). `--ckpt_every` verified on
    the hub (resumed inside window 14). OPEN: the hub runs 3 times slower since 23 Dec 09:35 UTC (1.8 s/iteration;
    likely another job on the same card); if it lasts into the single hole, propose Mendieta for it.
+78. (23 Dec) The user wants to try Clementina XXI (Intel GPUs). BLOCKED: no VPN client on the mini (the user's
+   step: openfortivpn with sudo and the password, or the laptop). `jobs/clementina/sing_ax.sbatch` is ready; the
+   order of probes is in README "Clementina XXI asked for". On record: SBH's float64 gradients did not compile
+   there in October.
