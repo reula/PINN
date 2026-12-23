@@ -5308,9 +5308,9 @@ Checks on the mini (width 20, mini settings): a plain run after the change repea
 gradient through N1) - a first stage that far from converged shows the mechanics, not the gain.
 
 Started on Clementina (TRIES rows 116, 117), flags and settings of the control:
-`ax2_d16_P02_rmin015_width60_stage2_clementina` (job 1606473): the second stage over the control,
+`ax2_d16_P02_rmin015_width60_stage2_clementina` (job 1606476; 1606473 died at once in the old 0.11.2 environment): the second stage over the control,
 correction 6 x 60, 16000 iterations per window, windows 0 and 1;
-`ax2_d16_P02_rmin015_width60_iters32000_clementina` (job 1606474): the equal-budget control, ONE width-60
+`ax2_d16_P02_rmin015_width60_iters32000_clementina` (job 1606477): the equal-budget control, ONE width-60
 network trained 32000 iterations in window 0. To read: the second stage's best held loss in window 0 against
 5.74e-10 (its start), against the 32000-iteration run (same total iterations) and against width 80 (row 115).
 

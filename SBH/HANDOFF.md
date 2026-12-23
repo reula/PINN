@@ -767,8 +767,8 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    memory). `--ew_algebra` gives no speed on the A30 (Mendieta 1200938: 0.66 s). The user: "we can make a second
    stage network run on top of the previous instead of just enlarging the network" -> `sing_ax.py --stage_base
    RUN` (README "a second stage"; N = N1 + eps N2, first stage frozen per window, eps = rms residual, compiled
-   once). IN FLIGHT on Clementina (TRIES 116, 117): second stage over the control (1606473, windows 0 - 1), and
-   the equal-budget control, 32000 iterations in window 0 (1606474). GRADE: second stage window 0 best held
+   once). IN FLIGHT on Clementina (TRIES 116, 117): second stage over the control (1606476, windows 0 - 1), and
+   the equal-budget control, 32000 iterations in window 0 (1606477). GRADE: second stage window 0 best held
    against 5.74e-10, against the 32000-iteration run and against width 80; loss plot with `tools/plot_1d_loss.py`
    (histories fetched into scratch `cxh/`; plot so far `plots/2026-12-23/loss_clementina_width60_width80.png`).
    If the second stage wins: run it over the hub's core-0.15 run to t = 4.25 (copy that run to Clementina), then a
