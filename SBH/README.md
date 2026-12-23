@@ -5142,6 +5142,72 @@ BASE, SING_ARGS; `--resume --ckpt_every 1000 --settings cluster`; `runs` linked 
 (has the plugin moved since October?); (2) a 500-iteration probe of the single hole and of the two holes, its
 first held losses against the same probe on Mendieta; (3) only then a run.
 
+**Clementina XXI: access works; sing_ax.py dies in its first gradient, and why (23 Dec 2026, 16 - 18 UTC).**
+Access: the user started the VPN on the mini (`sudo openfortivpn vpn.clementinaxxi.org.ar:10443 -u oreula
+--trusted-cert ...`, their password) and installed the public half of a key made for these sessions
+(`~/.ssh/id_cxxi` on the mini, no passphrase; `ssh -i ~/.ssh/id_cxxi -o IdentitiesOnly=yes
+oreula@ssh.clementinaxxi.org.ar`). On the cluster: the shared venv `~/venvs/pinn-oneapi` (jax + plugin 0.11.2,
+untouched) and a new one `~/venvs/pinn-oneapi-012` (jax, jaxlib, jax-oneapi-plugin 0.12.1; chosen with
+`export CXXI_VENV=$HOME/venvs/pinn-oneapi-012`). Plugin 0.12.2 needs glibc 2.35 (the cluster has 2.34): not
+installable natively; Apptainer is there (`/data/shared/apps/apptainer/1.5.5`) if a container is ever wanted.
+`source clementina/env.sh` first (proxy), also for `git pull` and `uv`. A compile of the loss gradient takes 22 -
+24 min the first time and 1.5 min afterwards (`~/.cache/neo_compiler_cache`, 703 MB: a compile is paid once per
+program, not per job).
+
+What was run (every job one Intel tile; the probe is the core-0.15 two-hole run's first window, 500 iterations,
+cluster settings, whose held losses on Mendieta are 3.5088e-3 at iteration 250 and 2.4249e-4 at 500):
+
+| job | what | result |
+|---|---|---|
+| 1606263 | `PROBE=oneapi`, plugin 0.11.2 | as in October: float64 gradient of sum((X@W)^2) fails (`IndexError: _Map_base::at`), residual forward fails |
+| 1606264 | two-hole probe, plugin 0.11.2 | segmentation fault after 1.5 min, before the first loss value |
+| 1606265 | `PROBE=oneapi`, plugin 0.12.1 | 12 PASS, then a segmentation fault at the same float64 gradient |
+| 1606266 | two-hole probe, plugin 0.12.1 | **held before training 1.711569e-02, the Mendieta value to every digit**; segmentation fault after 24 min |
+| 1606273 | the same with `PYTHONFAULTHANDLER=1` | the crash is the first value-and-gradient of the loss (`vg_fn`, in `qn_segment`) |
+| 1606274, 1606275 | `--chunks 1`; the card as one device (`CXXI_ZE_MODE=COMPOSITE`) | the same crash, after 25 and 22 min |
+| 1606296, 1606297 | `PROBE=gradbisect` (below), both plugins | only the square of a product fails; networks with second derivatives pass |
+| 1606299, 1606337 | the probe under gdb (`GDB=1`), 4 chunks and 1 chunk | the native backtraces below |
+| 1606330, 1606335 | the probe with `ONEDNN_VERBOSE` | the products that fail, below |
+| 1606332 - 1606334 | `PROBE=gradbisect ONLY=xty / grad_tanh / scan_` | the rule below |
+| 1606302 - 1606304 | the small failing case with three XLA flags | only `--xla_disable_hlo_passes=cublas-gemm-rewriter` passes |
+| 1606305 | two-hole probe with that flag, plugin 0.12.1 | no crash, but the 1 h limit ended it still compiling (one CPU thread, no iteration) |
+| 1606306 | the same, plugin 0.11.2 | segmentation fault after 1.5 min, as without the flag |
+| 1606331 | the same as 1606305 with a 4 h limit | running at 18 UTC; scratch `watch_cx_nogemm.sh` reports |
+
+**The cause.** Not our code, and not Intel's graphics compiler this time: XLA hands every matrix product to
+oneDNN (bundled in the plugin), and when oneDNN has no fast float64 kernel for a product it falls back to
+generic OpenCL kernels (`gemm::with_post_ops_t`, `matmul::ref_t`) whose source is not packed into the plugin:
+`dnnl::impl::gpu::intel::get_kernel_header` throws `std::out_of_range` (the `_Map_base::at` of plugin 0.11.2), and
+in 0.12.1 the exception itself crashes in the unwinder (segmentation fault). Two kinds of float64 product take
+that path:
+
+1. **X^T Y with 128 - 1024 rows** (and fewer than about 100 columns): "matching kernel not found in catalog".
+   Scan with 60 columns: every row count from 128 to 1024 fails, 1025 and above pass (to 13600 tested); 100
+   columns pass at 625 rows. This is what kills the 4-chunk run: its outer-sphere term has 2500 / 4 = 625 points
+   per chunk (the failing product is 60 x 625 times 625 x 32). Writing the product as `(Y^T X)^T`, as an einsum
+   or as a batched product fails the same way; only the explicit sum over a broadcast product passes.
+2. **a product with a fused scalar factor** (XLA folds `c (A B)` into the product; oneDNN: "unsupported
+   post-ops"): the small test's `2 X^T (X W)` and, in the one-chunk run, a batched 5000 x 3 x 3 product with
+   factor 2. Fused additions (`attr-post-ops:sum`) are fine.
+
+Everything else in the loss is created without trouble (the forward products at every batch size, all the
+batched 3 x 3 products, the fused sums): the held loss before training equals Mendieta's.
+
+**What can be done, in order of cost.** (a) `XLA_FLAGS=--xla_disable_hlo_passes=cublas-gemm-rewriter`: no
+product goes to oneDNN; the compile then takes more than an hour (job 1606331 will tell whether it ends and at
+what speed the run then goes). (b) For kind 1 alone a chunk size above 1024 rows is enough, but kind 2 comes from
+the automatic gradient and cannot be chosen away by settings. (c) Plugin 0.12.2 in a container, on the chance
+that its oneDNN is packed complete. (d) Report it upstream (the reproducer is two lines: the float64 `X.T @ Y`
+with 625 rows). Until one of these works, NO run goes to Clementina; the hub (back at 0.62 s per iteration since
+the afternoon) and Mendieta carry the runs.
+
+Tools: `tools/oneapi_grad_bisect.py` (each case in its own process, so a crash ends only that case: the
+gradient of a squared product at several shapes, X^T Y in five forms and at the shapes of our gradient, a scan of
+the row and column counts, small networks with and without second derivatives; `--case NAME`, `--only TEXT`);
+`jobs/clementina/sing_ax.sbatch` gained `PROBE=gradbisect` (with `CASE=` / `ONLY=`) and `GDB=1` (the program
+under gdb, native backtrace at the crash). Environment variables exported before `sbatch` reach the job
+(`XLA_FLAGS`, `ONEDNN_VERBOSE=all|dispatch`, `PYTHONFAULTHANDLER=1`, `CXXI_ZE_MODE`).
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

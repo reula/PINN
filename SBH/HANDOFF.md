@@ -744,3 +744,12 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    step: openfortivpn with sudo and the password, or the laptop). `jobs/clementina/sing_ax.sbatch` is ready; the
    order of probes is in README "Clementina XXI asked for". On record: SBH's float64 gradients did not compile
    there in October.
+79. (23 Dec, 18 UTC) Clementina: access works (VPN run by the user on the mini; key `~/.ssh/id_cxxi`; venv
+   `~/venvs/pinn-oneapi-012` with plugin 0.12.1). sing_ax.py starts (held loss before training equal to
+   Mendieta's) and dies in its first gradient: the plugin's oneDNN lacks the fallback kernels for float64 X^T Y
+   with 128 - 1024 rows and for products with a fused scalar factor (README "Clementina XXI: access works; ...").
+   IN FLIGHT: job 1606331, the two-hole probe with `XLA_FLAGS=--xla_disable_hlo_passes=cublas-gemm-rewriter`
+   and a 4 h limit (the 1 h job ended still compiling); scratch `watch_cx_nogemm.sh` sends the outcome. If it
+   trains: compare held losses at iterations 250 / 500 with Mendieta's 3.5088e-3 / 2.4249e-4 and the seconds per
+   iteration with the hub's 0.62, tell the user BEFORE moving any run. If not: plugin 0.12.2 in a container, or
+   upstream report. The hub is back at 0.62 s per iteration (window 15, t 3.75 - 4.0, best held 2.0e-9).
