@@ -110,10 +110,13 @@ ap.add_argument("--chunks", type=int, default=None, help="default: mini 1, clust
 ap.add_argument("--iters", type=int, default=4000)
 ap.add_argument("--n_change", type=int, default=250)
 ap.add_argument("--keep_best", action="store_true")
-ap.add_argument("--ew_einsum", action="store_true",
-                help="every jnp.einsum as an elementwise product and a sum instead of matrix products (the same "
-                     "numbers to rounding; not a setting). For the Intel oneAPI backend of Clementina, whose oneDNN "
-                     "lacks kernels for some float64 products the gradient of the residual makes; use with --chunks 1")
+ap.add_argument("--ew_algebra", action="store_true",
+                help="the small tensor algebra of the residual without library calls (the same numbers to rounding; "
+                     "not a setting): every jnp.einsum as an elementwise product and a sum instead of matrix "
+                     "products, jnp.linalg.inv / det of matrices up to 4 x 4 by cofactors instead of an LU "
+                     "factorisation. For the Intel oneAPI backend of Clementina (its oneDNN lacks kernels for some "
+                     "float64 products of the gradient; the LU's gradient sorts and solves one matrix at a time "
+                     "there); use with --chunks 1")
 ap.add_argument("--ckpt_every", type=int, default=0,
                 help="save the state of the window in training every this many iterations (a multiple of --n_change; 0 = "
                      "never): parameters, random key, the best held point of --keep_best and the inverse Hessian of "
@@ -251,7 +254,7 @@ ON_GPU = jax.devices()[0].platform == "gpu"
 
 
 def ew_einsum(subscripts, *operands, **kw):
-    """--ew_einsum: jnp.einsum("...->...") as one broadcast product and one sum. XLA turns every two-operand einsum
+    """--ew_algebra: jnp.einsum("...->...") as one broadcast product and one sum. XLA turns every two-operand einsum
     into a matrix product, which on GPUs goes to the BLAS library; this form stays inside the compiled kernels."""
     if "->" not in subscripts or "." in subscripts or kw:
         return _EINSUM(subscripts, *operands, **kw)
@@ -277,8 +280,42 @@ def ew_einsum(subscripts, *operands, **kw):
     return jnp.sum(prod, axis=tuple(range(len(out), len(order)))) if len(order) > len(out) else prod
 
 
-if a.ew_einsum:                                            # jax.numpy itself: the residual's source and the helpers use it
+def _minor(A, i, j):
+    rows = jnp.concatenate([A[..., :i, :], A[..., i + 1:, :]], axis=-2)
+    return jnp.concatenate([rows[..., :j], rows[..., j + 1:]], axis=-1)
+
+
+def ew_det(A):
+    """--ew_algebra: the determinant of (..., n, n), n <= 4, by cofactors along the first row."""
+    A = jnp.asarray(A)
+    n = A.shape[-1]
+    if A.ndim < 2 or A.shape[-2] != n or n > 4:
+        return _DET(A)
+    if n == 1:
+        return A[..., 0, 0]
+    if n == 2:
+        return A[..., 0, 0] * A[..., 1, 1] - A[..., 0, 1] * A[..., 1, 0]
+    return sum((-1.0) ** j * A[..., 0, j] * ew_det(_minor(A, 0, j)) for j in range(n))
+
+
+def ew_inv(A):
+    """--ew_algebra: the inverse of (..., n, n), n <= 4: the transposed cofactors over the determinant."""
+    A = jnp.asarray(A)
+    n = A.shape[-1]
+    if A.ndim < 2 or A.shape[-2] != n or n > 4:
+        return _INV(A)
+    if n == 1:
+        return 1.0 / A
+    cof = [[(-1.0) ** (i + j) * ew_det(_minor(A, i, j)) for j in range(n)] for i in range(n)]
+    det = sum(A[..., 0, j] * cof[0][j] for j in range(n))
+    adj = jnp.stack([jnp.stack([cof[j][i] for j in range(n)], axis=-1) for i in range(n)], axis=-2)
+    return adj / det[..., None, None]
+
+
+if a.ew_algebra:                                           # jax.numpy itself: the residual's source and the helpers use it
     _EINSUM, jnp.einsum = jnp.einsum, ew_einsum
+    _DET, jnp.linalg.det = jnp.linalg.det, ew_det
+    _INV, jnp.linalg.inv = jnp.linalg.inv, ew_inv
 if a.chunks is None:
     a.chunks = 4 if a.settings == "cluster" else 1
 
@@ -357,7 +394,7 @@ def load_run(run_dir, window=-1):
     S = pickle.load(open(os.path.join(run_dir, files[window] if window < 0 else f"window_{window:03d}.pkl"), "rb"))
     cfg, av = S["config"], [__file__]
     skip = {"help", "out", "resume", "eval_geom", "self_check", "merge_from", "merge_window", "merge_rs", "merge_tau",
-            "fit_tpl", "fit_rs", "fit_n", "fit_only", "ckpt_every", "ew_einsum"}
+            "fit_tpl", "fit_rs", "fit_n", "fit_only", "ckpt_every", "ew_algebra"}
     for act in ap._actions:
         if act.dest in skip or cfg.get(act.dest) is None:
             continue
@@ -1734,6 +1771,9 @@ for k in range(k0, a.N_window):
     while it < a.iters:
         key, kd = jax.random.split(key)
         batch = chunked(draw(kd, win, a.n_int, a.n_end, a.n_ic, Uic_fn, unr(w), rs_ic))
+        if os.environ.get("SING_AX_DUMP_HLO"):             # debug: the program of the loss gradient, then stop
+            open(os.environ["SING_AX_DUMP_HLO"], "w").write(vg_fn.lower(w, unr, win, batch).as_text())
+            raise SystemExit("wrote " + os.environ["SING_AX_DUMP_HLO"])
         w, qst = qn_segment(mb, lambda v: loss_fn(v, unr, win, batch), lambda v: vg_fn(v, unr, win, batch), w, opts, Hq)
         it += a.n_change
         hp = {n: float(v) for n, v in parts_jit(unr(w), win, held).items()}
