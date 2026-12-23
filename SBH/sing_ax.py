@@ -161,6 +161,19 @@ ap.add_argument("--stop_sep", type=float, default=0.0,
                 help="--move: stop the run (file STOPPED in --out; later calls with --resume do nothing) once the coordinate "
                      "distance between the punctures at the end of a window is below this: near the collision the "
                      "two-hole ansatz ends and a single hole takes over")
+ap.add_argument("--stage_base", default=None, metavar="RUN_DIR",
+                help="second stage (2026-12-23; multi-stage networks, Wang and Lai 2024, as in Stationary's --stage-base): "
+                     "the finished run RUN_DIR of this script is the first stage. In every window its network, trajectory "
+                     "and template mass are frozen and a correction network N2 (this run's --hidden / --layers, last layer "
+                     "zero, first-layer weights times --stage_first_scale) is trained on the same loss and points: "
+                     "N = N1 + eps N2 inside the same ansatz. Give the first stage's problem flags; the windows are its "
+                     "windows. The hand-off target of a window is the corrected previous window; with --keep_best the "
+                     "start (the first stage alone) competes")
+ap.add_argument("--stage_eps", type=float, default=0.0,
+                help="--stage_base: the size eps of the correction; 0 = the square root of the first stage's held loss in "
+                     "the window (its rms residual), so that N2 is of order one")
+ap.add_argument("--stage_first_scale", type=float, default=3.0,
+                help="--stage_base: factor on the first-layer weights of N2 (the first stage's error varies faster than its solution)")
 ap.add_argument("--merge_from", default=None, metavar="RUN_DIR",
                 help="the single hole after the collision: ONE hole at the origin that continues the two-hole run RUN_DIR "
                      "from the end of its window --merge_window. u = B_mu(tau, r) + rho N + h: the table scaled to the mass "
@@ -394,7 +407,7 @@ def load_run(run_dir, window=-1):
     S = pickle.load(open(os.path.join(run_dir, files[window] if window < 0 else f"window_{window:03d}.pkl"), "rb"))
     cfg, av = S["config"], [__file__]
     skip = {"help", "out", "resume", "eval_geom", "self_check", "merge_from", "merge_window", "merge_rs", "merge_tau",
-            "fit_tpl", "fit_rs", "fit_n", "fit_only", "ckpt_every", "ew_algebra"}
+            "fit_tpl", "fit_rs", "fit_n", "fit_only", "ckpt_every", "ew_algebra", "stage_base"}
     for act in ap._actions:
         if act.dest in skip or cfg.get(act.dest) is None:
             continue
@@ -489,6 +502,14 @@ def mlp_value(net, t, r, z, ws, we):
         h = jnp.tanh(h @ mp[f"Dense_{i}"]["kernel"] + mp[f"Dense_{i}"]["bias"])
     L = mp[f"Dense_{len(mp) - 1}"]
     return h @ L["kernel"] + L["bias"]
+
+
+def net_N(P, t, r, z, ws, we):
+    """The network functions at a point: N1, or with a second stage (--stage_base) N1 + eps N2."""
+    N = mlp_value(P["net"], t, r, z, ws, we)
+    if "net2" in P:
+        N = N + P["eps"] * mlp_value(P["net2"], t, r, z, ws, we)
+    return N
 
 
 def init_net(key):
@@ -619,7 +640,7 @@ def fields_raw2(P, win, q):
         B, B0 = bg22(tau, X, cens, vz, mu), bg22(0.0, X, cens, None, MU_INIT)
     else:
         B, B0 = bg22(t, X, cens, vz), bg22(0.0, X, cens)
-    N = mlp_value(P["net"], t, r, q[3], t0, t1) * jnp.where(t0 == 0.0, (t - t0) / (t1 - t0), 1.0)
+    N = net_N(P, t, r, q[3], t0, t1) * jnp.where(t0 == 0.0, (t - t0) / (t1 - t0), 1.0)
     phi = rho_of(r[0]) * rho_of(r[1]) * N
     I3, n1, n2, zz = jnp.eye(3), jnp.outer(n[0], n[0]), jnp.outer(n[1], n[1]), jnp.outer(ZH, ZH)
     dev = jnp.concatenate([pack((phi[0] * I3 + phi[1] * n1 + phi[10] * n2 + phi[11] * zz)[None])[0],
@@ -643,7 +664,7 @@ def fields_raw(P, win, q):
         B, rho, h = bg_rad_m(tau, r, mu / MASS), rho_of(r), hard_h_m(r)
     else:
         (B, rho), h = bg_rad(t, r), hard_h(r)
-    N = mlp_value(P["net"], t, r, q[3], t0, t1) * jnp.where(t0 == 0.0, (t - t0) / (t1 - t0), 1.0)
+    N = net_N(P, t, r, q[3], t0, t1) * jnp.where(t0 == 0.0, (t - t0) / (t1 - t0), 1.0)
     phi = rho * N
     f = B + phi[:10]
     f = f.at[I_CHI].set(B[I_CHI] * jnp.exp(phi[I_CHI])).at[I_AL].set(B[I_AL] * jnp.exp(phi[I_AL]))
@@ -1472,7 +1493,8 @@ if a.eval_geom:
             out["centres_t"].append(cn)
             Qa = np.stack([np.full(AX_Z.size, float(t)), np.zeros(AX_Z.size), np.zeros(AX_Z.size), AX_Z], axis=1)
             va, qa, _, cHa, cMa = grid_jit(Pk, wk, jnp.asarray(Qa[None]))
-            P0 = dict(Pk, net=jax.tree_util.tree_map(jnp.zeros_like, Pk["net"]))    # network off: the template(s)
+            P0 = {k_: v_ for k_, v_ in Pk.items() if k_ not in ("net2", "eps")}     # (and no second-stage correction)
+            P0 = dict(P0, net=jax.tree_util.tree_map(jnp.zeros_like, Pk["net"]))    # network off: the template(s)
             v0, q0, _, cH0, cM0 = grid_jit(P0, wk, jnp.asarray(Qa[None]))          # alone, trained centres and mass
             in_core = np.abs(AX_Z[:, None] - np.asarray(cn)[None, :, 2]).min(axis=1) < a.r_min
             for k_, v in (("axis_q", qa), ("axis_chiH", cHa), ("axis_chiM", jnp.sqrt(jnp.sum(cMa ** 2, axis=-1))),
@@ -1667,6 +1689,9 @@ if prev is not None and a.move and a.stop_sep > 0 and 2.0 * float(traj(prev[0], 
     sys.exit(0)
 if a.id_file:
     SET.update(id_file=os.path.basename(a.id_file), P=float(IDD["P"]))
+if a.stage_base:
+    SET.update(stage_base=os.path.basename(os.path.normpath(a.stage_base)), stage_eps=a.stage_eps,
+               stage_first_scale=a.stage_first_scale, stage_net=f"{a.layers}x{a.hidden}")
 print(f"settings: {a.settings}" + (f" NON-STANDARD ({', '.join(NONSTD)})" if NONSTD else "")
       + f" | points per draw: interior {a.n_int}, end slice {a.n_end}, hand-off slice {a.n_ic}, outer sphere "
         f"{max(a.n_end // 2, 8)} | held {a.n_held} | {a.iters} iterations per window, new draw every {a.n_change} | "
@@ -1705,16 +1730,19 @@ def chunked(batch):
     return tuple(out)
 
 
+STAGE = a.stage_base is not None
+_join = lambda w, fz, unr: dict(fz, **unr(w))             # noqa: E731  the parameters; fz: the frozen part ({} without --stage_base)
 if a.chunks > 1:                                           # mean over equal chunks = the mean over all the points
-    def _vg_chunks(w, unr, win, batch):
-        v, g = jax.lax.map(lambda b: jax.value_and_grad(lambda ww: total(parts(unr(ww), win, b)))(w), batch)
+    def _vg_chunks(w, fz, unr, win, batch):
+        v, g = jax.lax.map(lambda b: jax.value_and_grad(lambda ww: total(parts(_join(ww, fz, unr), win, b)))(w), batch)
         return jnp.mean(v), jnp.mean(g, axis=0)
-    loss_fn = jax.jit(lambda w, unr, win, batch: jnp.mean(jax.lax.map(lambda b: total(parts(unr(w), win, b)), batch)),
-                      static_argnums=1)
-    vg_fn = jax.jit(_vg_chunks, static_argnums=1)
+    loss_fn = jax.jit(lambda w, fz, unr, win, batch: jnp.mean(jax.lax.map(
+        lambda b: total(parts(_join(w, fz, unr), win, b)), batch)), static_argnums=2)
+    vg_fn = jax.jit(_vg_chunks, static_argnums=2)
 else:
-    loss_fn = jax.jit(lambda w, unr, win, batch: total(parts(unr(w), win, batch)), static_argnums=1)
-    vg_fn = jax.jit(jax.value_and_grad(lambda w, unr, win, batch: total(parts(unr(w), win, batch))), static_argnums=1)
+    loss_fn = jax.jit(lambda w, fz, unr, win, batch: total(parts(_join(w, fz, unr), win, batch)), static_argnums=2)
+    vg_fn = jax.jit(jax.value_and_grad(lambda w, fz, unr, win, batch: total(parts(_join(w, fz, unr), win, batch))),
+                    static_argnums=2)
 parts_jit = jax.jit(parts)
 report_jit = report
 hist = os.path.join(a.out, "history.csv")
@@ -1744,10 +1772,38 @@ for k in range(k0, a.N_window):
             win = win + (m_e, md_e, tau_e)
             if a.tpl_mu:
                 P = dict(P, mu=jnp.zeros(2))
+    FZ = {}
+    if STAGE:                                             # second stage: the first stage's window k, frozen, + N2
+        f1 = os.path.join(a.stage_base, f"window_{k:03d}.pkl")
+        if not os.path.exists(f1):
+            raise SystemExit(f"--stage_base: the first stage has no window {k} ({f1})")
+        S1 = pickle.load(open(f1, "rb"))
+        if "net2" in S1["params"]:
+            raise SystemExit(f"--stage_base: {a.stage_base} is itself a second stage")
+        win1 = tuple(jnp.asarray(v) for v in S1["win"])
+        if len(win1) != len(win) or abs(float(win1[0]) - t0) > 1e-9 or abs(float(win1[1]) - t1) > 1e-9:
+            raise SystemExit(f"--stage_base: window {k} of the first stage is t in [{float(win1[0]):g}, {float(win1[1]):g}] "
+                             f"with {len(win1)} entries, this run's is [{t0:g}, {t1:g}] with {len(win)}: give the first "
+                             "stage's flags (--tfinal, --N_window, --move, --tpl_mu, ...)")
+        win = win1                                        # its trajectory and template mass, from its own window starts
+        FZ = dict(jax.tree_util.tree_map(jnp.asarray, S1["params"]), eps=jnp.asarray(1.0))
+        key, kn = jax.random.split(key)
+        N2 = init_net(kn)                                 # fresh in every window; last layer zero: u = the first stage
+        N2["params"]["MLP"]["Dense_0"]["kernel"] = a.stage_first_scale * N2["params"]["MLP"]["Dense_0"]["kernel"]
+        P = {"net2": N2}
     w, unr = ns["flatten_util"].ravel_pytree(P)
+    Pof = lambda v, FZ=FZ, unr=unr: dict(FZ, **unr(v))    # noqa: E731  all the parameters from the trained vector
+    P = Pof(w)
     key, kh = jax.random.split(key)
     held = draw(kh, win, a.n_held, a.n_held // 8, a.n_held // 4, Uic_fn, P, rs_ic)
-    hp = {n: float(v) for n, v in parts_jit(unr(w), win, held).items()}
+    hp = {n: float(v) for n, v in parts_jit(Pof(w), win, held).items()}
+    if STAGE:
+        FZ["eps"] = jnp.asarray(a.stage_eps if a.stage_eps > 0 else float(np.sqrt(sum(hp.values()))))
+        P = Pof(w)
+        print(f"window {k}: second stage over {os.path.basename(os.path.normpath(a.stage_base))} "
+              f"({ns['flatten_util'].ravel_pytree(S1['params']['net'])[0].size} frozen network parameters); correction "
+              f"{a.layers} x {a.hidden}, first-layer weights x {a.stage_first_scale:g}, eps = {float(FZ['eps']):.3e}"
+              + ("" if a.stage_eps > 0 else " (the square root of the held loss)"), flush=True)
     print(f"window {k}: t in [{t0:g}, {t1:g}], {w.size} parameters; held before training {sum(hp.values()):.6e} ("
           + " ".join(f"{n} {hp[n]:.6e}" for n in PART_NAMES) + ")", flush=True)
     if NH == 2 or MERGE:                                  # the maps' and rays' executables are compiled and loaded NOW:
@@ -1756,6 +1812,8 @@ for k in range(k0, a.N_window):
             report2(P, win, t1)                           # eleven jobs lost their trained window)
     t_start, it = time.time(), 0
     kb_h, kb_w, kb_it = np.inf, None, 0                           # --keep_best: lowest held loss so far
+    if STAGE and a.keep_best:                                     # the first stage alone (N2 = 0) competes
+        kb_h, kb_w = sum(hp.values()), w
     Hq = [None]                                                   # --keep_H: the inverse Hessian, rebuilt in every window
     if a.resume:                                                  # --ckpt_every: go on inside the window
         c = ckpt_load(k, w.size)
@@ -1770,15 +1828,15 @@ for k in range(k0, a.N_window):
         hist_cut(hist, k, it)
     while it < a.iters:
         key, kd = jax.random.split(key)
-        batch = chunked(draw(kd, win, a.n_int, a.n_end, a.n_ic, Uic_fn, unr(w), rs_ic))
+        batch = chunked(draw(kd, win, a.n_int, a.n_end, a.n_ic, Uic_fn, Pof(w), rs_ic))
         if os.environ.get("SING_AX_DUMP_HLO"):             # debug: the program of the loss gradient, then stop
-            open(os.environ["SING_AX_DUMP_HLO"], "w").write(vg_fn.lower(w, unr, win, batch).as_text())
+            open(os.environ["SING_AX_DUMP_HLO"], "w").write(vg_fn.lower(w, FZ, unr, win, batch).as_text())
             raise SystemExit("wrote " + os.environ["SING_AX_DUMP_HLO"])
-        w, qst = qn_segment(mb, lambda v: loss_fn(v, unr, win, batch), lambda v: vg_fn(v, unr, win, batch), w, opts, Hq)
+        w, qst = qn_segment(mb, lambda v: loss_fn(v, FZ, unr, win, batch), lambda v: vg_fn(v, FZ, unr, win, batch), w, opts, Hq)
         it += a.n_change
-        hp = {n: float(v) for n, v in parts_jit(unr(w), win, held).items()}
+        hp = {n: float(v) for n, v in parts_jit(Pof(w), win, held).items()}
         row = dict(window=k, iteration=it, seconds=round(time.time() - t_start, 1),
-                   train=float(loss_fn(w, unr, win, batch)), held=sum(hp.values()), **{f"held_{n}": hp[n] for n in PART_NAMES})
+                   train=float(loss_fn(w, FZ, unr, win, batch)), held=sum(hp.values()), **{f"held_{n}": hp[n] for n in PART_NAMES})
         if a.keep_H:
             row.update(qn_update=qst.get("n_update", -1), qn_skip=qst.get("n_skip", -1), qn_reset=qst.get("n_reset", -1))
         if a.keep_best and np.isfinite(row["held"]) and row["held"] < kb_h:
@@ -1793,8 +1851,8 @@ for k in range(k0, a.N_window):
         print(f"  it {it:6d} {row['seconds']:7.0f} s  train {row['train']:.3e}  held {row['held']:.3e} ("
               + " ".join(f"{n} {hp[n]:.1e}" for n in PART_NAMES) + ")"
               + f"  qn {qst.get('n_update', '?')}/{qst.get('n_skip', '?')}/{qst.get('n_reset', '?')}"
-              + (f"  z_c(t1) {float(traj(unr(w), win, win[1])[0]):.6f}" if a.move else "")
-              + (f"  mu(t1) {float(mu_of(unr(w), win, win[1])[0]):.6f}" if a.tpl_mu else "")
+              + (f"  z_c(t1) {float(traj(Pof(w), win, win[1])[0]):.6f}" if a.move else "")
+              + (f"  mu(t1) {float(mu_of(Pof(w), win, win[1])[0]):.6f}" if a.tpl_mu else "")
               + (f"  peak mem {st['peak_bytes_in_use'] / 1e9:.2f} GB" if st and "peak_bytes_in_use" in st else ""),
               flush=True)
         if a.ckpt_every > 0 and it % a.ckpt_every == 0 and it < a.iters:
@@ -1803,7 +1861,7 @@ for k in range(k0, a.N_window):
     if a.keep_best and kb_w is not None:
         print(f"  keep best: held {kb_h:.3e} at it {kb_it} (last it {it}: {row['held']:.3e})", flush=True)
         w = kb_w
-    P = unr(w)
+    P = Pof(w)
     S = {"params": jax.tree_util.tree_map(np.asarray, P), "win": [np.asarray(v) for v in win], "window": k,
          "key": np.asarray(key), "config": vars(a)}
     pickle.dump(S, open(os.path.join(a.out, f"window_{k:03d}.pkl"), "wb"))      # first: a failing report loses nothing
