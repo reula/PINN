@@ -5353,12 +5353,15 @@ until then.
 ([loss_second_stage_window0.png](plots/2026-12-24/loss_second_stage_window0.png): the second stage is drawn from
 iteration 16000, where it starts):
 
-| run | iterations in the window | best held loss | train loss at the end |
-|---|---|---|---|
-| width 60 (control; the hub run gives 6.17e-10) | 16000 | 5.74e-10 | 5.8e-10 |
-| width 60, twice the iterations | 32000 | 5.98e-10 (at 21500) | 6.5e-10 |
-| width 80 | 16000 | 6.97e-10 | 7.2e-10 |
-| width 60 + second stage 6 x 60 | 16000 + 16000 | **1.56e-10** (at 11250 of the stage) | 1.33e-10 |
+| run | points per draw (interior + end slice + hand-off + outer sphere) | iterations in the window | best held loss | train loss at the end |
+|---|---|---|---|---|
+| width 60 (control; the hub run gives 6.17e-10) | 35500 (20000 + 5000 + 8000 + 2500) | 16000 | 5.74e-10 | 5.8e-10 |
+| width 60, twice the iterations | 35500 | 32000 | 5.98e-10 (at 21500) | 6.5e-10 |
+| width 80 | 35500 | 16000 | 6.97e-10 | 7.2e-10 |
+| width 60 + second stage 6 x 60 | 35500 in both stages (1.0 times: too few, see below) | 16000 + 16000 | **1.56e-10** (at 11250 of the stage) | 1.33e-10 |
+
+Every draw is new every 250 iterations; the held loss is on 2000 interior points (+ 250 + 500 + 125) fixed in the
+window.
 
 1. The first stage is saturated near 6e-10: twice the iterations end where 16000 did (the last 250 iterations
    had 245 of 250 quasi-Newton updates skipped), and width 80 is no better - in none of its first ten windows
@@ -5376,6 +5379,31 @@ iteration 16000, where it starts):
 Next (TRIES row 118): the second stage of window 0 with twice the points per draw (`--n_int 40000 --n_end 10000
 --n_ic 16000`; a NON-STANDARD setting, the tested idea), `ax2_d16_P02_rmin015_width60_stage2_points2x_clementina`
 (job 1607166). The control's window 1 ended at 5.48e-10 (hub 6.24e-10).
+
+**Rule (the user, 24 Dec 2026): "Second stages must be at least with 1.5 number of points", and the number of
+points goes into every table of runs.** `--stage_base` now takes 1.5 times the settings' counts by default
+(cluster: 30000 + 8000 + 12000 + 4000 = 54000 per draw; the end slice 1.6 times so that the sphere stays divisible
+by 4 chunks) and refuses fewer. The second stage above ran at 1.0 times: its window 1 (job 1607152, held 6.46e-10
+-> 3.17e-10 by iteration 4000) was stopped for that reason, and window 1 is queued behind window 0 of the run at
+2.0 times (71000 per draw; job 1607193 after 1607166).
+
+**Where the time of an iteration goes, and why two tiles were slower (24 Dec 2026; `SING_AX_TIMING=1`).** Two
+holes, width 60, 35500 points per draw, iterations 250 - 750, seconds per 250 iterations:
+
+| run | points per tile | segment | value-and-gradient (calls: s) | loss alone (calls: s) | s per value-and-gradient |
+|---|---|---|---|---|---|
+| one tile, dense layers as matrix products (job 1607167) | 35500 | 84 - 87 | about 310: 65 - 72 | 270 - 410: 8 - 12 | 0.22 |
+| two tiles, dense layers as product and sum (1607168) | 17750 | 129 - 130 | about 320: 100 - 106 | 280 - 370: 14 - 19 | 0.32 |
+| two tiles, matrix products (1607170) | 17750 | segmentation fault (the 1250-row sphere set: no kernel) | | | |
+
+The value-and-gradient is 80 % of an iteration (1.25 calls per iteration), the line search's extra losses 12 %,
+the optimiser's own algebra the rest. The product-and-sum form of the dense layers, which `--tiles` used at
+first, costs three times the matrix product per point (0.32 s for half the points against 0.22 s for all of them):
+that, not the tiles, made the two-tile run slower. `--tiles` now keeps the matrix products; each tile's point sets
+must then have row counts the plugin has kernels for. With TWICE the points on two tiles every set of a tile has
+exactly the one-tile cluster count (20000, 5000, 8000, 2500), which works: a second stage at 2.0 times the points
+should then cost what 1.0 times costs on one tile. Being measured: `cx_time_stage2_points2x_two_tiles` (job
+1607194) against the one-tile run at 2.0 times (1607166).
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core

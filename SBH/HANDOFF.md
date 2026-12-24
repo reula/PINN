@@ -797,4 +797,13 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    --tiles. NEXT if twice the points removes the jumps: the second stage over the hub's core-0.15 run to t = 4.25
    (copy that run to Clementina), then over the single hole. Mendieta: both single-hole continuations done (14
    windows), not graded. Hub single hole: window 14 of 28 on 24 Dec 19:40 UTC, 0.29 s per iteration.
+84. (24 Dec, 20:15 UTC) THE USER: "Second stages must be at least with 1.5 number of points" and the number of points
+   goes into EVERY table of runs. `--stage_base` defaults to 1.5 times (54000 per draw on the cluster) and refuses
+   fewer. The 1.0-times second stage was stopped in window 1 (1607152 cancelled by me); the run at 2.0 times (71000
+   per draw) does window 0 (1607166) then window 1 (1607193, chained). TIMING (README "Where the time of an
+   iteration goes"): value-and-gradient = 80 % of an iteration; two tiles were slower only because of the
+   product-and-sum dense layers (3 times the matrix product per point) - `--tiles` now keeps matrix products, and
+   works where each tile's sets keep the cluster counts, i.e. 2.0 times the points on 2 tiles. Probe 1607194
+   (second stage, 2.0 times, --tiles 2, 750 iterations) against 1607166's seconds per iteration: if about half,
+   run second stages with --tiles 2.
 
