@@ -111,9 +111,10 @@ ap.add_argument("--tiles", type=int, default=1,
                 help="2026-12-23: the loss and its gradient on this many GPU devices at once (the tiles of an Intel Max "
                      "card: a Clementina job with one card sees two), 1 / K of every point set on each, one Python "
                      "thread per device, the results averaged; the optimiser and its inverse Hessian stay on the first "
-                     "device. Needs --chunks 1 and point counts divisible by K. The dense layers are then evaluated as a "
-                     "product and a sum (no matrix-product kernels: the Intel plugin has none for the small row counts "
-                     "of the split sets). Not a setting: the same run may continue on any number of devices")
+                     "device. Needs --chunks 1 and point counts divisible by K. On the Intel plugin every point set of "
+                     "a device must keep a row count it has matrix-product kernels for: the cluster counts 20000 / "
+                     "5000 / 8000 / 2500 work, 1250 rows do not - so two tiles go with twice the points (a second "
+                     "stage). Not a setting: the same run may continue on any number of devices")
 ap.add_argument("--iters", type=int, default=4000)
 ap.add_argument("--n_change", type=int, default=250)
 ap.add_argument("--keep_best", action="store_true")
@@ -510,12 +511,13 @@ def cens_np(P, win, t):
 
 
 # ---- ansatz ----------------------------------------------------------------------------------------
-# debug: SING_AX_DENSE=sum | matmul chooses the form of the dense layers whatever --tiles says
-DENSE_SUM = {"sum": True, "matmul": False}.get(os.environ.get("SING_AX_DENSE"), a.tiles > 1)
+# SING_AX_DENSE=sum: the dense layers as a product and a sum (no matrix-product kernel). Measured on Clementina
+# (24 Dec 2026): three times slower per point than the matrix product, so it is not the default with --tiles either
+DENSE_SUM = os.environ.get("SING_AX_DENSE") == "sum"
 
 
 def _dense(h, kernel):
-    """h (n_in,) times kernel (n_in, n_out); with --tiles as a product and a sum (no matrix-product kernel)."""
+    """h (n_in,) times kernel (n_in, n_out)."""
     return jnp.sum(h[:, None] * kernel, axis=0) if DENSE_SUM else h @ kernel
 
 
