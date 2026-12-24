@@ -5385,7 +5385,7 @@ points goes into every table of runs.** `--stage_base` now takes 1.5 times the s
 (cluster: 30000 + 8000 + 12000 + 4000 = 54000 per draw; the end slice 1.6 times so that the sphere stays divisible
 by 4 chunks) and refuses fewer. The second stage above ran at 1.0 times: its window 1 (job 1607152, held 6.46e-10
 -> 3.17e-10 by iteration 4000) was stopped for that reason, and window 1 is queued behind window 0 of the run at
-2.0 times (71000 per draw; job 1607197, on two tiles, after 1607166).
+2.0 times (71000 per draw; job 1607209, on two tiles, after 1607166).
 
 **Where the time of an iteration goes, and why two tiles were slower (24 Dec 2026; `SING_AX_TIMING=1`).** Two
 holes, width 60, 35500 points per draw, iterations 250 - 750, seconds per 250 iterations:
@@ -5417,7 +5417,7 @@ Two tiles: 1.6 times faster, same numbers (to the printed digits at 250, 1 % at 
 twice the points costs per iteration what the first stage costs on one tile (0.357 s). In the second stage the
 line search asks about 4 losses per iteration (1010 - 1100 loss calls per 250 iterations, 46 - 48 s, against 260 -
 280 value-and-gradients, 31 - 33 s; the first stage: 1.2 losses per iteration) - worth a look: more than half of
-its time is now the line search. `--tiles 2` is used from window 1 of the second stage on (job 1607197).
+its time is now the line search. `--tiles 2` is used from window 1 of the second stage on (job 1607209).
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
