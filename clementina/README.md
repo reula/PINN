@@ -103,7 +103,15 @@ All of them are idempotent enough to re-run: an existing
 ## 2. Connect (this Mac)
 
 The VPN is **already up on this machine**: `openfortivpn` is running and the route
-to `172.29.3.3` goes through `ppp0`. If it is ever down:
+to `172.29.3.3` goes through `ppp0`. If it is ever down (2026-12-24: it dropped overnight):
+
+```bash
+clementina/vpn.sh           # asks the Mac's password (sudo), then the VPN password; reconnects by itself
+clementina/vpn.sh status    # is the cluster reachable?
+```
+
+Leave its terminal tab open (Ctrl-C ends the VPN). It runs the command below without `-p` (so the
+password is typed, not written) and with `--persistent=30`:
 
 ```bash
 sudo openfortivpn vpn.clementinaxxi.org.ar:10443 -u oreula -p '<password>' \
