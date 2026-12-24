@@ -5314,6 +5314,33 @@ correction 6 x 60, 16000 iterations per window, windows 0 and 1;
 network trained 32000 iterations in window 0. To read: the second stage's best held loss in window 0 against
 5.74e-10 (its start), against the 32000-iteration run (same total iterations) and against width 80 (row 115).
 
+**One run on several tiles of a card: `sing_ax.py --tiles K` (23 Dec 2026, 23 UTC; the user: "can we parallelize
+on the tiles of a GPU?").** A Clementina job with `--gpus=1` gets one Max 1550 card = two tiles = two JAX devices;
+`sing_ax.py` used the first. `tools/oneapi_multi_tile_probe.py` (`PROBE=multitile` in
+`jobs/clementina/sing_ax.sbatch`; job 1606480) times the value-and-gradient of a loss of our kind (6 x 60 tanh
+network of 4 inputs and 16 outputs, its second derivatives in space at every point, float64):
+
+| case | ms per value-and-gradient |
+|---|---|
+| one tile, 40000 points | 291.6 |
+| one tile, 20000 points | 136.9 |
+| two tiles in turn, 20000 points each | 273.8 |
+| two tiles at once (one Python thread per tile), 20000 points each | 145.8 |
+
+Speed-up 2.00; the value is equal to the last digit, the gradient to 7e-16. Half the points take half the time
+on one tile (a tile is full), and moving the parameters and the gradient between the tiles costs nothing visible.
+`--tiles K`: the loss and its gradient on K devices at once, rows i, i + K, ... of every point set on device i,
+one thread per device, the results averaged on the host; the optimiser and its inverse Hessian stay on the first
+device; the first call (the compilation) goes one device after another. Needs `--chunks 1` and point counts
+divisible by K (cluster settings: 2 and 4 fit; 8 needs the outer sphere's 2500 changed). With it the dense layers
+are a product and a sum, not a matrix product (the plugin has no kernel for the small row counts of the split
+sets; README above). Not a setting: a run may continue on another number of devices. Checks on the mini: a plain
+run repeats the earlier one to every digit; 5 pretended tiles on the one CPU device (`SING_AX_FAKE_TILES=1`) agree
+to 13 digits at iteration 50 (0.008972576908271671 against ...271501).
+The real run on two tiles: `cx_probe_two_holes_width60_tiles2` (job 1606481, the core-0.15 two-hole run, 1000
+iterations, `--tiles 2`), to compare with 0.35 s per iteration on one tile over the same iterations (156, 246,
+335, 421 s at iterations 250 ... 1000). RESULT NOT READ YET: the VPN to Clementina dropped at 23:45 UTC.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

@@ -774,4 +774,16 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    If the second stage wins: run it over the hub's core-0.15 run to t = 4.25 (copy that run to Clementina), then a
    second stage of the single hole. The user expected Clementina 10x an A30: one run uses ONE tile; a several-fold
    gain needs one run spread over the tiles of a node (not written). Width 80 keeps running (requested run).
+82. (24 Dec, 16 UTC) `sing_ax.py --tiles K` WRITTEN (one run on the K tiles of the job; README "One run on several
+   tiles"): the probe gives exactly 2.00 on the two tiles of one card. Real test `cx_probe_two_holes_width60_tiles2`
+   (Clementina 1606481) NOT READ: the VPN dropped 23 Dec 23:45 UTC and was still down 24 Dec 16 UTC (the user's
+   step). TO READ when it is back: (a) that probe's s per iteration against 0.35 on one tile; (b) second stage
+   (1606476): held 6.21e-10 -> 1.94e-10 by iteration ~4500 of window 0 at the last reading - its end, against the
+   32000-iteration control (1606477) and width 80 (window 0 best 6.97e-10, behind width 60's 5.74e-10); (c) the
+   control's window 1 (8.55e-10 at iteration 13000; hub 6.2e-10). Fetch histories into scratch `cxh/`, loss plot,
+   TRIES 114 - 117. If --tiles 2 holds: make it the sbatch default, and try 4 cards (--gpus=4, --tiles 8 needs the
+   outer sphere count a multiple of 8). Hub: two holes with core 0.15 FINISHED to t = 4.25 (best held 1.3e-9 to
+   3.7e-9 per window from t = 1); its single hole from t = 4 is in window 11 of 28 (t = 6.75 - 7), best held
+   7e-11 to 1e-10 per window since t = 5.75, mu = 1.0203, tau = 5.46 at t = 6.75. Mendieta 1200410 running
+   (single hole from the core-0.05 parent at t = 3, window 13); 1200413 done (14 windows).
 
