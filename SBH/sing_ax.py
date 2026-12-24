@@ -500,9 +500,13 @@ def cens_np(P, win, t):
 
 
 # ---- ansatz ----------------------------------------------------------------------------------------
+# debug: SING_AX_DENSE=sum | matmul chooses the form of the dense layers whatever --tiles says
+DENSE_SUM = {"sum": True, "matmul": False}.get(os.environ.get("SING_AX_DENSE"), a.tiles > 1)
+
+
 def _dense(h, kernel):
     """h (n_in,) times kernel (n_in, n_out); with --tiles as a product and a sum (no matrix-product kernel)."""
-    return jnp.sum(h[:, None] * kernel, axis=0) if a.tiles > 1 else h @ kernel
+    return jnp.sum(h[:, None] * kernel, axis=0) if DENSE_SUM else h @ kernel
 
 
 def mlp_value(net, t, r, z, ws, we):
@@ -1887,7 +1891,24 @@ for k in range(k0, a.N_window):
         if os.environ.get("SING_AX_DUMP_HLO"):             # debug: the program of the loss gradient, then stop
             open(os.environ["SING_AX_DUMP_HLO"], "w").write(vg_fn.lower(w, FZ, unr, win, batch).as_text())
             raise SystemExit("wrote " + os.environ["SING_AX_DUMP_HLO"])
-        w, qst = qn_segment(mb, lambda v: loss_fn(v, FZa, unr, wina, batch), lambda v: vg_fn(v, FZa, unr, wina, batch), w, opts, Hq)
+        fl, fvg = (lambda v: loss_fn(v, FZa, unr, wina, batch)), (lambda v: vg_fn(v, FZa, unr, wina, batch))
+        TM = None
+        if os.environ.get("SING_AX_TIMING"):               # debug: where a segment's time goes (calls, seconds)
+            TM = {"loss": [0, 0.0], "vg": [0, 0.0], "t0": time.time()}
+
+            def _timed(f, nm):
+                def g(v):
+                    t_ = time.time()
+                    out = jax.block_until_ready(f(v))
+                    TM[nm][0] += 1
+                    TM[nm][1] += time.time() - t_
+                    return out
+                return g
+            fl, fvg = _timed(fl, "loss"), _timed(fvg, "vg")
+        w, qst = qn_segment(mb, fl, fvg, w, opts, Hq)
+        if TM:
+            print(f"  timing: segment {time.time() - TM['t0']:.1f} s; value-and-gradient {TM['vg'][0]} calls "
+                  f"{TM['vg'][1]:.1f} s; loss {TM['loss'][0]} calls {TM['loss'][1]:.1f} s", flush=True)
         it += a.n_change
         hp = {n: float(v) for n, v in parts_jit(Pof(w), win, held).items()}
         row = dict(window=k, iteration=it, seconds=round(time.time() - t_start, 1),
