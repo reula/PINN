@@ -5339,7 +5339,43 @@ run repeats the earlier one to every digit; 5 pretended tiles on the one CPU dev
 to 13 digits at iteration 50 (0.008972576908271671 against ...271501).
 The real run on two tiles: `cx_probe_two_holes_width60_tiles2` (job 1606481, the core-0.15 two-hole run, 1000
 iterations, `--tiles 2`), to compare with 0.35 s per iteration on one tile over the same iterations (156, 246,
-335, 421 s at iterations 250 ... 1000). RESULT NOT READ YET: the VPN to Clementina dropped at 23:45 UTC.
+335, 421 s at iterations 250 ... 1000).
+RESULT (read 24 Dec; the VPN had dropped for 20 h): the two-tile run works and gives the same descent (held
+1.23e-04 / 1.16e-05 / 3.24e-06 at iterations 500 / 750 / 1000; one tile 1.64e-04 / 1.06e-05 / 2.25e-06), but it is
+SLOWER: 0.52 s per iteration against 0.35 on one tile. The probe's factor 2 is not reached in the real run; why
+(the dense layers as a product and a sum instead of a matrix product, or the time outside the gradient) is being
+measured: `SING_AX_TIMING=1` prints per segment the calls and seconds of the loss and of the value-and-gradient,
+`SING_AX_DENSE=sum|matmul` chooses the form of the dense layers whatever `--tiles` says; four 750-iteration
+probes `cx_time_{one_tile,two_tiles}_{matmul,sum}` (jobs 1607167 - 1607170). `--tiles` is NOT to be used for runs
+until then.
+
+**The second stage, graded in window 0 (24 Dec 2026).** Two holes, core 0.15, t = 0 to 0.25, all on Clementina
+([loss_second_stage_window0.png](plots/2026-12-24/loss_second_stage_window0.png): the second stage is drawn from
+iteration 16000, where it starts):
+
+| run | iterations in the window | best held loss | train loss at the end |
+|---|---|---|---|
+| width 60 (control; the hub run gives 6.17e-10) | 16000 | 5.74e-10 | 5.8e-10 |
+| width 60, twice the iterations | 32000 | 5.98e-10 (at 21500) | 6.5e-10 |
+| width 80 | 16000 | 6.97e-10 | 7.2e-10 |
+| width 60 + second stage 6 x 60 | 16000 + 16000 | **1.56e-10** (at 11250 of the stage) | 1.33e-10 |
+
+1. The first stage is saturated near 6e-10: twice the iterations end where 16000 did (the last 250 iterations
+   had 245 of 250 quasi-Newton updates skipped), and width 80 is no better - in none of its first ten windows
+   (to t = 2.5: 7.0e-10, 9.4e-10, 7.9e-10, 7.8e-10, 1.2e-09, 1.6e-09, 2.3e-09, 2.5e-09, 2.5e-09, 1.7e-09 against
+   width 60 on the hub 6.2e-10, 6.2e-10, 5.1e-10, 5.0e-10, 1.1e-09, 1.5e-09, 2.8e-09, 2.7e-09, 2.1e-09, 1.6e-09).
+2. The second stage leaves that level within 2000 iterations (train 2.3e-10) and goes on falling slowly (1.33e-10
+   at 16000): a factor 4 in the training loss, 3.7 in the best held loss.
+3. It OVERFITS THE DRAW in between: the held loss (2000 points, fixed in the window) stays near 2e-10 but jumps
+   at single checks (7.0e-10 at iteration 2000, 1.2e-09 at 14000, 5.7e-09 at 15000) while the training loss on
+   the 35500 points of the draw is smooth; `--keep_best` kept the iterate of 11250. The same was seen in the
+   Stationary second stages (cured there by twice the points) and in 1D (rows 27, 28).
+4. The first job (1606476) died at the start of window 1 with "double free or corruption" inside the plugin while
+   the rays' program was being traced; window 0 was saved, and the resubmitted job (1607152) went through the
+   same place and trains window 1 - a sporadic fault of the backend, not of the stage.
+Next (TRIES row 118): the second stage of window 0 with twice the points per draw (`--n_int 40000 --n_end 10000
+--n_ic 16000`; a NON-STANDARD setting, the tested idea), `ax2_d16_P02_rmin015_width60_stage2_points2x_clementina`
+(job 1607166). The control's window 1 ended at 5.48e-10 (hub 6.24e-10).
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core

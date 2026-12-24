@@ -786,4 +786,15 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    3.7e-9 per window from t = 1); its single hole from t = 4 is in window 11 of 28 (t = 6.75 - 7), best held
    7e-11 to 1e-10 per window since t = 5.75, mu = 1.0203, tau = 5.46 at t = 6.75. Mendieta 1200410 running
    (single hole from the core-0.05 parent at t = 3, window 13); 1200413 done (14 windows).
+83. (24 Dec, 20 UTC; VPN back - the user starts it with `clementina/vpn.sh`) READ AND GRADED (README "The second
+   stage, graded in window 0"; TRIES 114 - 118; plot `plots/2026-12-24/loss_second_stage_window0.png`): SECOND STAGE
+   WINS in window 0: best held 1.56e-10 against 5.74e-10 (first stage), 5.98e-10 (32000 iterations), 6.97e-10
+   (width 80); but its held loss jumps at single checks (overfits the draw). IN FLIGHT on Clementina: second stage
+   window 1 (1607152, after a sporadic plugin crash of 1606476), second stage with twice the points in window 0
+   (1607166, TRIES 118), width 80 (1606434, window 10; chained 1606435). `--tiles 2` in the REAL run is SLOWER
+   (0.52 against 0.35 s per iteration) although the probe gave 2.00: four timing probes `cx_time_*` (1607167 -
+   1607170, `SING_AX_TIMING=1`, `SING_AX_DENSE`) say where the time goes - read them, fix, and only then use
+   --tiles. NEXT if twice the points removes the jumps: the second stage over the hub's core-0.15 run to t = 4.25
+   (copy that run to Clementina), then over the single hole. Mendieta: both single-hole continuations done (14
+   windows), not graded. Hub single hole: window 14 of 28 on 24 Dec 19:40 UTC, 0.29 s per iteration.
 
