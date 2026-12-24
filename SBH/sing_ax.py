@@ -234,6 +234,16 @@ if a.id_file:
 SETTINGS = {"mini": dict(n_int=2000, n_end=250, n_ic=400), "cluster": dict(n_int=20000, n_end=5000, n_ic=8000)}
 if a.settings == "auto":
     a.settings = "cluster" if shutil.which("nvidia-smi") else "mini"
+if a.stage_base:                                           # the user, 2026-12-24: "Second stages must be at least with
+    # 1.5 number of points" (the correction overfits a draw of the first stage's size: README, 24 Dec 2026). The end
+    # slice gets 1.6 so that the outer sphere (half of it) stays divisible by 4 chunks.
+    SETTINGS = {s_: dict(n_int=int(1.5 * v_["n_int"]), n_end=int(1.6 * v_["n_end"]), n_ic=int(1.5 * v_["n_ic"]))
+                for s_, v_ in SETTINGS.items()}
+    few = [f"--{k_} {getattr(a, k_)} < {v_}" for k_, v_ in SETTINGS[a.settings].items()
+           if getattr(a, k_) is not None and getattr(a, k_) < v_]
+    if few:
+        raise SystemExit("--stage_base: a second stage needs at least 1.5 times the first stage's points per draw ("
+                         + ", ".join(few) + ")")
 NONSTD = [f"{k_}={getattr(a, k_)}" for k_, v_ in SETTINGS[a.settings].items() if getattr(a, k_) not in (None, v_)]
 for k_, v_ in SETTINGS[a.settings].items():
     if getattr(a, k_) is None:
