@@ -806,4 +806,7 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    works where each tile's sets keep the cluster counts, i.e. 2.0 times the points on 2 tiles. Probe 1607194
    (second stage, 2.0 times, --tiles 2, 750 iterations) against 1607166's seconds per iteration: if about half,
    run second stages with --tiles 2.
+   RESULT (20:30 UTC): 0.36 against 0.58 s per iteration, same numbers -> second stages at 2.0 times the points
+   run with `--tiles 2` (window 1 of the 2.0-times run: job 1607197 behind 1607166). OPEN: the second stage's line
+   search takes about 4 losses per iteration (first stage 1.2) - half its time; look at the step scale.
 
