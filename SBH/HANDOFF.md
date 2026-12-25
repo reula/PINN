@@ -809,4 +809,19 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    RESULT (20:30 UTC): 0.36 against 0.58 s per iteration, same numbers -> second stages at 2.0 times the points
    run with `--tiles 2` (window 1 of the 2.0-times run: job 1607209 behind 1607166). OPEN: the second stage's line
    search takes about 4 losses per iteration (first stage 1.2) - half its time; look at the step scale.
-
+85. (25 Dec, 15 UTC) GRADED (README "Second stage at twice the points, and width 80 to t = 4.25"; plots
+   `plots/2026-12-25/loss_second_stage_points2x.png`, `loss_width80_to_t425.png`): second stage at 2.0 times the
+   points (71000 per draw): best held 1.42e-10 / 2.34e-10 in windows 0 / 1 (first stage 5.74e-10 / 5.48e-10), the
+   jumping checks gone but for one or two isolated spikes per window. Width 80 finished to t = 4.25: behind width
+   60 to t = 1, level to 2.75, 1.3 - 3.2 times lower in the last six windows (one seed). IN FLIGHT on Clementina
+   (TRIES 119): the second stage over the hub's WHOLE two-hole run, `ax2_T425_d16_P02_rmin015_width60_stage2_points2x`
+   (jobs 1607582 + chained 1607583; 17 windows, 2.0 times the points, `--tiles 2`; about 1.5 h per window). The
+   hub run's window files were copied to Clementina's runs folder for it. GRADE as windows arrive: best held per
+   window against the hub run's (README table), then `--eval_geom` (horizons, Psi4) of the staged run against the
+   first stage - fetch its window files to the mini for that. Watcher: scratch `watch_cx_runs.sh` (pid 35230).
+   Hub single hole from the core-0.15 run: passed t = 11 (tau 7.56, inside the guard) and is in window 28 with the
+   thinned table, 0.32 s per iteration, best held 7e-11 to 3e-10 per window; the template mass fell from 1.020
+   (t = 6.75) to 0.979 (t = 11) - CHECK against the horizon mass when grading. Mendieta: nothing of ours queued;
+   the two single-hole continuations (14 windows each) are still NOT graded. NOT DONE: a second stage over a
+   single hole (--stage_base with --merge_from is untested); the second stage's line search (4 losses per
+   iteration).

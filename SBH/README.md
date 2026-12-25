@@ -5419,6 +5419,58 @@ line search asks about 4 losses per iteration (1010 - 1100 loss calls per 250 it
 280 value-and-gradients, 31 - 33 s; the first stage: 1.2 losses per iteration) - worth a look: more than half of
 its time is now the line search. `--tiles 2` is used from window 1 of the second stage on (job 1607209).
 
+**Second stage at twice the points, and width 80 to t = 4.25 (25 Dec 2026).**
+Two holes, core 0.15, on Clementina; best held loss per window (held points: 2000 + 250 + 500 + 125, fixed in the
+window; [loss_second_stage_points2x.png](plots/2026-12-25/loss_second_stage_points2x.png), the second stages drawn
+from iteration 16000 of each window, where they start):
+
+| run | points per draw (interior + end slice + hand-off + outer sphere) | iterations per window | window 0 (t 0 - 0.25) | window 1 (t 0.25 - 0.5) | checks above twice the running best, window 0 / 1 |
+|---|---|---|---|---|---|
+| width 60, first stage alone | 35500 (20000 + 5000 + 8000 + 2500) | 16000 | 5.74e-10 | 5.48e-10 | none |
+| width 60, twice the iterations | 35500 | 32000 | 5.98e-10 | - | none |
+| + second stage 6 x 60 at 1.0 times the points | 35500 | 16000 + 16000 | 1.56e-10 | stopped at 4000 (the rule) | 14 of 60 / - |
+| + second stage 6 x 60 at 2.0 times the points | 71000 (40000 + 10000 + 16000 + 5000) | 16000 + 16000 | **1.42e-10** | **2.34e-10** | 2 of 60 (3.3e-10, 1.4e-09) / 1 of 60 (1.4e-08) |
+
+1. Twice the points removes the overfitting of the draw almost entirely (14 jumping checks -> 2, and 1 in window
+   1); isolated spikes remain, one per window of size 10 to 60 times, and `--keep_best` passes over them.
+2. The gain over the first stage is 4.0 in window 0 and 2.3 in window 1 (whose hand-off target is the corrected
+   window 0). The training loss at the end: 1.34e-10 and 2.17e-10.
+3. Cost: 0.57 s per iteration on one tile (window 0), 0.32 on two tiles (window 1, `--tiles 2`) - the first
+   stage's 0.36 on one tile.
+
+Width 80 against width 60 over the whole two-hole run, best held loss per window, both at 35500 points per draw
+and 16000 iterations per window ([loss_width80_to_t425.png](plots/2026-12-25/loss_width80_to_t425.png)):
+
+| window | t | width 60, hub A30 (19580 parameters) | width 80, Clementina (34100 parameters) | width 60 / width 80 |
+|---|---|---|---|---|
+| 0 | 0 - 0.25 | 6.17e-10 | 6.97e-10 | 0.89 |
+| 1 | 0.25 - 0.5 | 6.24e-10 | 9.39e-10 | 0.66 |
+| 2 | 0.5 - 0.75 | 5.11e-10 | 7.89e-10 | 0.65 |
+| 3 | 0.75 - 1 | 5.01e-10 | 7.83e-10 | 0.64 |
+| 4 | 1 - 1.25 | 1.09e-09 | 1.19e-09 | 0.91 |
+| 5 | 1.25 - 1.5 | 1.50e-09 | 1.58e-09 | 0.95 |
+| 6 | 1.5 - 1.75 | 2.80e-09 | 2.27e-09 | 1.23 |
+| 7 | 1.75 - 2 | 2.65e-09 | 2.52e-09 | 1.05 |
+| 8 | 2 - 2.25 | 2.14e-09 | 2.47e-09 | 0.87 |
+| 9 | 2.25 - 2.5 | 1.59e-09 | 1.70e-09 | 0.93 |
+| 10 | 2.5 - 2.75 | 1.32e-09 | 1.30e-09 | 1.02 |
+| 11 | 2.75 - 3 | 1.60e-09 | 1.06e-09 | 1.51 |
+| 12 | 3 - 3.25 | 3.69e-09 | 1.14e-09 | 3.24 |
+| 13 | 3.25 - 3.5 | 1.95e-09 | 1.49e-09 | 1.31 |
+| 14 | 3.5 - 3.75 | 2.24e-09 | 1.05e-09 | 2.14 |
+| 15 | 3.75 - 4 | 1.80e-09 | 8.62e-10 | 2.08 |
+| 16 | 4 - 4.25 | 2.95e-09 | 1.09e-09 | 2.71 |
+
+Width 80 is behind in the first four windows (0.64 to 0.89), level from t = 1 to 2.75 (0.87 to 1.23), and ahead
+in the last six (1.3 to 3.2 times lower from t = 2.75; the late windows are where the holes approach and the
+width-60 loss rises). It costs 0.50 s per iteration against 0.36 and 29 GB against 15. One seed each: differences of 1.5 are
+within what two runs of the same settings show.
+
+Started (TRIES row 119): the second stage over the WHOLE two-hole run of the hub (core 0.15, width 60, t = 0 to
+4.25, 17 windows), `ax2_T425_d16_P02_rmin015_width60_stage2_points2x` (Clementina jobs 1607582, chained 1607583):
+correction 6 x 60, 2.0 times the points (71000 per draw), 16000 iterations per window, `--tiles 2`. Its window 0
+starts from held 6.66e-10 (the hub run's window 0 on this run's held points), eps = 2.58e-05.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
