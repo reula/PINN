@@ -1917,10 +1917,24 @@ for k in range(k0, a.N_window):
                     return out
                 return g
             fl, fvg = _timed(fl, "loss"), _timed(fvg, "vg")
+            if not hasattr(mb, "_sw_plain"):               # the accepted steps of the line search, per segment
+                mb._sw_plain, mb._sw_alphas = mb._strong_wolfe, []
+
+                def _sw(*aa, **kk):
+                    r_ = mb._sw_plain(*aa, **kk)
+                    mb._sw_alphas.append(float(r_[0]))
+                    return r_
+                mb._strong_wolfe = _sw
+            del mb._sw_alphas[:]
         w, qst = qn_segment(mb, fl, fvg, w, opts, Hq)
         if TM:
             print(f"  timing: segment {time.time() - TM['t0']:.1f} s; value-and-gradient {TM['vg'][0]} calls "
                   f"{TM['vg'][1]:.1f} s; loss {TM['loss'][0]} calls {TM['loss'][1]:.1f} s", flush=True)
+            al = np.sort(np.asarray(mb._sw_alphas))
+            if al.size:
+                print(f"  line search: {al.size} steps, accepted step 1 or longer in {int((al >= 1).sum())}; quantiles "
+                      f"10 / 50 / 90 %: {al[int(0.1 * al.size)]:.2e} / {al[al.size // 2]:.2e} / "
+                      f"{al[int(0.9 * al.size)]:.2e}; smallest {al[0]:.2e}", flush=True)
         it += a.n_change
         hp = {n: float(v) for n, v in parts_jit(Pof(w), win, held).items()}
         row = dict(window=k, iteration=it, seconds=round(time.time() - t_start, 1),
