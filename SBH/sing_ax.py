@@ -182,6 +182,11 @@ ap.add_argument("--stage_eps", type=float, default=0.0,
                      "the window (its rms residual), so that N2 is of order one")
 ap.add_argument("--stage_first_scale", type=float, default=3.0,
                 help="--stage_base: factor on the first-layer weights of N2 (the first stage's error varies faster than its solution)")
+ap.add_argument("--qn_scale_down", type=float, default=0.0, metavar="B",
+                help="quasi-Newton: when the accepted step makes b = s.B.s / y.s (about the step's length against the "
+                     "proposed one) smaller than B, the inverse Hessian is multiplied by b before its update "
+                     "(Crunch option scale_down_below). 0 = off. For second stages: without it their accepted steps are "
+                     "1e-6 - 1e-5 in every iteration (README, 25 Dec 2026)")
 ap.add_argument("--merge_from", default=None, metavar="RUN_DIR",
                 help="the single hole after the collision: ONE hole at the origin that continues the two-hole run RUN_DIR "
                      "from the end of its window --merge_window. u = B_mu(tau, r) + rho N + h: the table scaled to the mass "
@@ -1672,6 +1677,8 @@ if MERGE and not a.tfinal > T0M:
 mb = ns["_minimize_mod"]
 opts = {"maxiter": a.n_change, "gtol": 0.0, "update_method": "ssbroyden2", "initial_scale": True,
         "line_search": "wolfe", "c2": 0.9, "scale_invariant": True, "max_iter": 100, "alphamin": 1e-15}
+if a.qn_scale_down > 0:
+    opts["scale_down_below"] = a.qn_scale_down
 key = jax.random.PRNGKey(a.seed)
 P = P_init(jax.random.PRNGKey(a.seed + 1))
 prev, k0 = None, 0
@@ -1953,6 +1960,7 @@ for k in range(k0, a.N_window):
         print(f"  it {it:6d} {row['seconds']:7.0f} s  train {row['train']:.3e}  held {row['held']:.3e} ("
               + " ".join(f"{n} {hp[n]:.1e}" for n in PART_NAMES) + ")"
               + f"  qn {qst.get('n_update', '?')}/{qst.get('n_skip', '?')}/{qst.get('n_reset', '?')}"
+              + (f"/{qst.get('n_down', '?')} scaled down" if a.qn_scale_down > 0 else "")
               + (f"  z_c(t1) {float(traj(Pof(w), win, win[1])[0]):.6f}" if a.move else "")
               + (f"  mu(t1) {float(mu_of(Pof(w), win, win[1])[0]):.6f}" if a.tpl_mu else "")
               + (f"  peak mem {st['peak_bytes_in_use'] / 1e9:.2f} GB" if st and "peak_bytes_in_use" in st else ""),

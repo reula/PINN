@@ -54,6 +54,7 @@ UPDATE_METHODS = ("bfgs", "ssbroyden", "ssbroyden2", "score")
 # Feature flags for callers (check with getattr(module, NAME, False)).
 RESCALE_CARRIED = True   # options["rescale_carried"] (BH, PINN_LESSONS 17.4)
 SCALE_INVARIANT = True   # options["scale_invariant"] (Boson, PINN_LESSONS 18)
+SCALE_DOWN = True        # options["scale_down_below"] (SBH second stage, 2026-12-25)
 REUSE_FIRST_TRIAL = True # options["reuse_first_trial"] (Boson, Armijo only)
 
 
@@ -129,6 +130,13 @@ _bfgs_update_jit = jax.jit(_bfgs_update)
 def _ssbroyden_update_scaled(H, s, y, g_prev, alpha, sc):
     c = 1.0 / sc
     return c * _ssbroyden_update(H * sc, s, c * y, c * g_prev, alpha)
+
+
+@jax.jit
+def _ssbroyden_update_scaled_down(H, s, y, g_prev, alpha, sc, down):
+    # options["scale_down_below"]: the update of down * H, whose step along the same direction is alpha / down
+    c = 1.0 / sc
+    return c * _ssbroyden_update(H * (sc * down), s, c * y, c * g_prev, alpha / down)
 
 
 @jax.jit
@@ -501,6 +509,18 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
                         internal 1e-14 regularisers act at a relative level.
                         Without it, every update is skipped once y.s < 1e-14
                         (loss ~1e-12). Default False.
+        scale_down_below – (SSBroyden with scale_invariant; default 0 = off) the
+                        self-scaling of SSBroyden only ever scales H UP
+                        (tau <= 1). If H is over-scaled, every accepted step
+                        is a small fraction of the proposed one and only one
+                        direction per iteration is repaired (seen in the SBH
+                        second stage, 2026-12-25: accepted steps 1e-6 - 1e-5
+                        in every iteration, the correction starting from a
+                        zero last layer). With this option, when
+                        b = s.B.s / y.s (about the accepted step) is below
+                        the given value, H is first multiplied by b (the
+                        Oren-Luenberger scaling, applied one-sidedly), then
+                        updated; stats["n_down"] counts these iterations.
         reuse_first_trial – (Armijo only) evaluate the alpha = 1 trial with
                         fun_val_grad; if it passes Armijo, reuse its loss and
                         gradient (saves one forward pass). Default False.
@@ -529,6 +549,9 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
     initial_scale = bool(options.get('initial_scale', False))
     rescale_carried = bool(options.get('rescale_carried', False))
     scale_invariant = bool(options.get('scale_invariant', False))
+    scale_down_below = float(options.get('scale_down_below', 0.0))
+    if scale_down_below > 0.0 and not (scale_invariant and update_method in ('ssbroyden2', 'ssbroyden')):
+        raise ValueError("scale_down_below needs update_method 'ssbroyden2' and scale_invariant")
     reuse_first   = bool(options.get('reuse_first_trial', False))
     collect_stats = bool(options.get('collect_stats', True))
     score_eta     = float(options.get('score_eta',     0.1))
@@ -621,7 +644,7 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
     nit  = 0
     eps  = 1e-14
     n_update = n_skip = n_first = 0
-    n_full = n_reset = 0
+    n_full = n_reset = n_down = 0
     h_scale = 1.0
     lam_hist, curv_hist, mu_hist = [], [], []
 
@@ -694,7 +717,11 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
             if scale_invariant:
                 if ys_upd > thr:
                     c = 1.0 / sc
-                    if update_method in ('ssbroyden2', 'ssbroyden', 'score'):
+                    b_k = (-alpha * float(jnp.dot(s, g)) / ys_upd) if (scale_down_below > 0.0 and it > 0) else 1.0
+                    if 0.0 < b_k < scale_down_below:
+                        H = _ssbroyden_update_scaled_down(H, s, y_upd, g, alpha, sc, b_k)
+                        n_down += 1
+                    elif update_method in ('ssbroyden2', 'ssbroyden', 'score'):
                         H = _ssbroyden_update_scaled(H, s, y_upd, g, alpha, sc)
                     else:
                         H = _bfgs_update_scaled(H, s, y_upd, sc)
@@ -710,7 +737,7 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
 
     stats = {"n_iter": nit, "n_update": n_update, "n_skip": n_skip, "n_first": n_first,
              "lam_med": _median(lam_hist), "curv_med": _median(curv_hist),
-             "h_scale": h_scale, "n_reset": n_reset}
+             "h_scale": h_scale, "n_reset": n_reset, "n_down": n_down}
     if use_score:
         stats["mu_mean"] = float(sum(mu_hist) / len(mu_hist)) if mu_hist else float('nan')
 
