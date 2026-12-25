@@ -54,7 +54,8 @@ UPDATE_METHODS = ("bfgs", "ssbroyden", "ssbroyden2", "score")
 # Feature flags for callers (check with getattr(module, NAME, False)).
 RESCALE_CARRIED = True   # options["rescale_carried"] (BH, PINN_LESSONS 17.4)
 SCALE_INVARIANT = True   # options["scale_invariant"] (Boson, PINN_LESSONS 18)
-SCALE_DOWN = True        # options["scale_down_below"] (SBH second stage, 2026-12-25)
+SCALE_DOWN = True        # options["scale_down_below"] (SBH second stage, 2026-12-25; tried, not adopted)
+FIRST_ALPHA = True       # options["first_alpha"] (SBH second stage, 2026-12-25)
 REUSE_FIRST_TRIAL = True # options["reuse_first_trial"] (Boson, Armijo only)
 
 
@@ -509,6 +510,21 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
                         internal 1e-14 regularisers act at a relative level.
                         Without it, every update is skipped once y.s < 1e-14
                         (loss ~1e-12). Default False.
+        first_alpha   – if True, the first update after a rescaling of H
+                        (initial_scale: I -> c I; rescale_carried: H -> c H)
+                        is given the step in units of the RESCALED matrix,
+                        alpha / c. The step was taken with the matrix before
+                        the rescaling, s = -alpha H_old g, and SSBroyden reads
+                        s.B.s = -alpha s.g, which holds for the rescaled
+                        matrix only with alpha / c. Without it b = s.B.s / y.s
+                        comes out c times too large and the self-scaling
+                        multiplies H by about c once more: harmless for
+                        c ~ 1, but in the SBH second stage (u1 + eps N2,
+                        eps ~ 5e-5, c ~ 1 / eps^2) the inverse Hessian started
+                        about 1e13 times too large, never recovered (tau <= 1
+                        only scales up), and every accepted step was 1e-6 -
+                        1e-5 of the proposed one (2026-12-25). Default False
+                        (the historical behaviour).
         scale_down_below – (SSBroyden with scale_invariant; default 0 = off) the
                         self-scaling of SSBroyden only ever scales H UP
                         (tau <= 1). If H is over-scaled, every accepted step
@@ -550,6 +566,7 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
     rescale_carried = bool(options.get('rescale_carried', False))
     scale_invariant = bool(options.get('scale_invariant', False))
     scale_down_below = float(options.get('scale_down_below', 0.0))
+    first_alpha   = bool(options.get('first_alpha', False))
     if scale_down_below > 0.0 and not (scale_invariant and update_method in ('ssbroyden2', 'ssbroyden')):
         raise ValueError("scale_down_below needs update_method 'ssbroyden2' and scale_invariant")
     reuse_first   = bool(options.get('reuse_first_trial', False))
@@ -684,6 +701,7 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
             thr = eps * sc if sc > 0.0 else math.inf
         else:
             sc, thr = 1.0, eps
+        alpha_upd = alpha                # the step in units of the matrix the update is applied to
         if it == 0 and ys <= thr:
             # H (e.g. carried over as initial_H from a previous, differently
             # -sampled call) fails the curvature condition on its very first
@@ -703,6 +721,8 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
                 yy = float(jnp.dot(y_upd, y_upd))
                 if yy > (0.0 if scale_invariant else eps):
                     H = (ys_upd / yy) * H
+                    if first_alpha:
+                        alpha_upd = alpha * yy / ys_upd
             elif it == 0 and rescale_carried:
                 # Carried-over H (e.g. after a resample): restore its scale
                 # to the new point set's curvature, y.s / y.H.y.
@@ -710,6 +730,8 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
                 if yHy > (0.0 if scale_invariant else eps) and ys_upd > thr:
                     h_scale = ys_upd / yHy
                     H = h_scale * H
+                    if first_alpha:
+                        alpha_upd = alpha / h_scale
             if ys_upd > thr:
                 n_update += 1
             else:
@@ -722,11 +744,11 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
                         H = _ssbroyden_update_scaled_down(H, s, y_upd, g, alpha, sc, b_k)
                         n_down += 1
                     elif update_method in ('ssbroyden2', 'ssbroyden', 'score'):
-                        H = _ssbroyden_update_scaled(H, s, y_upd, g, alpha, sc)
+                        H = _ssbroyden_update_scaled(H, s, y_upd, g, alpha_upd, sc)
                     else:
                         H = _bfgs_update_scaled(H, s, y_upd, sc)
             elif update_method in ('ssbroyden2', 'ssbroyden', 'score'):
-                H = _ssbroyden_update_jit(H, s, y_upd, g, alpha)
+                H = _ssbroyden_update_jit(H, s, y_upd, g, alpha_upd)
             else:
                 H = _bfgs_update_jit(H, s, y_upd)
         x, g, f = x_new, g_new, f_new

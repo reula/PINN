@@ -182,6 +182,10 @@ ap.add_argument("--stage_eps", type=float, default=0.0,
                      "the window (its rms residual), so that N2 is of order one")
 ap.add_argument("--stage_first_scale", type=float, default=3.0,
                 help="--stage_base: factor on the first-layer weights of N2 (the first stage's error varies faster than its solution)")
+ap.add_argument("--qn_first_alpha", action="store_true",
+                help="quasi-Newton: the first update of every window is given the step in units of the matrix it has just "
+                     "rescaled (Crunch option first_alpha). Without it a second stage starts with an inverse Hessian "
+                     "about 1e13 times too large and never recovers (README, 25 Dec 2026)")
 ap.add_argument("--qn_scale_down", type=float, default=0.0, metavar="B",
                 help="quasi-Newton: when the accepted step makes b = s.B.s / y.s (about the step's length against the "
                      "proposed one) smaller than B, the inverse Hessian is multiplied by b before its update "
@@ -1679,6 +1683,8 @@ opts = {"maxiter": a.n_change, "gtol": 0.0, "update_method": "ssbroyden2", "init
         "line_search": "wolfe", "c2": 0.9, "scale_invariant": True, "max_iter": 100, "alphamin": 1e-15}
 if a.qn_scale_down > 0:
     opts["scale_down_below"] = a.qn_scale_down
+if a.qn_first_alpha:
+    opts["first_alpha"] = True
 key = jax.random.PRNGKey(a.seed)
 P = P_init(jax.random.PRNGKey(a.seed + 1))
 prev, k0 = None, 0
@@ -1930,6 +1936,15 @@ for k in range(k0, a.N_window):
                 def _sw(*aa, **kk):
                     r_ = mb._sw_plain(*aa, **kk)
                     mb._sw_alphas.append(float(r_[0]))
+                    mb._sw_n = getattr(mb, "_sw_n", 0) + 1
+                    if str(mb._sw_n) in os.environ.get("SING_AX_LS_SCAN", "").split(","):   # debug: the loss along
+                        fv_, x_, f_, g_, p_ = aa[0], aa[2], float(aa[3]), aa[4], aa[5]      # this step's direction
+                        d0_ = float(jnp.dot(g_, p_))
+                        print(f"  line scan at step {mb._sw_n}: loss {f_:.6e}, slope {d0_:.3e}, |g| "
+                              f"{float(jnp.linalg.norm(g_)):.3e}, |p| {float(jnp.linalg.norm(p_)):.3e}, accepted "
+                              f"{float(r_[0]):.2e}; alpha: (loss - loss0) / loss0, the same by the slope alone", flush=True)
+                        for a_ in 10.0 ** np.arange(-10.0, 0.6, 0.5):
+                            print(f"    {a_:.1e}: {(float(fv_(x_ + a_ * p_)) - f_) / f_:+.3e}  {a_ * d0_ / f_:+.3e}", flush=True)
                     return r_
                 mb._strong_wolfe = _sw
             del mb._sw_alphas[:]
