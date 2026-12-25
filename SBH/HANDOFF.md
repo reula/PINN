@@ -825,3 +825,34 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    the two single-hole continuations (14 windows each) are still NOT graded. NOT DONE: a second stage over a
    single hole (--stage_base with --merge_from is untested); the second stage's line search (4 losses per
    iteration).
+86. (25 Dec, 19 UTC) The user: "Produce plots for the longest runs. Finish 5. Look whether to send more jobs from the
+   other clusters to Clementina if we gain time", then "The fits don't look right" and "Are we continuing runs
+   which started with only 4000 iterations or they start with the 16000?" (answer: everything in flight descends
+   from the core-0.15 two-hole run, 16000 iterations from t = 0; the two Mendieta single holes of 4000-iteration
+   parents are graded and CLOSED - their horizons end above M_ADM). README "The four longest runs plotted ...".
+   (a) Plots `plots/2026-12-25/single_hole_long_runs.png` (new `tools/plot_ax_single_hole.py`),
+   `loss_single_hole_long_runs.png`, `psi4_single_hole_long_runs.png`. Core-0.15 single hole at t = 11.75: horizon
+   mass 1.01948 steady to 1e-05 while the template mass wanders 1.020 -> 0.972 (mu is not a mass); the horizon
+   leaves roundness again after t = 9 (+3.3e-03, rising; a mode fit predicts a maximum near t = 12.8 and round near
+   17.7 - weak, CHECK with the new windows); Hawking mass at r = 20 falls 1.0205 -> 1.0161 (the far zone is the
+   weak part). (b) Psi_4: the first oscillation after the collision is about twice as fast as the l = 2
+   quasinormal mode (extremum to next extremum 4.4 - 5.2 against 8.58 at r = 3, 5); the old fits (two numbers on
+   1.5 of time) meant nothing; `plot_ax_psi4.py --qnm` now needs half a period after the extremum. OPEN: burst and
+   near field, or a wave that is too fast? Decided by r = 8 - 20 to t = 20. (c) THE SECOND STAGE'S OPTIMISER WAS
+   BROKEN: after the first step the rescaled identity gets an update with the unrescaled step length, the inverse
+   Hessian starts about 1e13 too large and SSBroyden cannot shrink it (accepted steps 1e-06 - 1e-05, 4 losses per
+   iteration). Fix: `sing_ax.py --qn_first_alpha` (Crunch option `first_alpha`, off by default so that first
+   stages stay as they were): on Clementina half the iterations to a given loss and 0.19 against 0.26 s per
+   iteration; whether the END value is lower is being measured (TRIES 122 against 119). Rejected:
+   `--qn_scale_down` (flat loss on the cluster). Debug: `SING_AX_TIMING=1` prints the accepted steps,
+   `SING_AX_LS_SCAN=1,2,10` the loss along those steps' directions; mini reproduction scratch `ck/real_stage.sh`.
+   The Stationary project's second stages use the same optimiser and the same zero last layer: they may have the
+   same fault (NOT checked; another session's project). (d) `--stage_base` with `--merge_from` works, also from a
+   two-hole run that is itself a second stage. (e) ON CLEMENTINA NOW (watcher scratch `watch_cx_runs.sh`): row 119
+   (two-hole second stage without the fix, jobs 1607582 + 1607583), row 122 (the same with the fix, 1607767), row
+   120 (the single hole's first stage from t = 11.75 to 20, 0.16 s per iteration against the hub's 0.28, job
+   1607738; the hub copy runs on as the fallback), row 121 (second stage over the single hole t = 4 to 11 with the
+   fix, 1607766; probe 1607747 ends by itself). NEXT: compare rows 122 and 119 window by window and cancel the
+   loser; when the two-hole second stage has window 15, start the single hole's second stage from it
+   (`--merge_from` that run); `--eval_geom` of the staged runs (Hawking mass at r = 12 - 20, Psi_4) against the
+   first stage; grade the single hole's new windows (roundness prediction, Psi_4 at r = 8).

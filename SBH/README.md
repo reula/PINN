@@ -5471,6 +5471,152 @@ Started (TRIES row 119): the second stage over the WHOLE two-hole run of the hub
 correction 6 x 60, 2.0 times the points (71000 per draw), 16000 iterations per window, `--tiles 2`. Its window 0
 starts from held 6.66e-10 (the hub run's window 0 on this run's held points), eps = 2.58e-05.
 
+**The four longest runs plotted; the Mendieta single holes graded; the single hole moved to Clementina (25 Dec
+2026, 18 UTC).** The user: "Produce plots for the longest runs. Finish 5. Look whether to send more jobs from the
+other clusters to Clementina if we gain time." The four longest runs are single holes after a collision (all
+width 60, 16000 iterations per window, core 0.5, hand-off sphere 0.6, 35500 points per draw = 20000 interior +
+5000 end slice + 8000 hand-off + 2500 outer sphere):
+
+| single hole | parent (two holes, momentum 0.2) | machine | points per draw | t | windows | best held per window, first -> typical late | horizon M_irr, first -> last | M_ADM of the data | C_polar / C_equator - 1 at the end |
+|---|---|---|---|---|---|---|---|---|---|
+| `axm_from_d16c015_P02_t4_core05_iters16000` | 1.6 apart, core 0.15, 16000 iterations | hub (running to t = 20) | 35500 | 4 - 11.75 | 31 | 3.5e-09 -> 7.5e-11 to 3e-10 | 1.01680 -> 1.01947 | 1.020149 | +3.3e-03 |
+| `axm_from_d16i16000_P02_t4_core05_iters16000` | 1.6 apart, core 0.05, 16000 iterations (the main run) | hub | 35500 | 4 - 10 | 24 | 7.8e-09 -> 1.2e-10 to 3.7e-10 | 1.01695 -> 1.01921 | 1.020149 | +1.4e-03 |
+| `axm_from_d16_P02_t3_rs06_core05_iters16000` | 1.6 apart, core 0.05, 4000 iterations | Mendieta | 35500 | 3 - 6.5 | 14 | 8.4e-08 -> 2.3e-09 | 1.01060 -> 1.02082 | 1.020149 | +6.2e-03 |
+| `axm_from_d12_P02_t2_rs06_core05_iters16000` | 1.2 apart, core 0.05, 4000 iterations | Mendieta | 35500 | 2 - 5.5 | 14 | 3.5e-08 -> 5e-10 to 1.1e-09 | 1.00469 -> 1.01491 | 1.013985 | +6.5e-03 |
+
+Plots (`plots/2026-12-25/`): [single_hole_long_runs.png](plots/2026-12-25/single_hole_long_runs.png) (new tool
+`tools/plot_ax_single_hole.py OUT.png "LABEL=RUN/geom.npz[,M_ADM]" ...`: horizon mass, roundness of the horizon,
+trained template mass beside the horizon mass, Hawking masses at r = 5, 12, 20),
+[loss_single_hole_long_runs.png](plots/2026-12-25/loss_single_hole_long_runs.png),
+[psi4_single_hole_long_runs.png](plots/2026-12-25/psi4_single_hole_long_runs.png); the two 16000-iteration
+lineages side by side with their two-hole parts in `plots/core_compare_latest/` (redrawn to t = 11.75).
+
+1. **The two Mendieta continuations (TRIES rows 104, 105) are graded.** Best held per window, from the 4000-iteration
+   run 1.6 apart at t = 3: 8.4e-08, 2.3e-08, 1.1e-08, 7.0e-09, 5.0e-09, 4.3e-09, 3.4e-09, 2.7e-09, 2.8e-09,
+   2.6e-09, 2.4e-09, 2.5e-09, 2.4e-09, 2.3e-09; from the run 1.2 apart at t = 2: 3.5e-08, 8.1e-09, 3.3e-09, 1.6e-09,
+   1.2e-09, 9.4e-10, 7.2e-10, 6.1e-10, 5.5e-10, 6.8e-10, 5.0e-10, 8.5e-10, 1.1e-09, 5.4e-10. Both stay 10 - 30
+   times above the single holes of the 16000-iteration parents (1e-10 to 3e-10), and both horizons end ABOVE the
+   ADM mass of their data, which no horizon can: 1.02082 against 1.020149 (+0.07 %, still rising at t = 6.5) and
+   1.01491 against 1.013985 (+0.09 %, flat from t = 4.5). The 16000-iteration lineages end below it (1.01947,
+   1.01921: 0.07 % and 0.09 % below). The 4000-iteration parents are the cause (known since 18 Dec: wrong past
+   t = 3.25); these two runs are closed, nothing follows from them.
+2. **The trained template mass is not the hole's mass** (the check owed since the report of 25 Dec, 15 UTC). In
+   the core-0.15 single hole the template mass mu goes 1.0201 (t = 4.25), 1.027 (t = 8), 0.9724 (t = 11.75), while
+   the horizon mass stays at 1.01948 from t = 7 to 11.75 within 1e-05. In the other runs mu wanders further (main
+   run's single hole 1.021 -> 1.113 -> 1.034; Mendieta: 1.021 -> 1.309 and 1.013 -> 0.942) with horizons as steady.
+   mu is a parameter of the ansatz that the network compensates; it is not to be read as a mass.
+3. **The horizon leaves roundness again after t = 9, the same in both 16000-iteration lineages.** C_polar /
+   C_equator - 1 of the core-0.15 single hole: +9.8e-02 (t = 4), +1.2e-02 (6), +2.5e-03 (7), crosses 1 at t = 7.75,
+   -4e-04 near 8.3, crosses again at t = 9.0, then +1.3e-03 (10), +2.6e-03 (11), +3.3e-03 (11.75), still rising
+   and flattening; the main run's single hole draws the same curve to t = 10 (+1.4e-03). Any cross-section of a
+   Schwarzschild horizon is round, so this is either a ringing of the horizon or an error. From t = 9 the curve
+   is fitted by the l = 2 quasinormal mode of a hole of mass 1.0195 (frequency 0.3665, damping 0.0873, both fixed;
+   amplitude and start fitted) with rms 9e-05 on a signal of 3.3e-03; but the stretch is a sixth of a period, and
+   a fit with free frequency gives another answer. The fit PREDICTS a maximum of 3.5e-03 near t = 12.8 and a
+   return to round near t = 17.7: to check as the windows to t = 20 arrive. If it keeps growing instead, it is a
+   drift.
+4. **Hawking mass outside still drifts down** (known for the main run's single hole): core-0.15 single hole, at
+   r = 20: 1.02055 (t = 4) -> 1.01614 (t = 11.75), at r = 12: 1.0203 -> 1.0183, at r = 5: 1.0197 -> 1.0195, with a
+   sawtooth of the window length at r = 20. No radiation of the collision has reached r = 20 by t = 11.75, so
+   0.4 % of the mass is lost there by error: the far zone, where Psi_4 is to be read at t = 20 - 25, is the
+   weakest part of the solution. It is the first thing to look at in a second stage of the single hole.
+5. **A second stage over a single hole works** (`--stage_base` together with `--merge_from`; nothing had to be
+   changed). Mini checks (width 20, 100 iterations per window, single hole from the two-hole test run at t = 0.5,
+   two windows; scratch `ck/stm.sh`): second stage of window 0 held 6.81e-03 -> 4.88e-03; window 1 with the
+   hand-off from the corrected window 0, 9.82e-04 -> 4.81e-04; resume ("resumed after window 1"); `--eval_geom`
+   writes its file; and the hand-off of window 0 from a two-hole run that is ITSELF a second stage
+   (`--merge_from` of a run with a correction: its window files carry the correction, `net_N` adds it) runs,
+   6.70e-03 -> 5.26e-03. So the chain "corrected two holes -> corrected single hole" is available.
+6. **The second stage's line search** (4 losses per iteration on Clementina against 1.2 in the first stage).
+   `SING_AX_TIMING=1` now also prints the accepted steps of the line search per segment (how many at 1 or longer,
+   the 10 / 50 / 90 % quantiles, the smallest). At mini size the excess does not show (first stage 58 and 46 loss
+   calls per 50 iterations, second stage 78 and 67; median accepted step 0.5 against 0.4), so it is measured on
+   Clementina in the probe below.
+   MEASURED there (second stage over the single hole's window 0, 71000 points per draw on two tiles, probe
+   1607739): 250 line searches per segment, the accepted step 1 or longer in NONE of them; quantiles 10 / 50 /
+   90 %: 1e-06 / 1e-05 / 1.5e-05; 3.3 - 4.3 loss calls and 1.1 - 1.5 value-and-gradients per iteration. The
+   quasi-Newton direction is five to six orders too long in every iteration.
+   **The cause** (found on the mini, which reproduces it with the hub's window files at mini point counts; scratch
+   `ck/real_stage.sh`; `SING_AX_LS_SCAN=1,2,3,10,100` prints the loss along the direction of those steps): the
+   correction starts with a zero last layer, so the first step is along a gradient of norm 1.5e-09 and stops at
+   the line search's largest step (1000) with the loss still falling linearly. The optimiser then rescales the
+   identity to c I, c = y.s / y.y (about 1 / eps^2, 1e+07 here), and hands the SSBroyden update the step length
+   1000 as if it had been taken with c I; the update reads s.B.s = -alpha s.g, c times too large, and its
+   self-scaling multiplies the matrix by about c once more. The second direction is 7e+11 long for a gradient of
+   1.5e-09 (the loss along it: +4e+06 times itself at 1e-10 of the step, not a number from 1e-05 on), and
+   SSBroyden's scaling factor is at most 1: it can enlarge the matrix, never shrink it, so only the one direction
+   of each step is repaired. In the first stage c is of order 1 and nothing shows.
+   **Tried and rejected:** `--qn_scale_down B` (Crunch option `scale_down_below`: multiply the matrix by b =
+   s.B.s / y.s when b < B before the update). At mini size (width 20, 600 iterations) it helps (held 9.8e-05
+   against 1.73e-04, median accepted step 1); on Clementina (probe 1607746, B = 0.1) the accepted steps jump
+   between 5e-05 and 16 and the loss does not move: held 3.484e-09, 3.485e-09, 3.477e-09, 3.474e-09, 3.438e-09 at
+   250, 500, 1000, 1500, 3000 against 3.218e-09, 3.124e-09, 3.014e-09, 2.671e-09, 2.401e-09 without. It treats
+   the symptom; the option stays in the code, off.
+   **The fix:** `--qn_first_alpha` (Crunch option `first_alpha`, default off = the historical behaviour): the
+   first update after a rescaling gets the step in units of the rescaled matrix, alpha / c. On the mini
+   reproduction (width 60, 71000 -> 3000 + 400 + 600 + 200 points): the second direction is 0.025 long and the
+   full step is accepted; over 250 iterations the accepted step is 1 or longer in 100, quantiles 0.29 / 0.49 / 1,
+   389 loss calls against 1111; held at 250: 3.205e-09 against 3.236e-09 (at these point counts the loss says
+   little). Measured on Clementina: below.
+   Clementina, the same window (probe 1607747, `--qn_first_alpha`, against 1607739 without; second stage over
+   the single hole's window 0, t = 4 to 4.25, 71000 points per draw, two tiles; the first stage's best held there:
+   3.5e-09):
+
+   | iteration | held, without | held, with `--qn_first_alpha` |
+   |---|---|---|
+   | 250 | 3.218e-09 | 3.146e-09 |
+   | 500 | 3.124e-09 | 3.055e-09 |
+   | 1000 | 3.014e-09 | 2.513e-09 |
+   | 1500 | 2.671e-09 | 2.385e-09 |
+   | 2000 | 2.507e-09 | 2.348e-09 |
+   | 2750 | 2.423e-09 | 2.317e-09 |
+   | 4500 | 2.332e-09 | |
+   | 8750 | 2.208e-09 | |
+
+   With the fix the loss reaches at iteration 1000 what took 2000 without, at 0.19 s per iteration against 0.26
+   (fewer loss evaluations); accepted steps 0.2 / 0.4 / 1 (quantiles) in the first 1000 iterations. Both runs
+   then flatten near 2.3e-09: in this window (the hand-off from the two holes) the second stage gains about 1.5,
+   whatever the optimiser, and the accepted steps of the fixed run shrink again to 0.02 / 0.06 / 0.17 by iteration
+   2750. What is left is the hand-off term (9e-10), the end slice (8e-10) and the Einstein part (6e-10).
+   Whether the fix LOWERS the end value is not known from this window; the two runs of item 8 will show it.
+7. **The quasinormal-mode fits on the Psi_4 plots were not right** (the user, 25 Dec: "The fits don't look right").
+   The dotted curves kept the frequency and damping of the l = 2 mode and fitted two numbers from the pulse's
+   extremum on, with as little as 1.5 of time after it, where two numbers fit anything. With the data to
+   t = 11.75 the pulse itself can be timed, and it is about twice as fast as the mode:
+
+   | run | radius | extremum of r Re Psi_4 (l = 2) at t | to the next zero (mode: 4.29) | to the next extremum (mode: 8.58) | fixed-mode fit, rms misfit / amplitude |
+   |---|---|---|---|---|---|
+   | core 0.15 | 3 | 3.40 | 2.18 | 4.60 | 0.14 |
+   | core 0.15 | 5 | 5.75 | 2.42 | 5.17 | 0.05 (0.35 of a period) |
+   | core 0.05 | 3 | 3.50 | 2.05 | 4.40 | 0.10 |
+   | core 0.05 | 5 | 5.65 | 2.50 | not reached | |
+
+   So the first oscillation after the collision is NOT the fundamental mode at r = 3 and 5. Either it is the
+   burst of the collision (with the near field of the two holes, at radii 3 to 5 masses) and the mode shows only
+   later and further out, or the network's wave is too fast; the data to t = 20 at r = 8 to 20 decide (after its
+   peak the mode gives a second trough 8.6 later). `tools/plot_ax_psi4.py --qnm` now draws the mode only at
+   radii with at least HALF A PERIOD of data after the extremum (none yet; r = 3 from t = 12), writes the misfit
+   into the legend, and prints the two times of the table. A fit with free frequency and damping has several
+   answers on this stretch (0.47 / 0.12 and 0.15 / 0.32 at r = 3) and is not used. The same caution holds for
+   the roundness fit of item 3.
+8. **To Clementina** (the user: "send more jobs from the other clusters to Clementina if we gain time"). The only
+   run of ours on another machine is the hub's single hole. Probe (1607732, `testing`): its window 31 at 0.16 s
+   per iteration on one tile against the hub's 0.28 (1.75 times faster), held at iteration 2000: 7.80e-10 (hub
+   7.81e-10). Its windows 0 - 30 were copied and the run goes on there as
+   `axm_from_d16c015_P02_t4_core05_iters16000_clementina` (job 1607738, TRIES row 120): 33 windows of 0.71 h,
+   t = 20 about 26 Dec 18 UTC; the hub copy, at 1.24 h per window (about 27 Dec 11 UTC), runs on as the fallback.
+   Mendieta has nothing of ours queued. Running there now, all at 16000 iterations per window:
+
+   | run on Clementina | what | points per draw | tiles | s per iteration | job |
+   |---|---|---|---|---|---|
+   | `ax2_T425_d16_P02_rmin015_width60_stage2_points2x` | second stage over the two-hole run, t = 0 to 4.25 (row 119), without the fix; windows 0, 1: 1.51e-10, 2.51e-10 (first stage 6.17e-10, 6.24e-10) | 71000 (2.0 times) | 2 | 0.36 | 1607582, then 1607583 |
+   | `ax2_T425_d16_P02_rmin015_width60_stage2_points2x_firstalpha` | the same with `--qn_first_alpha` (row 122): does the fix lower the end value? | 71000 (2.0 times) | 2 | | 1607767 |
+   | `axm_from_d16c015_P02_t4_core05_iters16000_clementina` | the single hole, first stage, t = 11.75 to 20 (row 120) | 35500 | 1 | 0.16 | 1607738 |
+   | `axm_from_d16c015_P02_t4_core05_stage2_points2x_firstalpha` | second stage over the single hole, t = 4 to 11, hand-off from the two-hole FIRST stage, with the fix (row 121) | 71000 (2.0 times) | 2 | 0.19 | 1607766 |
+
+   The single hole's second stage that follows the CORRECTED two holes (`--merge_from` the two-hole second stage,
+   checked in item 5) can start when that run has its window 15 (t = 4), about 26 Dec 16 UTC.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
