@@ -5895,6 +5895,12 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    not of the circumference measure.
 9. Next checks on the run to t = 28: the horizon's next zero (an undamped period of 15.2 puts it near t = 24.3) and
    Psi_4 at r = 5 and 8 over a full period.
+   UPDATE 26 Dec 16:45 UTC (windows to t = 22.25): the horizon's C_polar / C_equator - 1 had its minimum,
+   -3.58e-03, at t = 20.5 (7.7 after the maximum of +3.72e-03) and has turned back: -3.52e-03 (21), -3.33e-03
+   (21.5), -3.02e-03 (22), -2.83e-03 (22.25) - still the undamped curve of period 15.2. Horizon mass 1.019297 at
+   t = 22.25. Hawking mass at r = 20 rising again: 1.01533 (16.5) -> 1.01793 (22.25). r Psi_4 (l = 2) at r = 8:
+   -0.0118 (t = 22), -0.0120 (22.25), flattening - against its peak of +0.0275 at t = 14.92 a ratio of 0.44 if
+   this is the extremum (the mode: 0.47, 8.58 after the peak); r = 12: +0.0106 and falling after its peak.
 10. **Three one-stage test runs for the horizon's undamped oscillation** (26 Dec 15:30 UTC, Clementina, TRIES rows
    128 - 130). Each is the single hole of row 113 again from t = 4 to 11 (28 windows, 16000 iterations per window
    as in the baseline's windows 0 - 27 so that only the tested thing differs, 35500 points per draw, one tile)

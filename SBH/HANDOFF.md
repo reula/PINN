@@ -932,3 +932,7 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    0.7, for width80 `--hidden 80`), compare C_polar / C_equator - 1 and the l = 2 part of the Kretschmann scalar
    on the horizon with row 120's; loss plots (`plot_1d_loss.py`, `plot_ax_window_best.py`). The watcher follows
    the four runs.
+   ADDED 26 Dec 16:45 UTC: row 120 at window 73 (t = 22.25): roundness minimum -3.58e-03 at t = 20.5, turning back
+   (README item 9, update). Test runs after 2 h: template mass fixed 0.155 s per iteration (windows 0, 1: 6.06e-09,
+   1.21e-09), core 0.7 0.174 (1.56e-09, 6.04e-10), width 80 0.36 (3.38e-09; 97 min per window: 28 windows will
+   not fit in 48 h, it resumes on resubmission). Baseline's windows 0, 1: 3.49e-09, 8.18e-10.
