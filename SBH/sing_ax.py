@@ -225,6 +225,9 @@ ap.add_argument("--stage_early", type=float, nargs=2, default=(2000, 0.8), metav
                 help="the early test of a second stage: after IT iterations the held loss must be below RATIO times "
                      "its value at the start (the recipe: 2000, 0.8)")
 ap.add_argument("--stage_tries", type=int, default=5, help="--two_stage: initialisations tried when the early test fails")
+ap.add_argument("--stage_stall", action="store_true",
+                help="--two_stage: the stall rule of --stall for the SECOND stage (--stall alone is then for the "
+                     "first; --stage_iters is the cap)")
 ap.add_argument("--stall", action="store_true",
                 help="a window ends when its training loss has stalled: train(n) >= 0.9 train(n - 2000) at two "
                      "consecutive checks 1000 iterations apart (the training loss at the end of a draw's segment; no "
@@ -505,7 +508,7 @@ def load_run(run_dir, window=-1):
     skip = {"help", "out", "resume", "eval_geom", "self_check", "merge_from", "merge_window", "merge_rs", "merge_tau",
             "fit_tpl", "fit_rs", "fit_n", "fit_only", "ckpt_every", "ew_algebra", "stage_base", "tiles",
             "two_stage", "stage_hidden", "stage_layers", "stage_iters", "stage_points", "stage_early", "stage_tries",
-            "stage_rule", "stall", "iters_change"}             # how it was trained is not its ansatz (a correction is in its file)
+            "stage_rule", "stall", "stage_stall", "iters_change"}             # how it was trained is not its ansatz (a correction is in its file)
     for act in ap._actions:
         if act.dest in skip or cfg.get(act.dest) is None:
             continue
@@ -1821,6 +1824,8 @@ if a.two_stage:
                stage_eps=a.stage_eps, stage_tries=a.stage_tries, stage_early=list(a.stage_early))
 if a.stall:
     SET.update(stall=True)
+if a.stage_stall:
+    SET.update(stage_stall=True)
 print(f"settings: {a.settings}" + (f" NON-STANDARD ({', '.join(NONSTD)})" if NONSTD else "")
       + f" | points per draw: interior {a.n_int}, end slice {a.n_end}, hand-off slice {a.n_ic}, outer sphere "
         f"{max(a.n_end // 2, 8)} | held {a.n_held} | {a.iters} iterations per window, new draw every {a.n_change} | "
@@ -2142,7 +2147,7 @@ for k in range(k0, a.N_window):
                         restart = True
                         break
                 TR[it] = (row["train"], qst.get("n_reset", 0))
-                if a.stall and it % 1000 == 0 and it >= 3000:
+                if (a.stage_stall if ph == 2 else a.stall) and it % 1000 == 0 and it >= 3000:
                     ok = lambda n: (all(m in TR for m in range(n - 2000, n + 1, a.n_change))
                                     and TR[n][0] >= 0.9 * TR[n - 2000][0]
                                     and not any(TR[m][1] for m in range(n - 2000 + a.n_change, n + 1, a.n_change)))  # noqa: E731
