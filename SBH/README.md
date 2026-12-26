@@ -5901,6 +5901,22 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    t = 22.25. Hawking mass at r = 20 rising again: 1.01533 (16.5) -> 1.01793 (22.25). r Psi_4 (l = 2) at r = 8:
    -0.0118 (t = 22), -0.0120 (22.25), flattening - against its peak of +0.0275 at t = 14.92 a ratio of 0.44 if
    this is the extremum (the mode: 0.47, 8.58 after the peak); r = 12: +0.0106 and falling after its peak.
+   WHY THE HORIZON'S OSCILLATION IS JUDGED NOT PHYSICAL (the user's question, 26 Dec 17 UTC; an inference, not
+   yet a proof - the test runs of item 10 look for the cause): (a) a perturbed Schwarzschild hole has no undamped
+   oscillation; the slowest l = 2 mode loses the factor exp(-pi 0.08896 / 0.37367) = 0.47 between successive
+   extrema, and the horizon's extrema are +3.72e-03 and -3.58e-03, a factor 0.96. (b) The slicing cannot explain
+   it: the values at the extrema do not change under any monotone relabelling of time, and every cross-section of
+   a stationary horizon has the same intrinsic geometry, so C_polar / C_equator - 1 must go to zero in any
+   slicing (the choice of cross-section enters only at second order in the deformation, here 4e-03). (c) The
+   same solution's radiation does damp (ratios 0.28 to 0.44 at r = 3 to 8), so the horizon and the field outside
+   disagree about the same mode. (d) Before the two large extrema the curve GREW (-4e-04 near t = 8.3, then
+   +3.7e-03): a ring-down only falls. (e) Nothing physical feeds it: Psi_4 shows one outgoing band, nothing
+   returning. (f) Other quantities move on the same time scale without a physical reason: the template mass
+   1.027 -> 0.963 -> 1.023, the Hawking mass at r = 20 down and up by 2.6e-03, the horizon mass FALLING by
+   1.8e-04 (the area of a horizon cannot fall). Against calling it noise: it is reproducible (the other lineage
+   drew the same curve to t = 10, the second stages changed it by 3e-06), and the constraint (2e-05) and the
+   horizon-mass error (1.8e-04) are ten times smaller than the excess over the damped mode (2e-03 at t = 20.5).
+   So it is a systematic feature of the setup, not an under-trained network.
 10. **Three one-stage test runs for the horizon's undamped oscillation** (26 Dec 15:30 UTC, Clementina, TRIES rows
    128 - 130). Each is the single hole of row 113 again from t = 4 to 11 (28 windows, 16000 iterations per window
    as in the baseline's windows 0 - 27 so that only the tested thing differs, 35500 points per draw, one tile)
