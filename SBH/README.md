@@ -5754,9 +5754,15 @@ stages per window with a wider correction and push the recipe as code". What the
 
    | run | what | first stage: points per draw, iterations | second stage: network, points per draw, iterations | job |
    |---|---|---|---|---|
-   | `axm_from_d16c015_P02_t4_core05_two_stage_w60_corr80` | the single hole from t = 4 to 11 (28 windows), hand-off from the two-hole first-stage run | 35500, 10000 | 6 x 80, 71000 (2.0 times), 8000 | 1608241 |
+   | `axm_from_d16c015_P02_t4_core05_two_stage_w60_corr80_stall` | the single hole from t = 4 to 11 (28 windows), hand-off from the two-hole first-stage run | 35500, until the stall rule (cap 16000) | 6 x 80, 71000 (2.0 times), 8000 | 1608255 |
    | `ax2_T425_d16_P02_rmin015_two_stage_w60_corr80` | the two holes from t = 0 to 4.25 (17 windows) | 35500, 14000 | 6 x 80, 71000 (2.0 times), 6000 | 1608242 |
 
+   The single hole was first started with a fixed 10000 iterations for the first stage (job 1608241): in the
+   hand-off window the first stage was still falling fast at the cap (1.50e-08 against 3.5e-09 at 16000 in the
+   run of the first stage alone), so it was started again with `--iters 16000 --stall` (`--stage_stall` would put
+   the rule on the second stage too; not used). Its second stage before the stop: 0.33 s per iteration, peak
+   29.6 GB (allocator warnings, retried, no failure), held 1.88e-08 -> 1.23e-08 (1000) -> 5.10e-09 (2000): early
+   test 0.27.
    To read first: the gain of the second stage window by window (it must not fall as in row 122), and whether the
    second stage's iterations are at their plateau.
 

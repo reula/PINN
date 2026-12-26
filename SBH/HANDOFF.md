@@ -898,4 +898,7 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    (`--merge_from` it), two stages; (c) row 120 as windows arrive: roundness back to zero near t = 17.8, Psi_4 at
    r = 5, 8 against the mode; (d) `--stall` is implemented but not used in these runs (fixed caps): it stopped the
    old single-hole second stage too early (offline check), try it once row 125 shows the new stage's shape.
+   ADDED 26 Dec 03:40 UTC: the single hole's two-stage run was restarted as `..._two_stage_w60_corr80_stall` (job
+   1608255: first stage `--iters 16000 --stall`; the fixed cap of 10000 cut the hand-off window's first stage
+   while it was still falling; 1608241 cancelled). The 6 x 80 correction runs at 0.33 s per iteration, peak 29.6 GB.
 
