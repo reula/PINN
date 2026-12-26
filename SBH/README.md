@@ -5666,7 +5666,9 @@ network's own best single-hole run, not a spectral reference.)
    maximum of C_polar / C_equator - 1 of 3.5e-03 near t = 12.8. Measured since (windows to t = 13.75, Clementina):
    +3.49e-03 (t = 12), +3.69e-03 (12.5), +3.72e-03 (12.75), +3.71e-03 (13), +3.58e-03 (13.5), +3.46e-03 (13.75):
    the maximum is 3.72e-03 at t = 12.85, and the curve has turned back. The same fit on t = 9 to 13.75: rms
-   9.9e-05, maximum 3.65e-03 at 12.83, round again at t = 17.76 - the next check. The horizon mass is 1.019482
+   9.9e-05, maximum 3.65e-03 at 12.83, round again at t = 17.76 - the next check (CHECKED 26 Dec 14 UTC, section
+   "First windows of the two-stage runs ..." below: the zero came at t = 16.7 and the opposite swing is as large
+   as this one - NOT the damped mode; the word "rings" of this item is withdrawn). The horizon mass is 1.019482
    (t = 9) -> 1.019453 (13.75): it FALLS by 3e-05, which an apparent horizon's mass should not; small, to watch.
    Hawking mass at r = 20: 1.01548 at t = 13.75 (1.02055 at t = 4), still drifting down; r = 5: 1.01951, steady.
 5. **Psi_4 with the data to t = 13.75** (l = 2, core-0.15 lineage): at r = 3 the extremum at t = 3.40, zero 2.18
@@ -5765,6 +5767,105 @@ stages per window with a wider correction and push the recipe as code". What the
    test 0.27.
    To read first: the gain of the second stage window by window (it must not fall as in row 122), and whether the
    second stage's iterations are at their plateau.
+
+**First windows of the two-stage runs; the single hole to t = 20.75: the horizon's oscillation is NOT the damped mode,
+Psi_4 is close to it (26 Dec 2026, 14 UTC).** The user: "how are we doing?". Clementina, all four jobs running, no
+failure, no out-of-memory stop. Points per draw: first stages 35500, corrections 71000 (2.0 times).
+
+1. **Single hole, two stages in every window** (TRIES row 125, job 1608255: first stage width 60, `--iters 16000
+   --stall`; correction 6 x 80, 8000 iterations). Held loss per window; the gain is the log's (held at the start of
+   the second stage on its 71000 points / held at its end):
+
+   | window | first stage: iterations | held after the first stage | held after the correction | gain | first stage alone, 16000 its (row 113) | older second stage over the finished run (row 121) |
+   |---|---|---|---|---|---|---|
+   | 0 | 16000 (cap) | 3.08e-09 | 1.26e-09 | 2.38 | 3.49e-09 | 5.77e-10 |
+   | 1 | 14000 (stalled) | 1.05e-09 | 2.49e-10 | 4.35 | 8.18e-10 | 3.20e-10 |
+   | 2 | 9000 (stalled) | 1.07e-09 | 1.79e-10 | 6.56 | 4.57e-10 | 1.69e-10 |
+   | 3 | 7000 (stalled) | 1.17e-09 | 2.13e-10 | 4.96 | 3.71e-10 | 3.85e-10 |
+   | 4 | 16000 (cap) | 2.47e-10 | 1.34e-10 at 7500 of 8000 | 2.3 | 2.12e-10 | 9.16e-11 |
+
+   (a) The gain does not fall from window to window (the fault of the older mode, rows 121 and 122). (b) The end
+   result is about 2 times below the first stage alone and level with the older second stage, at 2 to 3 times the
+   time per window (about 2.1 h per window: 28 windows need more than the 48 h of one job, one resubmission). (c)
+   The stall rule stops the first stage of windows 1 - 3 at about 1.1e-09, where the first stage alone went on to
+   4e-10 - 8e-10: part of the gains 4 - 7 is the correction doing the first stage's unfinished work; in window 4 the
+   rule did not fire, the first stage reached 2.47e-10 and the gain is 2.3. (d) Window 0: the early test worked as
+   meant - the first correction went the wrong way (held at 2000 / held at the start = 2.01), was given up, the
+   second initialisation passed (0.53).
+2. **Two holes, two stages in every window** (TRIES row 126, job 1608242: first stage 14000 iterations; correction
+   6 x 80, 6000 iterations). The correction does not pay here:
+
+   | window | held after the first stage | held after the correction | gain | first stage alone, 16000 its (row 112) |
+   |---|---|---|---|---|
+   | 0 | 7.33e-10 | 2.24e-10 | 3.20 | 6.17e-10 |
+   | 1 | 1.11e-09 | 4.55e-10 | 2.10 | 6.24e-10 |
+   | 2 | 9.45e-10 | 5.64e-10 | 1.88 | 5.11e-10 |
+   | 3 | 1.06e-09 | 5.50e-10 | 1.77 | 5.01e-10 |
+   | 4 | 1.36e-09 | 9.87e-10 | 1.57 | 1.09e-09 |
+
+   Every gain is below the criterion of 4 and it falls with the window, as in the older mode; from window 2 on the
+   corrected result is no better than the first stage alone at 16000 iterations. The first stage itself ends
+   higher (about 1e-09) than in the run without corrections (5e-10 - 6e-10), by more than 14000 against 16000
+   iterations explains (measured: a factor 1.12, at most 1.28); cause not known. All early tests passed at the
+   first initialisation (0.35, 0.61, 0.56, 0.66, 0.73). The run goes on (the user asked for it; 2.2 h per window).
+3. **Older second stage over the finished single hole** (row 121, job 1607766; 6 x 60 on 71000 points, 16000
+   iterations): 20 of 28 windows. Best held, windows 5 - 19: 6.5e-11, 1.2e-10, 8.8e-11, 5.2e-11, 4.8e-11, 5.9e-11,
+   8.8e-11, 6.9e-11, 7.0e-11, 6.9e-11, 7.3e-11, 6.5e-11, 1.0e-10, 1.1e-10, 1.2e-10. Beside the first stage alone
+   in the same windows (7e-11 - 1.3e-10) the gain is 1.2 - 1.7 and by windows 17 - 19 (t = 8.5 to 9) it is 1.0:
+   see the per-window plot. Not stopped (the two-stage run does not clearly beat it; it ends in about 7 h).
+4. **What the second stages change in the solution: almost nothing measurable.** Horizons and Psi_4 of the three
+   single-hole runs evaluated on the same times (`--eval_geom`, 4 times per window; the older second stage with
+   `--stage_base`; the two-stage run needs no flag). Against the first stage alone: the horizon mass differs by at
+   most 2.8e-06 (two stages per window, t = 4 to 5.25) and 2.0e-06 (older second stage, t = 4 to 9), the roundness
+   C_polar / C_equator - 1 by at most 3e-06, the Hawking mass at r = 5 by 1e-05 and at r = 20 by up to 2.2e-04
+   (there the two second-stage runs agree with each other better than with the first stage alone); r Psi_4 (l = 2)
+   by at most 4e-04 of a signal of 0.03 (about 1 %). The jumps at the window seams are not smaller with a second
+   stage: horizon mass, rms over the seams of t = 4 to 5.25: 5.0e-06 (first stage alone), 6.3e-06 (two stages per
+   window), 4.6e-06 (older second stage); t = 5.25 to 9: 7.5e-07 and 7.9e-07; r Psi_4 at r = 3: 3.6e-05 against
+   4.4e-05, at r = 5: 5.4e-05 against 9.0e-05. Only the Hawking mass at r = 20 has smaller seam jumps in the first
+   four windows (1.2e-04 against 4.7e-05 and 4.3e-05), not later. So a held loss 2 to 3 times lower has not yet
+   bought a measurable change of the horizon or of the radiation.
+5. **The single hole to t = 20.75** (row 120, job 1608047, first stage alone, 10000 iterations per window since
+   t = 13.75; window 67 of 96 in training). Best held per window 1.5e-10 - 3.6e-10, except window 61 (t = 19.25 to
+   19.5): 7.8e-09, and window 64: 8.4e-10 - both still falling when the cap of 10000 cut them.
+   (a) **Horizon shape.** C_polar / C_equator - 1: zero at t = 9.0, maximum +3.72e-03 at 12.83, zero at t = 16.7
+   (the fixed-mode fit of 26 Dec 02 UTC said 17.76), -3.58e-03 at t = 20.5 and levelling: the opposite swing is as
+   large as the first. The l = 2 mode of M = 1.02 fitted on t = 9 to 16.7 predicts -1.6e-03 at t = 20.5 (it loses
+   about half its amplitude every half period); a fit with free frequency and damping on t = 9 to 20.75 gives
+   period 15.2 (the mode: 17.15) and damping rate 0.005 (the mode: 0.087), rms 2.6e-05. So this is an UNDAMPED
+   oscillation of the network's horizon, amplitude 3.7e-03, not the ringing claimed in item 4 of the section of
+   26 Dec 02 UTC: that claim is withdrawn. Every cross-section of a Schwarzschild horizon is round, so a
+   deformation that does not decay is an error of the solution; its size, 3.7e-03, is far above the 1e-06 that the
+   second stages move the horizon, so they will not cure it.
+   (b) **Horizon mass.** 1.019482 (t = 9) -> 1.019453 (13.75) -> 1.019339 (20.5): it falls, by 1.4e-04 in all,
+   faster with time. From t = 13.75 three quarters of the fall happen AT the window seams (sum of the seam jumps
+   -3.4e-05 of -4.6e-05 on t = 13.75 to 17, -6.1e-05 of -7.9e-05 on t = 17 to 20.75; before t = 12 the seams give
+   6 %). The seam jumps grow from t = 12 on (-1.4e-06 at 12.25, -3e-06 at 12.5 and 13.5, -5e-06 to -6.8e-06 from
+   t = 16.25), already at 16000 iterations: NOT an effect of the cap of 10000.
+   (c) **Hawking mass.** r = 5: 1.01949 (t = 9), 1.01951 (13.5), 1.01920 (20.5); r = 12: 1.01906 -> 1.01692 (19)
+   -> 1.01716; r = 20: 1.01725 -> 1.01533 (16.5) -> 1.01668 (20.5).
+   (d) **Psi_4, l = 2** (the radiation; mode of M = 1.02: quarter period 4.29, half period 8.58, amplitude ratio
+   of successive extrema 0.47). r Psi_4 has the same positive peak at every radius it has reached: +0.0265 (r = 3,
+   t = 8.0), +0.0275 (r = 5, t = 10.92), +0.0275 (r = 8, t = 14.92), +0.0270 (r = 12, t = 19.58): a wave that falls
+   as 1/r. After the peak: r = 3: zero 5.37 later, next extremum -0.0075 at t = 17.33 (9.33 later, ratio 0.28);
+   r = 5: zero 4.78 later, next extremum -0.0099 at t = 19.75 (8.83 later, ratio 0.36); r = 8: zero 4.29 later.
+   So outside the horizon the signal after its main peak is a damped oscillation with the mode's half period
+   within 3 % (r = 5) and 9 % (r = 3), damped somewhat faster than the mode. Fixed-mode fit from the pulse's first
+   extremum: misfit / amplitude 0.13 at r = 3 (1.01 periods), 0.085 at r = 5 (0.87 periods); r = 8 has 5.8 of
+   time after its extremum, less than half a period: no curve drawn. The l = 4 part at r = 3 oscillates at 2e-03
+   without a clear decay.
+6. Plots (`plots/2026-12-26/`): [window_best_single_hole_two_stage.png](plots/2026-12-26/window_best_single_hole_two_stage.png)
+   and [window_best_two_holes_two_stage.png](plots/2026-12-26/window_best_two_holes_two_stage.png) (new tool
+   `tools/plot_ax_window_best.py OUT.png [--dt 0.25] NAME=RUN_DIR ...`: the best held loss of every window against
+   the time at the window's end, runs side by side whatever their iterations per window; for a two-stage run also
+   the first stage's best, as crosses - on its own 35500 points, so the gap is a little smaller than the log's
+   gain); loss against iteration: [loss_single_hole_two_stage.png](plots/2026-12-26/loss_single_hole_two_stage.png),
+   [loss_two_holes_two_stage.png](plots/2026-12-26/loss_two_holes_two_stage.png);
+   [single_hole_to_t2075.png](plots/2026-12-26/single_hole_to_t2075.png) (horizon mass, roundness, template mass,
+   Hawking masses), [psi4_single_hole_to_t2075.png](plots/2026-12-26/psi4_single_hole_to_t2075.png).
+7. To decide (the user): whether the second stages go on at all, given item 4. Next checks on the run to t = 28:
+   the horizon's next zero (an undamped period of 15.2 puts it near t = 24.3) and Psi_4 at r = 5 and 8 over a full
+   period.
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core

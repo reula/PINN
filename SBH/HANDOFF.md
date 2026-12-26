@@ -902,3 +902,19 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    1608255: first stage `--iters 16000 --stall`; the fixed cap of 10000 cut the hand-off window's first stage
    while it was still falling; 1608241 cancelled). The 6 x 80 correction runs at 0.33 s per iteration, peak 29.6 GB.
 
+89. (26 Dec, 14 UTC) First windows of the two-stage runs and the single hole to t = 20.75 (README "First windows of
+   the two-stage runs ...", TRIES rows 125 - 127). (a) Single hole, two stages per window (1608255): gains 2.4,
+   4.4, 6.6, 5.0, 2.3 - no longer falling; end result 2 times below the first stage alone, level with the older
+   second stage (row 121), 2.1 h per window (will need one resubmission: `--resume` is in the sbatch). (b) Two
+   holes, two stages per window (1608242): gains 3.2, 2.1, 1.9, 1.8, 1.6, no better than the first stage alone from
+   window 2: the correction does not pay; left running (the user asked for it). (c) Either second stage moves the
+   horizon mass by < 3e-06 and r Psi_4 by < 1 %, seam jumps not smaller. (d) Row 120 to t = 20.75: the horizon's
+   C_polar / C_equator - 1 oscillates UNDAMPED (+3.72e-03 at 12.83, zero at 16.7, -3.58e-03 at 20.5; period 15.2,
+   the mode 17.15 with damping) - the "ringing" of item 87 is withdrawn, it is an error of the solution; horizon
+   mass falls 1.4e-04 from t = 9, three quarters of it at window seams (growing from t = 12, not the cap). Psi_4
+   outside: peak +0.027 at r = 3, 5, 8, 12, then a damped oscillation, half period 8.8 - 9.3 (mode 8.58), ratio
+   0.28 - 0.36 (mode 0.47). New tool `tools/plot_ax_window_best.py`. OPEN (the user): do the second stages go on?
+   NEXT: row 120 to t = 28 (about 13 h): horizon's next zero near t = 24.3 if undamped, Psi_4 at r = 5, 8 over a
+   full period; find why the horizon's deformation does not decay and why the seams lose horizon mass from t = 12
+   (candidates not tested: the trained template mass, which swings 1.027 -> 0.962 -> 1.023 over t = 8 to 20.75;
+   the table change at t = 11; the outer sphere sending part of the pulse back).
