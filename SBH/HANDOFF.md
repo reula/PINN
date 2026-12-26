@@ -943,3 +943,15 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    `tools/plot_ax_inout.py`): README item 11 - ingoing part 1.5 % of the wave, no band on an ingoing ray; the
    rings are that small part amplified by Psi_4 / Psi_2^2. Row 120 at window 78 (t = 23.5): C_polar / C_equator
    - 1 = -1.6e-03 and rising. Scratch: `fetch_eval_wide.sh`, `eval_inout.sh`.
+   ADDED 26 Dec 21 UTC: (1) diameters' quotients (README item 13): proper radial lengths and coordinate diameters
+   fall like the damped mode (0.43, 0.40) where the circumference ratio does not (0.96); order 1 for the common
+   horizon before t = 4. (2) `--hard_win` built and checked (README item 14; the user asked for a long run with hard
+   initial data in every window, following the recipes): row 131, probe 1609042 in `testing`, then the full job in
+   the same folder `axm_from_d16c015_P02_t4_core05_hard_windows` (28 windows to t = 11 with the t8 table; beyond,
+   the t24 table and a larger --N_window: the chain's padding changes, one compilation). TO DO: grade it against
+   row 120 window by window (held loss, `plot_ax_window_best.py`, `plot_1d_loss.py`), then horizon and Psi_4
+   (`geom_stage.sh` needs `EXTRA=--hard_win`? no: a window's file carries the mark, the chain is read from the
+   folder; give the run's --N_window). The switch at t = 4 is still the hand-off term: making it hard needs the
+   two-hole state's model in the rows as well (not built). (3) Row 120 died of a segmentation fault of the backend
+   at 19:44 UTC in window 79; resubmitted, job 1609041. Clementina's code: f028b69.
+   Probe passed; full hard-window job 1609059 since 20:36 UTC (about 22 h). Watcher restarted with it (pid 20035).

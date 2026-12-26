@@ -6008,6 +6008,51 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    the coordinate radii by 0.5 %: the solution between the open core and the horizon is not z-symmetric at the
    level of the signal.
 
+   ADDED 20:45 UTC (the user: "in the horizon plots the coordinate difference seemed to be order 1"): it is, BEFORE
+   t = 4, where the plot above starts. `--eval_geom` now stores the common horizon's proper circumferences
+   (`common_c_polar`, `common_c_equator`); `plot_ax_diameters.py "LABEL=PARENT/geom.npz+RUN/geom.npz"` draws the
+   common horizon of the two-hole run before the single hole (`--symlog V`: axis linear within +-V).
+   `plots/2026-12-26/diameters_from_common_horizon.png` (and `diameters_single_hole_from_t4.png`, `..._symlog.png`).
+   Common horizon, C_polar / C_equator - 1 and coordinate diameters' quotient - 1: +0.65 and +1.12 at t = 2.15 (first
+   found), +0.44 and +0.62 (2.5), +0.25 and +0.35 (3.0), +0.16 and +0.20 (3.5), +0.098 and +0.106 (4.0); the single
+   hole takes over at t = 4 with +0.0975 (no jump).
+14. **`--hard_win`: hard initial data in every window (26 Dec 21 UTC; the user: "start a long run using hard initial
+   data enforcement on each window, so that we can compare", "follow the recipes").** Until now only the window at
+   t = 0 had hard initial data; every later window, and the switch to the single hole, is tied to the previous one
+   by the hand-off term of the loss (8000 points). What the code does with `--hard_win` (one hole after
+   `--merge_from`, one stage): the 16 network functions of window k are
+       Phi_k(x) + tau rho N_k(t, x),   tau = (t - t_k) / (t_k+1 - t_k),   Phi_k(x) = sum_{j<k} rho N_j(t_j+1, x),
+   the frozen end values of the earlier windows' networks plus the window's own time times the new network; the
+   template (with its trained mass and time, continued as before) and everything else are unchanged. So
+   u_k(t_k) = u_k-1(t_k) exactly, for any parameters, and the hand-off term is gone (`ic` = 0 in the history). The
+   earlier networks are not trained and nothing is fitted to their sum. Phi_k with its gradient and Hessian is
+   computed once per draw at the draw's points and carried in the point's row (4 + 211 columns; inside the
+   automatic differentiation it is the quadratic model about the point, which is exact for everything the
+   equations use: second derivatives at most), so an iteration costs what it did, whatever the number of windows.
+   Elsewhere (maps, horizons, `--eval_geom`) Phi_k is summed directly from the chain, which is padded to
+   `--N_window` entries so that nothing is compiled again as it grows. A window's file stores its own network only
+   and the mark `hard_win`; the chain is the files before it. The first hard window starts from N = 0 (the previous
+   network is the whole deviation, not an increment); later ones from the previous window's network (an increment
+   like its own). NOT hard: the run's first window, the switch from two holes at t = 4 (the single hole's ansatz has
+   one puncture, the state it takes over two): `window_000.pkl` of the run with the hand-off term is copied into
+   `--out`, so both runs are the same function at t = 4.25 and differ only in how the later windows are tied.
+   Checks (mini, a test run of two hard windows; scratch `hardcheck.py`, `regress.py`): the hand-over is exact, max
+   |u_k - u_k-1| at t_k = 2e-16 over 400 points and the 22 fields; row model against direct chain: values 9e-16,
+   d_t 3e-17, d_x 2e-15, d_x d_x 3e-15, residual 5e-15, outer condition 1e-14; without the flag the loss parts are
+   those of the code before, digit for digit (the graph is the same). Held before training of the first hard
+   window: 3.096e-03 on the mini and on Clementina (the same number).
+   RUN (TRIES row 131): `axm_from_d16c015_P02_t4_core05_hard_windows` on Clementina, the baseline's flags (row 113 /
+   120: t8 table, `--iters 16000 --N_window 28 --tfinal 11`) + `--hard_win`; points per draw 27500 used (20000
+   interior + 5000 end slice + 2500 outer sphere; the 8000 hand-off points are drawn and not used). Probe 1609042
+   in `testing` (20 min): the gradient compiled in 12 min, then 0.18 s per iteration (the baseline: 0.16); held
+   loss of the first hard window 1.77e-03 (iteration 250), 1.53e-03 (500), 4.8e-04 (750), 7.8e-05 (1000), 1.6e-05
+   (1250), 5.0e-06 (1500) - the fall of a network that starts from zero (the baseline's window 0: 3.6e-03, 8.1e-04,
+   -, 3.6e-05 at 250, 500, 1000; its window 1, which starts from window 0's network, is at 1.1e-08 by 1000).
+   Full job 1609059 in the same folder from the checkpoint at iteration 1000 (26 Dec 20:36 UTC); 27 windows at
+   about 48 min each: about 22 h.
+   ALSO: the long run (row 120) died at 19:44 UTC of a segmentation fault of the backend (exit 139) in window 79
+   (t = 23.75 to 24, iteration 5750); resubmitted from its checkpoint at iteration 5000 (job 1609041, same flags).
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
