@@ -5481,8 +5481,10 @@ width 60, 16000 iterations per window, core 0.5, hand-off sphere 0.6, 35500 poin
 |---|---|---|---|---|---|---|---|---|---|
 | `axm_from_d16c015_P02_t4_core05_iters16000` | 1.6 apart, core 0.15, 16000 iterations | hub (running to t = 20) | 35500 | 4 - 11.75 | 31 | 3.5e-09 -> 7.5e-11 to 3e-10 | 1.01680 -> 1.01947 | 1.020149 | +3.3e-03 |
 | `axm_from_d16i16000_P02_t4_core05_iters16000` | 1.6 apart, core 0.05, 16000 iterations (the main run) | hub | 35500 | 4 - 10 | 24 | 7.8e-09 -> 1.2e-10 to 3.7e-10 | 1.01695 -> 1.01921 | 1.020149 | +1.4e-03 |
-| `axm_from_d16_P02_t3_rs06_core05_iters16000` | 1.6 apart, core 0.05, 4000 iterations | Mendieta | 35500 | 3 - 6.5 | 14 | 8.4e-08 -> 2.3e-09 | 1.01060 -> 1.02082 | 1.020149 | +6.2e-03 |
-| `axm_from_d12_P02_t2_rs06_core05_iters16000` | 1.2 apart, core 0.05, 4000 iterations | Mendieta | 35500 | 2 - 5.5 | 14 | 3.5e-08 -> 5e-10 to 1.1e-09 | 1.00469 -> 1.01491 | 1.013985 | +6.5e-03 |
+
+(Two more rows stood here: the single holes that continue the 4000-ITERATION two-hole runs. They are void - the
+user, 26 Dec: "we should forget all runs with 4000 iterations. That was a mistake" - and the three plots below were
+redrawn on 26 Dec without them, with the first run to t = 13.75.)
 
 Plots (`plots/2026-12-25/`): [single_hole_long_runs.png](plots/2026-12-25/single_hole_long_runs.png) (new tool
 `tools/plot_ax_single_hole.py OUT.png "LABEL=RUN/geom.npz[,M_ADM]" ...`: horizon mass, roundness of the horizon,
@@ -5491,15 +5493,8 @@ trained template mass beside the horizon mass, Hawking masses at r = 5, 12, 20),
 [psi4_single_hole_long_runs.png](plots/2026-12-25/psi4_single_hole_long_runs.png); the two 16000-iteration
 lineages side by side with their two-hole parts in `plots/core_compare_latest/` (redrawn to t = 11.75).
 
-1. **The two Mendieta continuations (TRIES rows 104, 105) are graded.** Best held per window, from the 4000-iteration
-   run 1.6 apart at t = 3: 8.4e-08, 2.3e-08, 1.1e-08, 7.0e-09, 5.0e-09, 4.3e-09, 3.4e-09, 2.7e-09, 2.8e-09,
-   2.6e-09, 2.4e-09, 2.5e-09, 2.4e-09, 2.3e-09; from the run 1.2 apart at t = 2: 3.5e-08, 8.1e-09, 3.3e-09, 1.6e-09,
-   1.2e-09, 9.4e-10, 7.2e-10, 6.1e-10, 5.5e-10, 6.8e-10, 5.0e-10, 8.5e-10, 1.1e-09, 5.4e-10. Both stay 10 - 30
-   times above the single holes of the 16000-iteration parents (1e-10 to 3e-10), and both horizons end ABOVE the
-   ADM mass of their data, which no horizon can: 1.02082 against 1.020149 (+0.07 %, still rising at t = 6.5) and
-   1.01491 against 1.013985 (+0.09 %, flat from t = 4.5). The 16000-iteration lineages end below it (1.01947,
-   1.01921: 0.07 % and 0.09 % below). The 4000-iteration parents are the cause (known since 18 Dec: wrong past
-   t = 3.25); these two runs are closed, nothing follows from them.
+1. **The two Mendieta continuations (TRIES rows 104, 105) are void**: they continue two-hole runs trained with
+   4000 iterations per window (see the section of 26 Dec below). Nothing follows from them.
 2. **The trained template mass is not the hole's mass** (the check owed since the report of 25 Dec, 15 UTC). In
    the core-0.15 single hole the template mass mu goes 1.0201 (t = 4.25), 1.027 (t = 8), 0.9724 (t = 11.75), while
    the horizon mass stays at 1.01948 from t = 7 to 11.75 within 1e-05. In the other runs mu wanders further (main
@@ -5616,6 +5611,86 @@ lineages side by side with their two-hole parts in `plots/core_compare_latest/` 
 
    The single hole's second stage that follows the CORRECTED two holes (`--merge_from` the two-hole second stage,
    checked in item 5) can start when that run has its window 15 (t = 4), about 26 Dec 16 UTC.
+
+**Rules of 26 Dec: no 4000-iteration runs, iterations capped at the plateau; the horizon's ringing confirmed; the
+single hole goes on to t = 28 (26 Dec 2026, 02 UTC).** The user: "we should forget all runs with 4000 iterations.
+That was a mistake ... We should always put a maximum iteration number which is about the time the plateau appears.
+Otherwise we can not try other things. We also can stop the stage 2 ... We should be able to make a new reference
+run and run it at least a single period on psi4". (The words "reference run" are the user's: here it is the
+network's own best single-hole run, not a spectral reference.)
+
+1. **Runs with 4000 iterations per window are void.** 4000 was the DEFAULT of `sing_ax.py --iters`, a value for
+   quick checks, and it stayed in the two-hole runs of mid December and in the single holes continued from
+   them. `--iters` has no default any more: a new run must give it (an existing run, or an evaluation, takes its
+   own from `settings.json`). The void runs are out of the plots and tables of the section above; nothing is
+   continued or cited from them. Everything in flight descends from the 16000-iteration two-hole run with core
+   0.15 (`ax2_T425_d16_P02_cluster_keepH_opencore_rmin015_move_mu_iters16000`).
+2. **Where the plateau is, measured** on the 16000-iteration histories (running best held loss at iteration n over
+   the window's best at 16000; median over the windows, largest in brackets):
+
+   | kind of run (width 60) | points per draw | 6000 | 8000 | 10000 | 12000 | 14000 | cap chosen |
+   |---|---|---|---|---|---|---|---|
+   | two holes, first stage (17 windows) | 35500 | | 2.27 | 1.56 | 1.30 | 1.12 (1.28) | 14000 |
+   | single hole, first stage (39 windows) | 35500 | 1.57 | 1.28 | 1.18 (3.33) | 1.09 | 1.04 | 10000 |
+   | second stage over the two holes, with `--qn_first_alpha` (5 windows) | 71000 (2.0 times) | 1.07 - 1.32 | 1.02 - 1.27 | | | | 6000 |
+   | second stage over the single hole, with `--qn_first_alpha` (5 windows) | 71000 (2.0 times) | 2 - 9 | 2 - 9 | | 1 - 2 | | none by 16000 (long shelf, late drops) |
+
+   A change of iterations inside a run is refused by the settings guard; `--iters_change` (new) accepts it at a
+   resume and records in `settings.json` (`iters_history`) the first window of each value; a checkpoint inside a
+   window written under the old value is not used. Mini check (scratch `ck/itc.sh`): refused without the flag,
+   accepted with it ("40 iterations per window from window 1 on"), later resumes pass with or without the flags.
+   (The first resubmissions, 1608024 and 1608025, died at start on the guard; that is why the flag exists.)
+3. **Stopped:** the two-hole second stage WITHOUT the optimiser fix (jobs 1607582, 1607583; TRIES row 119), which
+   had blown up in its window 5 (best held 1.78e-09 against the first stage's 1.50e-09; last iteration 1.1e-02).
+   Its windows against the same run with `--qn_first_alpha` (row 122), all 71000 points per draw (2.0 times),
+   16000 iterations:
+
+   | window (t from) | first stage, 35500 points | second stage without the fix | second stage with the fix | gain with the fix |
+   |---|---|---|---|---|
+   | 0 (0) | 6.17e-10 | 1.51e-10 | 1.42e-10 | 4.3 |
+   | 1 (0.25) | 6.24e-10 | 2.51e-10 | 2.41e-10 | 2.6 |
+   | 2 (0.5) | 5.11e-10 | 2.67e-10 | 2.25e-10 | 2.3 |
+   | 3 (0.75) | 5.01e-10 | 3.91e-10 | 3.59e-10 | 1.4 |
+   | 4 (1.0) | 1.09e-09 | 8.16e-10 | 7.95e-10 | 1.4 |
+
+   The fix gains 5 - 15 % at the end value and a third of the time; the gain of the second stage itself FALLS
+   from window to window. One cause is visible in the logs: the second stage of window 5 starts at a held loss of
+   3.66e-09, 2.4 times the first stage's 1.50e-09 there - the first stage's network of window k was trained on the
+   end of the UNCORRECTED window k - 1 and now starts from the corrected one. A second stage run over a finished
+   first-stage run meets this in every window after the first; training the two stages window by window (first
+   stage of window k from the corrected window k - 1) would not.
+   The single hole's second stage (row 121; hand-off from the two-hole first stage, 71000 points per draw,
+   16000 iterations): best held 5.77e-10, 3.20e-10, 1.69e-10, 3.85e-10, 9.16e-11 in windows 0 - 4 against the
+   first stage's 3.49e-09, 8.18e-10, 4.57e-10, 3.71e-10, 2.12e-10: gains 6.0, 2.6, 2.7, 1.0, 2.3.
+4. **The horizon rings: the prediction of 25 Dec held.** From the data to t = 11.75 the fixed l = 2 mode gave a
+   maximum of C_polar / C_equator - 1 of 3.5e-03 near t = 12.8. Measured since (windows to t = 13.75, Clementina):
+   +3.49e-03 (t = 12), +3.69e-03 (12.5), +3.72e-03 (12.75), +3.71e-03 (13), +3.58e-03 (13.5), +3.46e-03 (13.75):
+   the maximum is 3.72e-03 at t = 12.85, and the curve has turned back. The same fit on t = 9 to 13.75: rms
+   9.9e-05, maximum 3.65e-03 at 12.83, round again at t = 17.76 - the next check. The horizon mass is 1.019482
+   (t = 9) -> 1.019453 (13.75): it FALLS by 3e-05, which an apparent horizon's mass should not; small, to watch.
+   Hawking mass at r = 20: 1.01548 at t = 13.75 (1.02055 at t = 4), still drifting down; r = 5: 1.01951, steady.
+5. **Psi_4 with the data to t = 13.75** (l = 2, core-0.15 lineage): at r = 3 the extremum at t = 3.40, zero 2.18
+   later, opposite extremum (+0.0265) 4.60 later at t = 8.0, and the next zero only at t = 13.38, 5.4 after that
+   extremum (the mode: 4.29); r = 5: extremum 5.8, zero +2.4, opposite extremum (+0.0275) at t = 10.9 (+5.2);
+   r = 8: zero at 11.6, still rising (0.0246) at 13.75. So the first half-cycle is twice as fast as the mode and
+   the next quarter-cycle slower than it: not yet a clean mode at r = 3 (the fixed-mode fit there, now with 0.6
+   of a period, misfit 0.15). One full period after the pulse at r = 3, 5, 8 needs t = 26.
+6. **Running on Clementina** (the hub's copy of the single hole stopped at window 32 when the mini restarted and its
+   keepalive died; it is not relaunched: Clementina is 1.75 times faster and ahead):
+
+   | run | what | points per draw | iterations per window | job |
+   |---|---|---|---|---|
+   | `axm_from_d16c015_P02_t4_core05_iters16000_clementina` | the single hole, first stage, from t = 13.75 to t = 28 (57 windows, about 25 h): one period of Psi_4 after the pulse at r = 3 to 8 | 35500 | 10000 (windows 0 - 38: 16000) | 1608047 |
+   | `ax2_T425_d16_P02_rmin015_width60_stage2_points2x_firstalpha` | second stage over the two holes, with the fix, from window 5 | 71000 (2.0 times) | 6000 (windows 0 - 4: 16000) | 1608048 |
+   | `axm_from_d16c015_P02_t4_core05_stage2_points2x_firstalpha` | second stage over the single hole t = 4 to 11, in window 5 | 71000 (2.0 times) | 16000 | 1607766 |
+
+7. **Stationary** (the user: "check the Stationary project is without the bug"): its optimiser copy had the same
+   lines; its second-stage logs show no clear symptom (first trial step accepted in 13 - 65 of 100 iterations).
+   A message with the fault, the fix and the test was left with that project's session, which has since added
+   the option to its copy and to `Jax/Crunch`. Nothing of Stationary was changed from here.
+8. Plots (redrawn, only 16000-iteration lineages): [single_hole_long_runs.png](plots/2026-12-25/single_hole_long_runs.png),
+   [loss_single_hole_long_runs.png](plots/2026-12-25/loss_single_hole_long_runs.png),
+   [psi4_single_hole_long_runs.png](plots/2026-12-25/psi4_single_hole_long_runs.png).
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core

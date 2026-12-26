@@ -856,3 +856,23 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    loser; when the two-hole second stage has window 15, start the single hole's second stage from it
    (`--merge_from` that run); `--eval_geom` of the staged runs (Hawking mass at r = 12 - 20, Psi_4) against the
    first stage; grade the single hole's new windows (roundness prediction, Psi_4 at r = 8).
+87. (26 Dec, 02 UTC) The user's rules of 26 Dec (README "Rules of 26 Dec ..."; both in the session memory):
+   (a) ALL RUNS WITH 4000 ITERATIONS PER WINDOW ARE VOID - never continue, plot or cite them (rows 104, 105 and
+   their two-hole parents); `sing_ax.py --iters` has no default any more. (b) ITERATIONS PER WINDOW = about where
+   the held loss reaches its plateau, measured per kind of run (width 60): two holes first stage 14000, single
+   hole first stage 10000, second stage over two holes 6000, second stage over the single hole none by 16000.
+   `--iters_change` lets a resume take another `--iters` (recorded in settings.json). (c) Answers that need no
+   running come first in a reply. (d) The second stage is to follow the collaborators' recipe documents in `docs/`
+   (private: their content does not go into this repository) - its factor on the loss and its number of points.
+   STATE: Clementina jobs 1608047 (single hole first stage to t = 28 at 10000 iterations: one period of Psi_4;
+   about 25 h from 26 Dec 00:47 UTC), 1608048 (two-hole second stage with `--qn_first_alpha`, from window 5 at
+   6000 iterations), 1607766 (single-hole second stage, window 5, 16000). STOPPED: the two-hole second stage
+   without the fix (row 119). The hub's single hole stopped at window 32 (the mini restarted about 25 Dec 22 UTC:
+   scratch, watchers and the hub keepalive were lost; watcher recreated: scratch `watch_cx_runs.sh`); the hub is
+   idle. FOUND: the horizon's roundness peaked at 3.72e-03 at t = 12.85 as the l = 2 mode fit predicted (next:
+   round again near t = 17.8); Psi_4 at r = 3 is not yet a clean mode (zero at t = 13.38, 5.4 after its
+   extremum; the mode 4.29); the second stage's gain falls from window to window (4.3 -> 1.4) because each
+   first-stage network was trained on the uncorrected previous window - training the two stages window by
+   window is the open design question. Stationary: message left, that session added the optimiser fix itself.
+   NEXT: evaluate the single hole as windows arrive (roundness at 17.8, Psi_4 at r = 5, 8 against the mode);
+   decide on the second stage's scaling after the probe (local change, not committed); two stages per window.
