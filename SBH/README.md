@@ -5863,9 +5863,38 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    [loss_two_holes_two_stage.png](plots/2026-12-26/loss_two_holes_two_stage.png);
    [single_hole_to_t2075.png](plots/2026-12-26/single_hole_to_t2075.png) (horizon mass, roundness, template mass,
    Hawking masses), [psi4_single_hole_to_t2075.png](plots/2026-12-26/psi4_single_hole_to_t2075.png).
-7. To decide (the user): whether the second stages go on at all, given item 4. Next checks on the run to t = 28:
-   the horizon's next zero (an undamped period of 15.2 puts it near t = 24.3) and Psi_4 at r = 5 and 8 over a full
-   period.
+7. **Decided (the user, 26 Dec 15 UTC): "continue with one stage only".** All second-stage runs are stopped (they
+   can be taken up again with `--resume`, their checkpoints are kept): the two holes with two stages per window
+   (job 1608242, 5 windows done, in the first stage of window 5), the single hole with two stages per window (job
+   1608255, 5 windows done; window 4 ended its correction, window 5 in its first stage) and the older second stage
+   over the finished single hole (job 1607766, 21 of 28 windows). The user also asked: "Are you starting the next
+   window from the values out of the second stage?" - yes: in `--two_stage` the hand-off target of a window is the
+   previous window's corrected end (first network + eps times the correction; `Uic_fn` is built from the previous
+   window's final parameters, which hold `net2` and `eps`), and the trajectory and the template mass go on from
+   it; only the first network's starting WEIGHTS are those of the previous window's first network.
+8. **2D plots of the run to t = 20.75** (the user: "make the 2d plots of the long run"; two holes to t = 4, then
+   the single hole, first stage alone): [rays_single_hole_to_t2075.png](plots/2026-12-26/rays_single_hole_to_t2075.png)
+   (`tools/plot_ax_rays.py`: z-t and rho-t diagrams of the Kretschmann scalar, the Hamiltonian constraint, the
+   speciality index, rho Psi_4 and its time derivative),
+   [spec_maps_single_hole_to_t2075.png](plots/2026-12-26/spec_maps_single_hole_to_t2075.png),
+   [ham_maps_single_hole_to_t2075.png](plots/2026-12-26/ham_maps_single_hole_to_t2075.png) and
+   [kret_maps_single_hole_to_t2075.png](plots/2026-12-26/kret_maps_single_hole_to_t2075.png)
+   (`tools/plot_ax_spec_maps.py`, x-z plane at t = 2, 4, ..., 18, 20.75; `--quantity ham`, `kret`),
+   [zt_single_hole_to_t2075.png](plots/2026-12-26/zt_single_hole_to_t2075.png) (`tools/plot_ax_zt.py`, the
+   constraints on the axis, |z| <= 3, with the horizon). What they show: (a) on the equator rho Psi_4 is ONE
+   outgoing band along the light ray, at rho = 15 by t = 20.75, followed by the weaker opposite half cycle;
+   nothing comes back inward. (b) The Hamiltonian constraint does not grow: rms over r = 0.6 to 1.2 (about the
+   horizon) 1.3e-05 (t = 5), 1.8e-05 (9), 2.3e-05 (13), 2.4e-05 (17), 2.6e-05 (20); r = 1.2 to 3: 4e-06 to
+   1.4e-05; r = 3 to 8: 1e-05 to 2.8e-05. (c) A thin STATIONARY ring in the Hamiltonian constraint at r = 6 (the
+   lines z = +-6 on the axis and rho = 6 on the equator), there from the single hole's first window: about where
+   the dense part of the template table ends when scaled by the template mass (r = 3 of the table times
+   mu / 0.5 = 6.1 for mu = 1.02); not confirmed. (d) The horizon's deformation is in the curvature too: the l = 2
+   part of the Kretschmann scalar on the horizon over its mean (`kret_hor`, Legendre projection) is +4.4e-02 at
+   t = 12.5, +4.5e-02 at 13.25, zero near t = 17, -3.3e-02 at t = 20.75 - the same curve as the circumference
+   ratio, 12 times larger. So the undamped oscillation is a feature of the network's solution at the horizon,
+   not of the circumference measure.
+9. Next checks on the run to t = 28: the horizon's next zero (an undamped period of 15.2 puts it near t = 24.3) and
+   Psi_4 at r = 5 and 8 over a full period.
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core

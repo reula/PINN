@@ -918,3 +918,10 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    full period; find why the horizon's deformation does not decay and why the seams lose horizon mass from t = 12
    (candidates not tested: the trained template mass, which swings 1.027 -> 0.962 -> 1.023 over t = 8 to 20.75;
    the table change at t = 11; the outer sphere sending part of the pulse back).
+   ADDED 26 Dec 15 UTC: the user: "yes, continue with one stage only". ALL second-stage runs stopped (1608242,
+   1608255, 1607766; rows 126, 125, 121; checkpoints kept). Only the run to t = 28 (1608047, row 120) is running;
+   the watcher follows it alone. In `--two_stage` the next window does start from the corrected end (checked in the
+   code, README item 7). 2D plots of the run to t = 20.75 in `plots/2026-12-26/` (README item 8): the radiation
+   leaves as one outgoing band; the Hamiltonian constraint does not grow; a stationary ring in it at r = 6 (the
+   end of the template table's dense part times mu / 0.5? not confirmed); the horizon's undamped l = 2 oscillation
+   is in the Kretschmann scalar on the horizon too (+-4 %).
