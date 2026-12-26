@@ -876,3 +876,10 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    window is the open design question. Stationary: message left, that session added the optimiser fix itself.
    NEXT: evaluate the single hole as windows arrive (roundness at 17.8, Psi_4 at r = 5, 8 against the mode);
    decide on the second stage's scaling after the probe (local change, not committed); two stages per window.
+   ADDED 26 Dec 01:30 UTC: (i) probe 1608108 (TRIES row 123): the recipe's scaling of the second stage gives the
+   same loss as ours at iteration 2000 (2.41e-09 against 2.35e-09) - the code for it (`sing_ax.py --stage_rule`,
+   `--stall`, the early test and the gain printout) is LOCAL AND UNCOMMITTED in the mini's working tree and as the
+   untracked `sing_ax_stage_rule_local.py` on Clementina: a push was held back because it would publish rules of
+   the private recipe; the user decides. (ii) The two-hole second stage (row 122) is WORSE than the first stage in
+   window 5: best held 1.80e-09 at 6000 iterations against 1.50e-09 (it started at 3.66e-09); it runs on to
+   window 16 (about 7 h), reported as doubtful. (iii) The single hole's second stage, window 5: 6.51e-11.
