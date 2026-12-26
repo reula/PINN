@@ -5983,6 +5983,12 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    (e) The Hamiltonian residual travels with the wave: rings of 1e-05 at r = 5 to 12 by t = 16 to 20, 2e-06
    elsewhere; it is not symmetric in z.
    The evaluation code changed, not the training: Clementina's code stays at b9f66fd.
+12. **The horizons at different times, to t = 23.5** (26 Dec 19:45 UTC, the user's request):
+   `plots/2026-12-26/horizons_two_holes_then_single_hole_to_t2350.png` (`tools/plot_ax_merger.py` with the two-hole
+   run + the single hole's `geom_wide.npz`, M_ADM 1.020149): the two horizons and the common one (first found at
+   t = 2.15) at six times to t = 4.25, the single hole's at t = 4, 10.5, 17, 23.5; masses on the right. The single
+   hole's coordinate outline shrinks slightly (mean radius 0.95 near t = 5.5, 0.874 at t = 23.5): coordinates, not
+   area - the horizon mass is 1.019268 at t = 23.5.
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
