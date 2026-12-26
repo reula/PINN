@@ -5990,6 +5990,24 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    hole's coordinate outline shrinks slightly (mean radius 0.95 near t = 5.5, 0.874 at t = 23.5): coordinates, not
    area - the horizon mass is 1.019268 at t = 23.5.
 
+13. **The diameters' quotient - 1 with proper lengths (26 Dec 20:15 UTC, the user's request).** A diameter THROUGH
+   the centre does not exist: the puncture is at infinite proper distance and the core r < 0.5 holds no solution.
+   C_polar / C_equator - 1 already is a quotient of proper lengths (along the horizon). NEW: `--eval_geom` stores
+   `prop_rad`, the proper lengths of the coordinate rays from the core's sphere r = r_min to the horizon at the
+   north pole, the equator and the south pole; `tools/plot_ax_diameters.py OUT.png "LABEL=RUN/geom.npz"` draws
+   three measures together and north against south. Single hole of row 120 to t = 23.5,
+   `plots/2026-12-26/diameters_single_hole_to_t2350.png`, extrema after t = 6:
+   proper circumferences (intrinsic): -4.2e-04 (t = 8.33), +3.72e-03 (12.83), -3.58e-03 (20.5);
+   proper radial lengths, (north + south) / (2 equator) - 1: -7.9e-03 (9.33), +2.97e-02 (14.17), -1.26e-02 (22.5);
+   coordinate diameters: -1.76e-02 (6.33), +1.70e-02 (13.92), -6.75e-03 (22.33).
+   The two measures that go through the interior are eight and five times larger than the circumference ratio,
+   peak 1.3 later, and DO fall between successive extrema: by 0.43 and 0.40 with 8.3 and 8.4 between them (the
+   l = 2 mode: 0.47 and 8.58). They depend on the coordinates (they start at a coordinate sphere / are coordinate
+   lengths), so this is the slicing's shape of the horizon, not its intrinsic geometry. Their reliability: north
+   and south must be equal, and the proper lengths differ by up to 2.3 % (t = 13.9; 1.2 % to 1.5 % after t = 20),
+   the coordinate radii by 0.5 %: the solution between the open core and the horizon is not z-symmetric at the
+   level of the signal.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

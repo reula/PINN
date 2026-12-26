@@ -1520,6 +1520,19 @@ if a.eval_geom:
         return 0.5 * (zb - za) * jnp.sum(jnp.asarray(wq) * jnp.sqrt(gzz))
     dist_jit = jax.jit(axis_dist)
 
+    def radial_dist(P, win, t, c, coef):
+        """Proper lengths of the three coordinate rays from the core's sphere r = r_min about c to the horizon
+        r = h(cos theta): theta = 0 (north pole), pi / 2 (equator), pi (south pole). The puncture is at infinite
+        proper distance, so a diameter through the centre does not exist; these 'radii' start at a COORDINATE
+        sphere and depend on the coordinates (2026-12-26, the user: the diameters' quotient at proper distances)."""
+        def one(mu):
+            n = jnp.stack([jnp.sqrt(1.0 - mu ** 2), 0.0, mu])
+            rr = 0.5 * (a.r_min + leg(mu, coef)) + 0.5 * (leg(mu, coef) - a.r_min) * zq
+            f = jax.vmap(lambda r: jnp.sqrt(n @ phys(P, win, t, c + r * n)[0] @ n))(rr)
+            return 0.5 * (leg(mu, coef) - a.r_min) * jnp.sum(jnp.asarray(wq) * f)
+        return jnp.stack([one(1.0), one(0.0), one(-1.0)])
+    radial_jit = jax.jit(radial_dist)
+
     def find_horizon(P, win, t, c, coef, r_lo=None, r_hi=1.2, outermost=False):
         """Newton on the Legendre coefficients; coef None: start from the sphere where the mean outgoing expansion
         changes sign, searched outward from r_lo (default r_min) to r_hi. Returns (coef, max |expansion| at the
@@ -1564,7 +1577,7 @@ if a.eval_geom:
         print("no window_*.pkl in --out: diagnostics of the initial data, t = 0 only")
         files = [None]
     out = {k_: [] for k_ in ("t", "window", "coef", "newton", "area", "m_irr", "c_polar", "c_equator", "rms_exp",
-                             "hawk_hole", "hawk_origin", "dist", "kret_hor", "common_m_irr", "common_coef",
+                             "hawk_hole", "hawk_origin", "dist", "kret_hor", "prop_rad", "common_m_irr", "common_coef",
                              "map_t", "map_kret", "map_spec", "map_eb", "map_ham", "kret_hole", "area_hole",
                              "centres_t", "map_centres", "axis_q", "axis_chiH", "axis_chiM", "axis_q0",
                              "axis_chiH0", "axis_chiM0", "axis_fields", "axis_fields0", "psi4", "psi4_modes",
@@ -1597,7 +1610,7 @@ if a.eval_geom:
                     f"{r:g}: {r * pm[j, 0].real:+.3e}{r * pm[j, 0].imag:+.1e}i" for j, r in enumerate(PSI_R)), flush=True)
                 continue
             row = {k_: [] for k_ in ("coef", "newton", "area", "m_irr", "c_polar", "c_equator", "rms_exp", "hawk_hole",
-                                     "kret_hor", "kret_hole", "area_hole")}
+                                     "kret_hor", "kret_hole", "area_hole", "prop_rad")}
             cn = cens_np(Pk, wk, t) if NH == 2 else np.asarray(CENS)      # the centres at this time (--move)
             zc = float(cn[0][2])
             for h in range(NH):
@@ -1615,6 +1628,7 @@ if a.eval_geom:
                     row[k_].append(v)
                 row["hawk_hole"].append(np.asarray(spheres_jit(Pk, wk, tt, ch, jnp.asarray(R_HOLE))))
                 row["kret_hor"].append(np.full(NQ, np.nan) if coef is None else np.asarray(hor_curv_jit(Pk, wk, tt, ch, coef)))
+                row["prop_rad"].append(np.full(3, np.nan) if coef is None else np.asarray(radial_jit(Pk, wk, tt, ch, coef)))
                 Xe = cn[h][None] + R_HOLE[:, None] * np.array([1.0, 0.0, 0.0])[None]    # equator of each sphere
                 row["kret_hole"].append(np.asarray(curv_jit(Pk, wk, tt, jnp.asarray(Xe[None]))[0])[0])
                 row["area_hole"].append(np.array([float(surface_jit(Pk, wk, tt, ch, jnp.zeros(NL).at[0].set(r))[0])
