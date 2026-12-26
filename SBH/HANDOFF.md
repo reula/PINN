@@ -936,3 +936,10 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    (README item 9, update). Test runs after 2 h: template mass fixed 0.155 s per iteration (windows 0, 1: 6.06e-09,
    1.21e-09), core 0.7 0.174 (1.56e-09, 6.04e-10), width 80 0.36 (3.38e-09; 97 min per window: 28 windows will
    not fit in 48 h, it resumes on resubmission). Baseline's windows 0, 1: 3.49e-09, 8.18e-10.
+   ADDED 26 Dec 19:30 UTC: (1) the user's remark that the first stretch is far from linear: README item 9,
+   CORRECTION (the "it grew" argument withdrawn; the case for a wrong horizon oscillation rests on the extrema at
+   12.83 and 20.5). (2) The user saw "bounces" in the speciality maps: maps over the whole region
+   (`--geom_map_r 20 --geom_map_h 0.125`), the ingoing Psi_0 on the equator (`ray_psi0`,
+   `tools/plot_ax_inout.py`): README item 11 - ingoing part 1.5 % of the wave, no band on an ingoing ray; the
+   rings are that small part amplified by Psi_4 / Psi_2^2. Row 120 at window 78 (t = 23.5): C_polar / C_equator
+   - 1 = -1.6e-03 and rising. Scratch: `fetch_eval_wide.sh`, `eval_inout.sh`.

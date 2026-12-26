@@ -5949,6 +5949,41 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    quite differently (to 1.11), drew the same curve to t = 10, which speaks against the template mass. All three
    started with the intended settings (the log's settings line); about 20 h each (width 80 longer).
 
+11. **The speciality index over the whole integration region; are there bounces? (26 Dec 19:30 UTC, the user: "I see
+   things like bounces which shouldn't be there yet").** The 2D maps of `--eval_geom` covered only |z|, rho < 8 of
+   the region that ends at the outer sphere r = 20. NEW: `sing_ax.py --eval_geom ... --geom_map_r 20 --geom_map_h
+   0.125` stores the maps (Kretschmann, speciality index, E.B, Hamiltonian) on a grid of that half width and cell
+   size (default 8 and 0.1: as before; NaN outside the outer sphere; `R_domain` stored);
+   `tools/plot_ax_spec_maps.py` draws whatever the file holds. NEW: `--eval_geom` also stores `ray_psi0`, the
+   INGOING Weyl scalar Psi_0 = (E_ij - i B_ij) m^i m^j of Psi_4's tetrad, on the equator at every time, and
+   `tools/plot_ax_inout.py OUT.png "LABEL=RUN/geom.npz" [--tmark T ...] [--rout 20]` draws rho Psi_4 (outgoing),
+   rho Psi_0 (ingoing) and log10 |Psi_0 / Psi_4| as rho - t diagrams with the outgoing rays and their reflections
+   at the outer sphere. Single hole of row 120 (first stage alone, 35500 points per draw), 78 windows, to
+   t = 23.5 (`geom_wide.npz`, `geom_inout.npz` in its eval_data folder):
+   `plots/2026-12-26/spec_maps_whole_region_single_hole_to_t2350.png`,
+   `plots/2026-12-26/ham_maps_whole_region_single_hole_to_t2350.png`,
+   `plots/2026-12-26/inout_single_hole_to_t2350.png`. What they show:
+   (a) The speciality maps ARE full of thin concentric rings out to r = 20 from t = 12 on (median |S - 1| in the
+   shells r = 10 - 15 / 15 - 20: 1.0e-02 / 1.5e-03 at t = 12, 9.0e-03 / 9.1e-03 at t = 18, 4.1e-03 / 1.9e-02 at
+   t = 23.5).
+   (b) They are not reflections that can be timed: a ray leaving the origin at the merger (t = 4) reaches the outer
+   sphere at t = 24, one leaving at t = 0 at t = 20 (back at r = 16.5 by t = 23.5), and the rings are at r = 10 to
+   15 from t = 12.
+   (c) The ingoing radiation itself is small and has no band along an ingoing ray: rms of rho Psi_0 over
+   rho = 8 - 20, t = 12 - 23.5 is 8.0e-05 (max 2.5e-04) against 5.5e-03 (max 1.13e-02) for rho Psi_4, 1.5 %; on
+   the reflected ray of the t = 0 pulse (rho = 40 - t, t = 20.5 to 23.5) rho Psi_0 is 9e-06 to 5e-05. Psi_0 is
+   large only near the hole (rho < 5, t < 12: 1e-03 and more), the near field, not radiation.
+   (d) Why the index shows so much: to first order S - 1 = -3 Psi_0 Psi_4 / Psi_2^2, and Psi_2 = M / r^3 falls much
+   faster than the wave. At r = 17: Psi_2 = 2.1e-04, Psi_4 = 3e-04 (larger than Psi_2), so an ingoing part of
+   3.6e-06 - the size of the Hamiltonian residual there, 2e-06 - gives |S - 1| of a few e-02, the measured value.
+   The rings are the zeros of that small ingoing part. So far from the hole the speciality index measures the
+   network's error in the ingoing part (1.5 % of the wave) multiplied by r^6, not a second wave. It cannot tell
+   whether that 1.5 % is error or a weak reflection of the earlier field; the timing in (b) says the part before
+   t = 20 is not a reflection at the outer sphere.
+   (e) The Hamiltonian residual travels with the wave: rings of 1e-05 at r = 5 to 12 by t = 16 to 20, 2e-06
+   elsewhere; it is not symmetric in z.
+   The evaluation code changed, not the training: Clementina's code stays at b9f66fd.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

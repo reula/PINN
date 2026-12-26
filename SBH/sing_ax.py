@@ -280,6 +280,11 @@ ap.add_argument("--psi4_only", action="store_true", help="--eval_geom: Psi_4 alo
 ap.add_argument("--ray_z", type=float, default=8.0, help="--eval_geom: rays at every time: the axis |z| <= ray_z ...")
 ap.add_argument("--ray_r", type=float, default=20.0, help="--eval_geom: ... and the equator rho <= ray_r (Kretschmann, "
                 "speciality index, Hamiltonian constraint on both, Psi_4 on the equator; z-t / rho-t diagrams)")
+ap.add_argument("--geom_map_r", type=float, default=8.0,
+                help="--eval_geom: the 2D maps (Kretschmann, speciality index, E.B, Hamiltonian) cover |z| <= this and "
+                     "rho <= this (default 8, the grid of the loss maps); the outer sphere's radius shows the whole "
+                     "integration region. Points outside the outer sphere are NaN.")
+ap.add_argument("--geom_map_h", type=float, default=0.1, help="--eval_geom: cell size of the 2D maps")
 ap.add_argument("--geom_axis_z", type=float, default=3.0,
                 help="--eval_geom: the loss summand and the constraints chi H, |chi M| are also stored on the z axis, "
                      "|z| <= this (601 points), at every time: axis_z, axis_q, axis_chiH, axis_chiM; the same with the "
@@ -1396,11 +1401,12 @@ def curvature(P, win, t, X, want_eb=False):
     return 16.0 * jnp.real(I), jnp.abs(27.0 * J ** 2 / I ** 3 - 1.0), jnp.imag(I), ham
 
 
-def psi4(P, win, t, X):
+def psi4(P, win, t, X, ingoing=False):
     """Psi_4 = (E_ij - i B_ij) mbar^i mbar^j at X = (r sin th, 0, r cos th), in the tetrad made orthonormal with the
     slice's metric from the coordinate directions r, theta, phi (Gram-Schmidt in that order): mbar = (e_th - i e_ph)/sqrt 2.
     Far from the source, Psi_4 = d^2/dt^2 (h_+ - i h_x) / 2 with this sign convention (axisymmetric head-on: real,
-    h_x = 0; Im Psi_4 is a check)."""
+    h_x = 0; Im Psi_4 is a check). ingoing: Psi_0 = (E_ij - i B_ij) m^i m^j of the same tetrad instead - the INGOING
+    radiation (for a purely outgoing wave it falls like 1/r^5; a reflection at the outer sphere shows in it)."""
     g, E, B = curvature(P, win, t, X, want_eb=True)
     r = jnp.sqrt(jnp.sum(X ** 2))
     ct, st = X[2] / r, X[0] / r
@@ -1414,6 +1420,8 @@ def psi4(P, win, t, X):
     ep = vp - ip(vp, er) * er - ip(vp, et) * et
     ep = ep / jnp.sqrt(ip(ep, ep))
     mb = (et - 1j * ep) / jnp.sqrt(2.0)
+    if ingoing:
+        mb = jnp.conj(mb)
     return mb @ (E - 1j * B) @ mb
 
 
@@ -1475,6 +1483,7 @@ if a.eval_geom:
     ray_curv_jit = jax.jit(lambda P, win, t, X: jax.lax.map(
         lambda x: (lambda c: jnp.stack([c[0], c[1], c[3]]))(curvature(P, win, t, x)), X))
     ray_psi4_jit = jax.jit(lambda P, win, t: jax.lax.map(lambda x: psi4(P, win, t, x), RAY_XE))
+    ray_psi0_jit = jax.jit(lambda P, win, t: jax.lax.map(lambda x: psi4(P, win, t, x, ingoing=True), RAY_XE))
 
     def psi4_modes(P, win, t):
         """Psi_4 on the spheres (nr, 32) and its modes (nr, 3) = 2 pi int Psi_4 -2Y_l0 d cos(theta), l = 2, 3, 4."""
@@ -1482,12 +1491,19 @@ if a.eval_geom:
         return v, 2.0 * np.pi * np.einsum("rk,k,lk->rl", v, PSI_W, PSI_Y)
 
 
+    # the maps' grid (cell-centred): sing_ax.py's grid by default, wider and/or coarser with --geom_map_r / --geom_map_h
+    M_NR = 4 * int(round(a.geom_map_r / a.geom_map_h / 4.0))   # a multiple of 4: the points divide into 16 chunks
+    M_NZ = 2 * M_NR
+    M_Z, M_RHO = a.geom_map_h * (np.arange(M_NZ) + 0.5 - 0.5 * M_NZ), a.geom_map_h * (np.arange(M_NR) + 0.5)
+
     def curv_map(P, win, t):
-        """(Kretschmann, speciality index - 1, E.B, Hamiltonian) on sing_ax.py's grid; NaN inside the cores."""
-        zz, rr = np.meshgrid(G_Z, G_RHO, indexing="ij")
+        """(Kretschmann, speciality index - 1, E.B, Hamiltonian) on the maps' grid; NaN inside the cores and outside
+        the outer sphere."""
+        zz, rr = np.meshgrid(M_Z, M_RHO, indexing="ij")
         X = np.stack([rr.ravel(), np.zeros(zz.size), zz.ravel()], axis=1)
-        o = [np.array(v).reshape(G_NZ, G_NR) for v in curv_jit(P, win, t, jnp.asarray(X.reshape(16, -1, 3)))]
-        inside = (np.sqrt(((X[:, None] - cens_np(P, win, t)[None]) ** 2).sum(axis=2)).min(axis=1) < a.r_min).reshape(G_NZ, G_NR)
+        o = [np.array(v).reshape(M_NZ, M_NR) for v in curv_jit(P, win, t, jnp.asarray(X.reshape(16, -1, 3)))]
+        inside = (np.sqrt(((X[:, None] - cens_np(P, win, t)[None]) ** 2).sum(axis=2)).min(axis=1) < a.r_min).reshape(M_NZ, M_NR)
+        inside |= (np.sqrt((X ** 2).sum(axis=1)) > R).reshape(M_NZ, M_NR)      # outside the outer sphere: no solution
         for v in o:
             v[inside] = np.nan
         return o
@@ -1552,7 +1568,7 @@ if a.eval_geom:
                              "map_t", "map_kret", "map_spec", "map_eb", "map_ham", "kret_hole", "area_hole",
                              "centres_t", "map_centres", "axis_q", "axis_chiH", "axis_chiM", "axis_q0",
                              "axis_chiH0", "axis_chiM0", "axis_fields", "axis_fields0", "psi4", "psi4_modes",
-                             "ray_axis", "ray_eq", "ray_psi4")}
+                             "ray_axis", "ray_eq", "ray_psi4", "ray_psi0")}
     AX_F = np.array([AL, CHI, ns["KHAT_IDX"], BETA.start + 2])    # the fields kept on the axis: alpha, chi, Khat, beta^z
     AX_Z = np.linspace(-a.geom_axis_z, a.geom_axis_z, 601)   # the z axis (rho = 0): constraints at every time (z-t maps)
     last = [None] * NH
@@ -1573,6 +1589,7 @@ if a.eval_geom:
             out["ray_axis"].append(np.asarray(ray_curv_jit(Pk, wk, tt, RAY_XA)))     # (161, 3): Kretschmann, |S - 1|, H
             out["ray_eq"].append(np.asarray(ray_curv_jit(Pk, wk, tt, RAY_XE)))       # (200, 3)
             out["ray_psi4"].append(np.asarray(ray_psi4_jit(Pk, wk, tt)))             # (200,) complex
+            out["ray_psi0"].append(np.asarray(ray_psi0_jit(Pk, wk, tt)))             # (200,) complex: the ingoing part
             if a.psi4_only:
                 out["t"].append(t)
                 out["window"].append(S["window"])
@@ -1665,7 +1682,7 @@ if a.eval_geom:
                   flush=True)
     np.savez(a.eval_geom, r_hole=R_HOLE, r_origin=R_ORIG, mass=MASS, d=a.d, r_min=a.r_min, centres=np.asarray(CENS),
              axis_z=AX_Z, r_c=a.r_c, axis_field_names=np.array(["alpha", "chi", "Khat", "beta^z"]),
-             theta_q=np.asarray(TH_Q), z=G_Z, rho=G_RHO,
+             theta_q=np.asarray(TH_Q), z=M_Z, rho=M_RHO, R_domain=R,
              psi4_r=PSI_R, psi4_mu=PSI_MU, psi4_l=np.array([2, 3, 4]),
              ray_z=RAY_Z, ray_r=RAY_R, ray_names=np.array(['kretschmann', 'speciality-1', 'hamiltonian']),
              **{k_: np.array(v) for k_, v in out.items() if len(v)})
