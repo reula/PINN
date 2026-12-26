@@ -796,7 +796,7 @@ def acc_model(q):
     ones there, and the equations use no higher derivative of the network functions."""
     dX = q[1:4] - q[4:7]
     v, G, H = q[7:7 + NF], q[7 + NF:7 + 4 * NF].reshape(NF, 3), q[7 + 4 * NF:].reshape(NF, 3, 3)
-    return v + G @ dX + 0.5 * jnp.einsum("ijk,j,k->i", H, dX, dX)
+    return v + jnp.einsum("ij,j->i", G, dX) + 0.5 * jnp.einsum("ijk,j,k->i", H, dX, dX)
 
 
 def _acc_rows(A, Q):
@@ -811,10 +811,9 @@ ACC_NOW = None                                            # the chain of the win
 
 
 def acc_pack(chain):
-    """[(net, t0, t1), ...] -> the stacked chain, padded with zeros to a power of two (few shapes: few compilations)."""
-    K = 1
-    while K < len(chain):
-        K *= 2
+    """[(net, t0, t1), ...] -> the stacked chain, padded with zeros to --N_window entries: one shape for the whole run,
+    so nothing is compiled again when the chain grows (a compilation takes 20 minutes on Clementina)."""
+    K = max(a.N_window, len(chain))
     z = jax.tree_util.tree_map(jnp.zeros_like, chain[0][0])
     nets = [c[0] for c in chain] + [z] * (K - len(chain))
     return {"nets": jax.tree_util.tree_map(lambda *x: jnp.stack(x), *nets),
@@ -869,10 +868,20 @@ def fields_raw(P, win, q):
                                 jnp.zeros(3), e[4] * ZH, jnp.zeros(1), e[5] * ZH])
 
 
+def _qx(q, X):
+    """The row q with its position replaced by X (q[4:], when there, is the row's model of --hard_win)."""
+    return jnp.concatenate([q[:1], X]) if q.shape[0] == 4 else jnp.concatenate([q[:1], X, q[4:]])
+
+
+def _et(q):
+    """The unit tangent along t of a row."""
+    return E_T if q.shape[0] == 4 else jnp.asarray(np.eye(q.shape[0])[0])
+
+
 def gamma_hat(P, win, q):
     """Gamma~^i = -(1/sqrt g) d_j(sqrt g gt^ij) of the conformal metric at q, by autodiff in x."""
     def dens(X):
-        g = unpack(fields_raw(P, win, jnp.concatenate([q[:1], X, q[4:]]))[GT][None])[0]
+        g = unpack(fields_raw(P, win, _qx(q, X))[GT][None])[0]
         s = jnp.sqrt(jnp.abs(jnp.linalg.det(g)))
         return s * jnp.linalg.inv(g), s
     J, s = jax.jacfwd(dens, has_aux=True)(q[1:4])          # J[i, j, k] = d_k (sqrt g gt^ij)
@@ -895,9 +904,9 @@ def stacks(P, win, Q):
     fields (none of them Theta or Ghat) are differentiated twice from fields_raw, without the nested Gamma~."""
     def one(q):
         f = lambda qq: u_point(P, win, qq)
-        v, vt = jax.jvp(f, (q,), (jnp.zeros_like(q).at[0].set(1.0),))
-        g = lambda X: f(jnp.concatenate([q[:1], X, q[4:]]))      # q[4:]: the row's model of --hard_win (else empty)
-        graw = lambda X: fields_raw(P, win, jnp.concatenate([q[:1], X, q[4:]]))[DD]
+        v, vt = jax.jvp(f, (q,), (_et(q),))
+        g = lambda X: f(_qx(q, X))
+        graw = lambda X: fields_raw(P, win, _qx(q, X))[DD]
         return v, vt, jax.jacfwd(g)(q[1:4]), jax.jacfwd(jax.jacfwd(graw))(q[1:4])
     return jax.vmap(one)(Q)
 
@@ -947,8 +956,8 @@ def ein_gauge(res, r):
 def sommerfeld(P, win, q):
     """d_t u + c d_r u + c (u - flat)/R of the 22 fields at a point q of the outer sphere |x| = R."""
     f = lambda qq: u_point(P, win, qq)
-    v, vt = jax.jvp(f, (q,), (jnp.zeros_like(q).at[0].set(1.0),))
-    vr = jax.jvp(f, (q,), (jnp.zeros_like(q).at[1:4].set(q[1:4] / R),))[1]
+    v, vt = jax.jvp(f, (q,), (_et(q),))
+    vr = jax.jvp(f, (q,), (jnp.concatenate([jnp.zeros(1), q[1:4] / R] + ([jnp.zeros(q.shape[0] - 4)] if q.shape[0] > 4 else [])),))[1]
     return vt + ns["c"] * vr + ns["c"] * (v - FLAT) / R
 
 
