@@ -5692,6 +5692,51 @@ network's own best single-hole run, not a spectral reference.)
    [loss_single_hole_long_runs.png](plots/2026-12-25/loss_single_hole_long_runs.png),
    [psi4_single_hole_long_runs.png](plots/2026-12-25/psi4_single_hole_long_runs.png).
 
+**Two stages in every window (`sing_ax.py --two_stage`), following the collaborators' recipe (26 Dec 2026).** The
+user: "In docs you have a recipe folder with methods to run the second stage in these cases. Please follow them",
+"use the factor in front of the loss that it is proposed there. And the number of points", then "build the two
+stages per window with a wider correction and push the recipe as code". What the code now does:
+
+1. **The scaling** (`--stage_rule recipe`, the default of new runs; `rms` = what every second stage before 26 Dec
+   used): the size of the correction is eps = T sqrt(L0) (T the window's length, L0 the held loss of the first
+   stage in the window; the equations are of first order in time), and the loss handed to the optimiser is divided
+   by L0, so that the correction, the loss, its gradient and its Hessian are of order one at the start. With the
+   unscaled loss the gradient is of the order of L0 (1e-09): the first step from the identity stopped at the line
+   search's cap and the rescaling fault followed (`--qn_first_alpha`). history.csv and the log keep the unscaled
+   loss. Points: twice the first stage's (ours already: 71000 against 35500 per draw).
+   Probe on Clementina (1608108, TRIES row 123; second stage over the single hole's window 0, 71000 points per
+   draw, two tiles, `--qn_first_alpha` in both): held at 250 / 1000 / 1500 / 2000 iterations 3.26e-09 / 3.03e-09 /
+   2.48e-09 / 2.41e-09 with the recipe's scaling against 3.15e-09 / 2.51e-09 / 2.39e-09 / 2.35e-09 with ours:
+   alike. Once the optimiser's first update is right, the factor on the loss changes nothing measurable in this
+   window; it removes the cause instead of repairing the consequence.
+2. **The stall rule** (`--stall`): a window (or a stage) ends when the training loss at the end of a draw's segment
+   satisfies train(n) >= 0.9 train(n - 2000) at two consecutive checks 1000 iterations apart, with no restart of
+   the inverse Hessian in between; `--iters` (`--stage_iters`) is then the cap. Applied offline to the
+   16000-iteration histories it stops the single hole's first stage at a median of 11000 iterations (loss 1.10
+   times the 16000 value; 4 of 39 windows never stall), the two holes' first stage at 14000 - 16000 or never, the
+   two holes' second stage at 5000 (1.2 - 1.3 times); the single hole's old second stage at 4000 with a loss 4 - 9
+   times its later value (that stage had a long shelf: the rule is wrong there).
+3. **Early test and gain** are printed for every second stage: held loss after 2000 iterations over its start
+   (the recipe: below 0.8, `--stage_early IT RATIO`), and held at the start over held at the end (the recipe keeps a
+   stage for 4 or more in loss). By the gain criterion the second stages over FINISHED runs (TRIES rows 121, 122)
+   pass only in their first window: two holes 4.3, 2.6, 2.3, 1.4, 1.4, then 0.83 and below (windows 5, 6: 1.80e-09,
+   1.96e-09, worse than the first stage); single hole 6.0, 2.6, 2.7, 1.0, 2.3.
+4. **Why the gain fell, and the new mode.** A second stage over a finished run gives the first-stage network of
+   window k initial data it was not trained on (the corrected end of window k - 1): the two-hole window 5 started
+   at a held loss of 3.66e-09, 2.4 times the first stage's 1.50e-09 there. `--two_stage` trains, in every window,
+   the first network as always (`--iters`, `--stall`, the run's points) and then, with it, its trajectory and its
+   template mass frozen, a correction N2 in the same window: N = N1 + eps N2, N2 of `--stage_layers` x
+   `--stage_hidden` (default 1.5 times `--hidden`: wider), last layer zero, first-layer weights times
+   `--stage_first_scale` (3), on `--stage_points` (2) times the points, for `--stage_iters` iterations. The next
+   window starts from the corrected end, and ITS first network is trained on that. If the early test fails the
+   correction starts again from another initialisation (`--stage_tries`, 5 in all; the last runs to its end);
+   with `--keep_best` the first stage alone competes, so a window never ends worse than its first stage on the
+   held points. `--tiles` is used by the second stage only (the first stage keeps its point counts on one tile);
+   `first_alpha` is on in the second stage, the first stage keeps the run's flags. Files: `stage1_wNNN.pkl` (the
+   window's first stage; a resume finds it and goes on with the second stage), `window_NNN.pkl` (both, as a
+   second-stage run writes them: evaluations and `--merge_from` need no flag); history.csv: the second stage's rows
+   go on from the first's iterations, column `stage`.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

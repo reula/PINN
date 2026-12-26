@@ -202,6 +202,29 @@ ap.add_argument("--stage_rule", choices=("recipe", "rms"), default=None,
                      "continues with it): eps = sqrt(L0), the loss unscaled - its gradient is then of the order of L0 "
                      "(1e-9), the first step from the identity stops at the line search's cap and the optimiser's "
                      "rescaling fault follows (--qn_first_alpha)")
+ap.add_argument("--two_stage", action="store_true",
+                help="TWO STAGES IN EVERY WINDOW (the recipe's order; the user, 26 Dec 2026): the first network is "
+                     "trained as always (--iters, --stall, the run's points), then it is frozen with its trajectory "
+                     "and template mass and a correction N2 is trained in the same window: N = N1 + eps N2, N2 of "
+                     "--stage_layers x --stage_hidden (wider than N1), last layer zero, first-layer weights times "
+                     "--stage_first_scale, on --stage_points times the points, for --stage_iters iterations, scaled "
+                     "by --stage_rule. The next window starts from the CORRECTED end of this one, and its first "
+                     "network is trained on that (a second stage over a finished run, --stage_base, gives every "
+                     "first-stage network initial data it was not trained on: its gain fell from 4.3 to below 1 in "
+                     "six windows). Early test: if after 2000 iterations the held loss is not below 0.8 of its "
+                     "start, the correction starts again from another initialisation (--stage_tries in all; the "
+                     "last one runs to its end). With --keep_best the first stage alone competes. --tiles is used "
+                     "by the second stage only, and the optimiser's first_alpha is on in it (the first stage keeps "
+                     "the run's flags). history.csv: the second stage's rows go on from the first's "
+                     "iterations, column `stage`; stage1_wNNN.pkl keeps every window's first stage")
+ap.add_argument("--stage_hidden", type=int, default=0, help="--two_stage: width of N2; 0 = 1.5 times --hidden")
+ap.add_argument("--stage_layers", type=int, default=0, help="--two_stage: hidden layers of N2; 0 = --layers")
+ap.add_argument("--stage_iters", type=int, default=0, help="--two_stage: iterations of the second stage per window (the cap with --stall)")
+ap.add_argument("--stage_points", type=float, default=2.0, help="--two_stage: the second stage's points per draw over the first's (the recipe: twice)")
+ap.add_argument("--stage_early", type=float, nargs=2, default=(2000, 0.8), metavar=("IT", "RATIO"),
+                help="the early test of a second stage: after IT iterations the held loss must be below RATIO times "
+                     "its value at the start (the recipe: 2000, 0.8)")
+ap.add_argument("--stage_tries", type=int, default=5, help="--two_stage: initialisations tried when the early test fails")
 ap.add_argument("--stall", action="store_true",
                 help="a window ends when its training loss has stalled: train(n) >= 0.9 train(n - 2000) at two "
                      "consecutive checks 1000 iterations apart (the training loss at the end of a draw's segment; no "
@@ -271,6 +294,14 @@ if a.iters is None:
     except (OSError, KeyError, ValueError):
         raise SystemExit("--iters is needed for a new run: about where the held loss of this kind of run reaches its "
                          "plateau (see --help); there is no default")
+if a.two_stage:
+    if a.stage_base:
+        raise SystemExit("--two_stage trains both stages itself: no --stage_base")
+    if a.stage_iters <= 0:
+        raise SystemExit("--two_stage: give --stage_iters (the second stage's iterations per window)")
+    a.stage_hidden = a.stage_hidden or int(round(1.5 * a.hidden))
+    a.stage_layers = a.stage_layers or a.layers
+    a.stage_rule = a.stage_rule or "recipe"
 if a.stage_base and a.stage_rule is None:                  # a run started before the rule existed continues with its own
     try:
         a.stage_rule = json.load(open(os.path.join(a.out, "settings.json"))).get("stage_rule", "rms")
@@ -472,12 +503,16 @@ def load_run(run_dir, window=-1):
     S = pickle.load(open(os.path.join(run_dir, files[window] if window < 0 else f"window_{window:03d}.pkl"), "rb"))
     cfg, av = S["config"], [__file__]
     skip = {"help", "out", "resume", "eval_geom", "self_check", "merge_from", "merge_window", "merge_rs", "merge_tau",
-            "fit_tpl", "fit_rs", "fit_n", "fit_only", "ckpt_every", "ew_algebra", "stage_base", "tiles"}
+            "fit_tpl", "fit_rs", "fit_n", "fit_only", "ckpt_every", "ew_algebra", "stage_base", "tiles",
+            "two_stage", "stage_hidden", "stage_layers", "stage_iters", "stage_points", "stage_early", "stage_tries",
+            "stage_rule", "stall", "iters_change"}             # how it was trained is not its ansatz (a correction is in its file)
     for act in ap._actions:
         if act.dest in skip or cfg.get(act.dest) is None:
             continue
         if isinstance(act, argparse._StoreTrueAction):
             av += [act.option_strings[0]] * bool(cfg[act.dest])
+        elif isinstance(cfg[act.dest], (list, tuple)):
+            av += [act.option_strings[0]] + [str(v_) for v_ in cfg[act.dest]]
         else:
             av += [act.option_strings[0], str(cfg[act.dest])]
     src = open(__file__).read()
@@ -587,8 +622,8 @@ def net_N(P, t, r, z, ws, we):
     return N
 
 
-def init_net(key):
-    sizes = [NIN] + [a.hidden] * a.layers + [NF]
+def init_net(key, hidden=None, layers=None):
+    sizes = [NIN] + [hidden or a.hidden] * (layers or a.layers) + [NF]
     mlp = {}
     for i in range(len(sizes) - 1):
         key, k = jax.random.split(key)
@@ -1649,7 +1684,7 @@ def ckpt_clear(keep=None):
                 pass
 
 
-def ckpt_save(k, it, w, key, kb_h, kb_w, kb_it, H, seconds, held):
+def ckpt_save(k, it, w, key, kb_h, kb_w, kb_it, H, seconds, held, ph=0, att=0, iters=None):
     """The state after `it` iterations of window k. The matrix goes first, to its own file named by `it`; ckpt.pkl,
     which names it, is put in place last and in one step (os.replace), so a kill at any moment leaves either the
     previous checkpoint or this one, never a mixture."""
@@ -1663,7 +1698,7 @@ def ckpt_save(k, it, w, key, kb_h, kb_w, kb_it, H, seconds, held):
         os.replace(tmp, os.path.join(a.out, hname))
     c = dict(window=k, it=it, w=np.asarray(w), key=np.asarray(key), kb_h=float(kb_h), kb_it=int(kb_it),
              kb_w=None if kb_w is None else np.asarray(kb_w), H=hname, seconds=float(seconds), held=float(held),
-             iters=a.iters, n_change=a.n_change, n_par=int(np.asarray(w).size))
+             iters=iters or a.iters, n_change=a.n_change, n_par=int(np.asarray(w).size), phase=ph, attempt=att)
     tmp = CKPT + ".ckpt_tmp"
     with open(tmp, "wb") as fh:
         pickle.dump(c, fh)
@@ -1672,7 +1707,15 @@ def ckpt_save(k, it, w, key, kb_h, kb_w, kb_it, H, seconds, held):
     print(f"  checkpoint at it {it} ({time.time() - t_s:.1f} s)", flush=True)
 
 
-def ckpt_load(k, n_par):
+def ckpt_peek():
+    """The checkpoint's entries without its matrix, or None."""
+    try:
+        return pickle.load(open(CKPT, "rb"))
+    except Exception:
+        return None
+
+
+def ckpt_load(k, n_par, ph=0, iters=None):
     """The checkpoint of window k if --out holds one that fits this run (window, --iters, --n_change, number of
     parameters, its matrix file present); otherwise None, and the window starts again."""
     if not os.path.exists(CKPT):
@@ -1682,8 +1725,9 @@ def ckpt_load(k, n_par):
     except Exception as e:                                 # a damaged file: the window starts again
         print(f"  checkpoint not readable ({type(e).__name__}); the window starts again", flush=True)
         return None
-    if (c.get("window"), c.get("iters"), c.get("n_change"), c.get("n_par")) != (k, a.iters, a.n_change, n_par) \
-            or not 0 < c["it"] < a.iters:
+    iters = iters or a.iters
+    if (c.get("window"), c.get("iters"), c.get("n_change"), c.get("n_par"), c.get("phase", 0)) != (k, iters, a.n_change, n_par, ph) \
+            or not 0 < c["it"] < iters:
         print(f"  checkpoint of window {c.get('window')} at it {c.get('it')} does not fit window {k} of this run; the "
               "window starts again", flush=True)
         return None
@@ -1771,6 +1815,10 @@ if a.id_file:
 if a.stage_base:
     SET.update(stage_base=os.path.basename(os.path.normpath(a.stage_base)), stage_eps=a.stage_eps,
                stage_first_scale=a.stage_first_scale, stage_net=f"{a.layers}x{a.hidden}", stage_rule=a.stage_rule)
+if a.two_stage:
+    SET.update(two_stage=True, stage_net=f"{a.stage_layers}x{a.stage_hidden}", stage_iters=a.stage_iters,
+               stage_points=a.stage_points, stage_rule=a.stage_rule, stage_first_scale=a.stage_first_scale,
+               stage_eps=a.stage_eps, stage_tries=a.stage_tries, stage_early=list(a.stage_early))
 if a.stall:
     SET.update(stall=True)
 print(f"settings: {a.settings}" + (f" NON-STANDARD ({', '.join(NONSTD)})" if NONSTD else "")
@@ -1785,6 +1833,9 @@ print(f"settings: {a.settings}" + (f" NON-STANDARD ({', '.join(NONSTD)})" if NON
         + (" | --open_core" if a.open_core else "") + (" | --move (trained trajectory of the centres)" if a.move else "")
         + (f" | --tpl_mu (trained template mass, mu(0) = {MU_INIT:g})" if a.tpl_mu and not MERGE else "")
         + (" | --spherical" if a.spherical else "")
+        + (f" | --two_stage: in every window a correction {a.stage_layers} x {a.stage_hidden} on {a.stage_points:g} times "
+           f"the points, {a.stage_iters} iterations, scaling {a.stage_rule}" if a.two_stage else "")
+        + (" | --stall" if a.stall else "")
       + (f" | all points at theta = {a.theta_fixed:g}" if a.theta_fixed is not None else ""), flush=True)
 SET_F = os.path.join(a.out, "settings.json")
 if os.path.exists(SET_F):
@@ -1873,6 +1924,7 @@ if a.tiles > 1:                                            # the loss and its gr
         return jnp.asarray(np.mean([o[0] for o in out])), jnp.asarray(np.mean([o[1] for o in out], axis=0))
     print(f"--tiles {a.tiles}: {TILES}", flush=True)
 parts_jit = jax.jit(parts)
+N2PTS = tuple(int(round(a.stage_points * n_)) for n_ in (a.n_int, a.n_end, a.n_ic))    # --two_stage: the second stage's points
 report_jit = report
 hist = os.path.join(a.out, "history.csv")
 PART_NAMES = ("einstein", "gauge", "end", "bc", "ic")
@@ -1901,171 +1953,228 @@ for k in range(k0, a.N_window):
             win = win + (m_e, md_e, tau_e)
             if a.tpl_mu:
                 P = dict(P, mu=jnp.zeros(2))
-    FZ = {}
-    if STAGE:                                             # second stage: the first stage's window k, frozen, + N2
-        f1 = os.path.join(a.stage_base, f"window_{k:03d}.pkl")
-        if not os.path.exists(f1):
-            raise SystemExit(f"--stage_base: the first stage has no window {k} ({f1})")
-        S1 = pickle.load(open(f1, "rb"))
-        if "net2" in S1["params"]:
-            raise SystemExit(f"--stage_base: {a.stage_base} is itself a second stage")
-        win1 = tuple(jnp.asarray(v) for v in S1["win"])
-        if len(win1) != len(win) or abs(float(win1[0]) - t0) > 1e-9 or abs(float(win1[1]) - t1) > 1e-9:
-            raise SystemExit(f"--stage_base: window {k} of the first stage is t in [{float(win1[0]):g}, {float(win1[1]):g}] "
-                             f"with {len(win1)} entries, this run's is [{t0:g}, {t1:g}] with {len(win)}: give the first "
-                             "stage's flags (--tfinal, --N_window, --move, --tpl_mu, ...)")
-        win = win1                                        # its trajectory and template mass, from its own window starts
-        FZ = dict(jax.tree_util.tree_map(jnp.asarray, S1["params"]), eps=jnp.asarray(1.0))
-        key, kn = jax.random.split(key)
-        N2 = init_net(kn)                                 # fresh in every window; last layer zero: u = the first stage
-        N2["params"]["MLP"]["Dense_0"]["kernel"] = a.stage_first_scale * N2["params"]["MLP"]["Dense_0"]["kernel"]
-        P = {"net2": N2}
-    w, unr = ns["flatten_util"].ravel_pytree(P)
-    Pof = lambda v, FZ=FZ, unr=unr: dict(FZ, **unr(v))    # noqa: E731  all the parameters from the trained vector
-    P = Pof(w)
-    key, kh = jax.random.split(key)
-    held = draw(kh, win, a.n_held, a.n_held // 8, a.n_held // 4, Uic_fn, P, rs_ic)
-    hp = {n: float(v) for n, v in parts_jit(Pof(w), win, held).items()}
-    LS, L0h = 1.0, sum(hp.values())                       # the factor on the loss the optimiser sees; the held loss at the start
-    if STAGE:
-        FZ["eps"] = jnp.asarray(a.stage_eps if a.stage_eps > 0 else
-                                float(np.sqrt(L0h)) * ((t1 - t0) if a.stage_rule == "recipe" else 1.0))
-        if a.stage_rule == "recipe":
-            LS = 1.0 / L0h
-        P = Pof(w)
-        print(f"window {k}: second stage over {os.path.basename(os.path.normpath(a.stage_base))} "
-              f"({ns['flatten_util'].ravel_pytree(S1['params']['net'])[0].size} frozen network parameters); correction "
-              f"{a.layers} x {a.hidden}, first-layer weights x {a.stage_first_scale:g}, eps = {float(FZ['eps']):.3e}"
-              + ("" if a.stage_eps > 0 else " (the window's length times the square root of the held loss)"
-                 if a.stage_rule == "recipe" else " (the square root of the held loss)")
-              + (f"; the optimiser's loss is this run's loss / {L0h:.3e}" if LS != 1.0 else ""), flush=True)
-    print(f"window {k}: t in [{t0:g}, {t1:g}], {w.size} parameters; held before training {sum(hp.values()):.6e} ("
-          + " ".join(f"{n} {hp[n]:.6e}" for n in PART_NAMES) + ")", flush=True)
-    if NH == 2 or MERGE:                                  # the maps' and rays' executables are compiled and loaded NOW:
-        grid_map(P, win, t1)                              # after the training the GPU has no room left to load them
-        if NH == 2:                                       # (2026-12-14: CUDA out of memory in grid_map after window 4,
-            report2(P, win, t1)                           # eleven jobs lost their trained window)
-    FZa, wina = (spread(FZ), spread(win)) if TILES else (FZ, win)
-    t_start, it = time.time(), 0
-    kb_h, kb_w, kb_it = np.inf, None, 0                           # --keep_best: lowest held loss so far
-    if STAGE and a.keep_best:                                     # the first stage alone (N2 = 0) competes
-        kb_h, kb_w = sum(hp.values()), w
-    Hq = [None]                                                   # --keep_H: the inverse Hessian, rebuilt in every window
-    if a.resume:                                                  # --ckpt_every: go on inside the window
-        c = ckpt_load(k, w.size)
-        if c is not None:
-            w, key, it = jnp.asarray(c["w"]), jnp.asarray(c["key"]), int(c["it"])
-            kb_h, kb_it = float(c["kb_h"]), int(c["kb_it"])
-            kb_w = None if c["kb_w"] is None else jnp.asarray(c["kb_w"])
-            Hq[0] = c["H"]
-            t_start = time.time() - float(c["seconds"])
-            print(f"  resumed inside window {k} from the checkpoint at it {it} (held then {c['held']:.3e}; best held "
-                  f"{kb_h:.3e} at it {kb_it}; inverse Hessian {'kept' if Hq[0] is not None else 'rebuilt'})", flush=True)
-        hist_cut(hist, k, it)
-    TR = {}                                               # iteration -> (training loss, restarts of the matrix), for --stall
-    if it > 0 and os.path.exists(hist):
-        for r_ in csv.DictReader(open(hist)):
-            if int(r_["window"]) == k and int(r_["iteration"]) <= it:
-                TR[int(r_["iteration"])] = (float(r_["train"]), int(float(r_.get("qn_reset") or 0)))
-    while it < a.iters:
-        key, kd = jax.random.split(key)
-        batch = draw(kd, win, a.n_int, a.n_end, a.n_ic, Uic_fn, Pof(w), rs_ic)
-        batch = tiled(batch) if TILES else chunked(batch)
-        if os.environ.get("SING_AX_DUMP_HLO"):             # debug: the program of the loss gradient, then stop
-            open(os.environ["SING_AX_DUMP_HLO"], "w").write(vg_fn.lower(w, FZ, unr, win, batch).as_text())
-            raise SystemExit("wrote " + os.environ["SING_AX_DUMP_HLO"])
-        fl, fvg = (lambda v: loss_fn(v, FZa, unr, wina, batch)), (lambda v: vg_fn(v, FZa, unr, wina, batch))
-        if LS != 1.0:                                      # --stage_rule recipe: the loss in units of its value at the start
-            fl = (lambda v, f=fl: LS * f(v))
-            fvg = (lambda v, f=fvg: tuple(LS * x for x in f(v)))
-        TM = None
-        if os.environ.get("SING_AX_TIMING"):               # debug: where a segment's time goes (calls, seconds)
-            TM = {"loss": [0, 0.0], "vg": [0, 0.0], "t0": time.time()}
+    PH, off, skip1 = ((1, 2) if a.two_stage else (0,)), 0, False
+    if a.two_stage:                                       # the first stage starts from the previous window's first network
+        P = {k_: v_ for k_, v_ in P.items() if k_ not in ("net2", "eps")}
+        S1F = os.path.join(a.out, f"stage1_w{k:03d}.pkl")
+        if a.resume and os.path.exists(S1F):              # this window's first stage was finished before the stop
+            S1 = pickle.load(open(S1F, "rb"))
+            P1, key_ph, off, skip1 = jax.tree_util.tree_map(jnp.asarray, S1["params"]), jnp.asarray(S1["key"]), int(S1["it_end"]), True
+            print(f"  window {k}: its first stage is there ({off} iterations, held {S1['held']:.3e}); the second stage "
+                  "goes on", flush=True)
+    for ph in PH:                                         # 0: the run's only stage; 1, 2: the two stages of --two_stage
+        if ph == 1 and skip1:
+            continue
+        st2 = STAGE or ph == 2
+        n_pts = N2PTS if ph == 2 else (a.n_int, a.n_end, a.n_ic)
+        iters_ph = a.stage_iters if ph == 2 else a.iters
+        use_tiles = TILES is not None and (ph == 2 or not a.two_stage)
+        lf, vf = (loss_fn, vg_fn) if (use_tiles or TILES is None) else (_loss1, _vg1)
+        att = 0
+        if ph == 2 and a.resume:                          # a stop inside a later attempt of the second stage
+            c0 = ckpt_peek()
+            if c0 is not None and c0.get("window") == k and c0.get("phase") == 2:
+                att = int(c0.get("attempt", 0))
+        while True:                                       # the attempts of a second stage (early test); one pass otherwise
+            FZ, restart = {}, False
+            if ph == 2:                                   # the correction of this window's first stage (P1, frozen)
+                key = jax.random.fold_in(key_ph, att)     # every attempt's draws from the key at the stage's start:
+                FZ = dict(P1, eps=jnp.asarray(1.0))       # a resume inside an attempt meets the same held points
+                key, kn = jax.random.split(key)
+                N2 = init_net(kn, a.stage_hidden, a.stage_layers)
+                N2["params"]["MLP"]["Dense_0"]["kernel"] = a.stage_first_scale * N2["params"]["MLP"]["Dense_0"]["kernel"]
+                P = {"net2": N2}
+            if STAGE:                                             # second stage: the first stage's window k, frozen, + N2
+                f1 = os.path.join(a.stage_base, f"window_{k:03d}.pkl")
+                if not os.path.exists(f1):
+                    raise SystemExit(f"--stage_base: the first stage has no window {k} ({f1})")
+                S1 = pickle.load(open(f1, "rb"))
+                if "net2" in S1["params"]:
+                    raise SystemExit(f"--stage_base: {a.stage_base} is itself a second stage")
+                win1 = tuple(jnp.asarray(v) for v in S1["win"])
+                if len(win1) != len(win) or abs(float(win1[0]) - t0) > 1e-9 or abs(float(win1[1]) - t1) > 1e-9:
+                    raise SystemExit(f"--stage_base: window {k} of the first stage is t in [{float(win1[0]):g}, {float(win1[1]):g}] "
+                                     f"with {len(win1)} entries, this run's is [{t0:g}, {t1:g}] with {len(win)}: give the first "
+                                     "stage's flags (--tfinal, --N_window, --move, --tpl_mu, ...)")
+                win = win1                                        # its trajectory and template mass, from its own window starts
+                FZ = dict(jax.tree_util.tree_map(jnp.asarray, S1["params"]), eps=jnp.asarray(1.0))
+                key, kn = jax.random.split(key)
+                N2 = init_net(kn)                                 # fresh in every window; last layer zero: u = the first stage
+                N2["params"]["MLP"]["Dense_0"]["kernel"] = a.stage_first_scale * N2["params"]["MLP"]["Dense_0"]["kernel"]
+                P = {"net2": N2}
+            w, unr = ns["flatten_util"].ravel_pytree(P)
+            Pof = lambda v, FZ=FZ, unr=unr: dict(FZ, **unr(v))    # noqa: E731  all the parameters from the trained vector
+            P = Pof(w)
+            key, kh = jax.random.split(key)
+            held = draw(kh, win, a.n_held, a.n_held // 8, a.n_held // 4, Uic_fn, P, rs_ic)
+            hp = {n: float(v) for n, v in parts_jit(Pof(w), win, held).items()}
+            LS, L0h = 1.0, sum(hp.values())                       # the factor on the loss the optimiser sees; the held loss at the start
+            if st2:
+                FZ["eps"] = jnp.asarray(a.stage_eps if a.stage_eps > 0 else
+                                        float(np.sqrt(L0h)) * ((t1 - t0) if a.stage_rule == "recipe" else 1.0))
+                if a.stage_rule == "recipe":
+                    LS = 1.0 / L0h
+                P = Pof(w)
+                print(f"window {k}: second stage over "
+                      + (os.path.basename(os.path.normpath(a.stage_base)) if STAGE else
+                         f"this window's first stage (attempt {att + 1} of {a.stage_tries})")
+                      + f" ({ns['flatten_util'].ravel_pytree(FZ['net'])[0].size} frozen network parameters); correction "
+                      f"{a.stage_layers if ph == 2 else a.layers} x {a.stage_hidden if ph == 2 else a.hidden}, first-layer weights x {a.stage_first_scale:g}, eps = {float(FZ['eps']):.3e}"
+                      + ("" if a.stage_eps > 0 else " (the window's length times the square root of the held loss)"
+                         if a.stage_rule == "recipe" else " (the square root of the held loss)")
+                      + (f"; the optimiser's loss is this run's loss / {L0h:.3e}" if LS != 1.0 else ""), flush=True)
+            print(f"window {k}{', first stage' if ph == 1 else ', second stage' if ph == 2 else ''}: t in [{t0:g}, {t1:g}], {w.size} parameters; held before training {sum(hp.values()):.6e} ("
+                  + " ".join(f"{n} {hp[n]:.6e}" for n in PART_NAMES) + ")", flush=True)
+            if (NH == 2 or MERGE) and ph != 1:                    # the maps' and rays' executables are compiled and loaded NOW:
+                grid_map(P, win, t1)                              # after the training the GPU has no room left to load them
+                if NH == 2:                                       # (2026-12-14: CUDA out of memory in grid_map after window 4,
+                    report2(P, win, t1)                           # eleven jobs lost their trained window)
+            FZa, wina = (spread(FZ), spread(win)) if use_tiles else (FZ, win)
+            t_start, it = time.time(), 0
+            kb_h, kb_w, kb_it = np.inf, None, 0                           # --keep_best: lowest held loss so far
+            if st2 and a.keep_best:                                     # the first stage alone (N2 = 0) competes
+                kb_h, kb_w = sum(hp.values()), w
+            Hq = [None]                                                   # --keep_H: the inverse Hessian, rebuilt in every window
+            if a.resume:                                                  # --ckpt_every: go on inside the window
+                c = ckpt_load(k, w.size, ph, iters_ph)
+                if c is not None:
+                    w, key, it = jnp.asarray(c["w"]), jnp.asarray(c["key"]), int(c["it"])
+                    kb_h, kb_it = float(c["kb_h"]), int(c["kb_it"])
+                    kb_w = None if c["kb_w"] is None else jnp.asarray(c["kb_w"])
+                    Hq[0] = c["H"]
+                    t_start = time.time() - float(c["seconds"])
+                    print(f"  resumed inside window {k} from the checkpoint at it {it} (held then {c['held']:.3e}; best held "
+                          f"{kb_h:.3e} at it {kb_it}; inverse Hessian {'kept' if Hq[0] is not None else 'rebuilt'})", flush=True)
+                hist_cut(hist, k, off + it)
+            TR = {}                                               # iteration -> (training loss, restarts of the matrix), for --stall
+            if it > 0 and os.path.exists(hist):
+                for r_ in csv.DictReader(open(hist)):
+                    if int(r_["window"]) == k and off < int(r_["iteration"]) <= off + it:
+                        TR[int(r_["iteration"]) - off] = (float(r_["train"]), int(float(r_.get("qn_reset") or 0)))
+            while it < iters_ph:
+                key, kd = jax.random.split(key)
+                batch = draw(kd, win, *n_pts, Uic_fn, Pof(w), rs_ic)
+                batch = tiled(batch) if use_tiles else chunked(batch)
+                if os.environ.get("SING_AX_DUMP_HLO"):             # debug: the program of the loss gradient, then stop
+                    open(os.environ["SING_AX_DUMP_HLO"], "w").write(vg_fn.lower(w, FZ, unr, win, batch).as_text())
+                    raise SystemExit("wrote " + os.environ["SING_AX_DUMP_HLO"])
+                fl, fvg = (lambda v: lf(v, FZa, unr, wina, batch)), (lambda v: vf(v, FZa, unr, wina, batch))
+                if LS != 1.0:                                      # --stage_rule recipe: the loss in units of its value at the start
+                    fl = (lambda v, f=fl: LS * f(v))
+                    fvg = (lambda v, f=fvg: tuple(LS * x for x in f(v)))
+                TM = None
+                if os.environ.get("SING_AX_TIMING"):               # debug: where a segment's time goes (calls, seconds)
+                    TM = {"loss": [0, 0.0], "vg": [0, 0.0], "t0": time.time()}
 
-            def _timed(f, nm):
-                def g(v):
-                    t_ = time.time()
-                    out = jax.block_until_ready(f(v))
-                    TM[nm][0] += 1
-                    TM[nm][1] += time.time() - t_
-                    return out
-                return g
-            fl, fvg = _timed(fl, "loss"), _timed(fvg, "vg")
-            if not hasattr(mb, "_sw_plain"):               # the accepted steps of the line search, per segment
-                mb._sw_plain, mb._sw_alphas = mb._strong_wolfe, []
+                    def _timed(f, nm):
+                        def g(v):
+                            t_ = time.time()
+                            out = jax.block_until_ready(f(v))
+                            TM[nm][0] += 1
+                            TM[nm][1] += time.time() - t_
+                            return out
+                        return g
+                    fl, fvg = _timed(fl, "loss"), _timed(fvg, "vg")
+                    if not hasattr(mb, "_sw_plain"):               # the accepted steps of the line search, per segment
+                        mb._sw_plain, mb._sw_alphas = mb._strong_wolfe, []
 
-                def _sw(*aa, **kk):
-                    r_ = mb._sw_plain(*aa, **kk)
-                    mb._sw_alphas.append(float(r_[0]))
-                    mb._sw_n = getattr(mb, "_sw_n", 0) + 1
-                    if str(mb._sw_n) in os.environ.get("SING_AX_LS_SCAN", "").split(","):   # debug: the loss along
-                        fv_, x_, f_, g_, p_ = aa[0], aa[2], float(aa[3]), aa[4], aa[5]      # this step's direction
-                        d0_ = float(jnp.dot(g_, p_))
-                        print(f"  line scan at step {mb._sw_n}: loss {f_:.6e}, slope {d0_:.3e}, |g| "
-                              f"{float(jnp.linalg.norm(g_)):.3e}, |p| {float(jnp.linalg.norm(p_)):.3e}, accepted "
-                              f"{float(r_[0]):.2e}; alpha: (loss - loss0) / loss0, the same by the slope alone", flush=True)
-                        for a_ in 10.0 ** np.arange(-10.0, 0.6, 0.5):
-                            print(f"    {a_:.1e}: {(float(fv_(x_ + a_ * p_)) - f_) / f_:+.3e}  {a_ * d0_ / f_:+.3e}", flush=True)
-                    return r_
-                mb._strong_wolfe = _sw
-            del mb._sw_alphas[:]
-        w, qst = qn_segment(mb, fl, fvg, w, opts, Hq)
-        if TM:
-            print(f"  timing: segment {time.time() - TM['t0']:.1f} s; value-and-gradient {TM['vg'][0]} calls "
-                  f"{TM['vg'][1]:.1f} s; loss {TM['loss'][0]} calls {TM['loss'][1]:.1f} s", flush=True)
-            al = np.sort(np.asarray(mb._sw_alphas))
-            if al.size:
-                print(f"  line search: {al.size} steps, accepted step 1 or longer in {int((al >= 1).sum())}; quantiles "
-                      f"10 / 50 / 90 %: {al[int(0.1 * al.size)]:.2e} / {al[al.size // 2]:.2e} / "
-                      f"{al[int(0.9 * al.size)]:.2e}; smallest {al[0]:.2e}", flush=True)
-        it += a.n_change
-        hp = {n: float(v) for n, v in parts_jit(Pof(w), win, held).items()}
-        row = dict(window=k, iteration=it, seconds=round(time.time() - t_start, 1),
-                   train=float(loss_fn(w, FZa, unr, wina, batch)), held=sum(hp.values()), **{f"held_{n}": hp[n] for n in PART_NAMES})
-        if a.keep_H:
-            row.update(qn_update=qst.get("n_update", -1), qn_skip=qst.get("n_skip", -1), qn_reset=qst.get("n_reset", -1))
-        if a.keep_best and np.isfinite(row["held"]) and row["held"] < kb_h:
-            kb_h, kb_w, kb_it = row["held"], w, it
-        new = not os.path.exists(hist)
-        with open(hist, "a", newline="") as fh:
-            wr = csv.DictWriter(fh, fieldnames=list(row))
-            if new:
-                wr.writeheader()
-            wr.writerow(row)
-        st = jax.devices()[0].memory_stats()                     # None on the CPU
-        print(f"  it {it:6d} {row['seconds']:7.0f} s  train {row['train']:.3e}  held {row['held']:.3e} ("
-              + " ".join(f"{n} {hp[n]:.1e}" for n in PART_NAMES) + ")"
-              + f"  qn {qst.get('n_update', '?')}/{qst.get('n_skip', '?')}/{qst.get('n_reset', '?')}"
-              + (f"/{qst.get('n_down', '?')} scaled down" if a.qn_scale_down > 0 else "")
-              + (f"  z_c(t1) {float(traj(Pof(w), win, win[1])[0]):.6f}" if a.move else "")
-              + (f"  mu(t1) {float(mu_of(Pof(w), win, win[1])[0]):.6f}" if a.tpl_mu else "")
-              + (f"  peak mem {st['peak_bytes_in_use'] / 1e9:.2f} GB" if st and "peak_bytes_in_use" in st else ""),
-              flush=True)
-        if STAGE and it == 2000:                           # the recipe's early test of a new stage
-            print(f"  early test: held at 2000 / held at the start = {row['held'] / L0h:.2f} "
-                  + ("(below 0.8: passes)" if row["held"] < 0.8 * L0h else
-                     "(NOT below 0.8: by the recipe this stage is started again from another initialisation)"), flush=True)
-        TR[it] = (row["train"], qst.get("n_reset", 0))
-        if a.stall and it % 1000 == 0 and it >= 3000:
-            ok = lambda n: (all(m in TR for m in range(n - 2000, n + 1, a.n_change))
-                            and TR[n][0] >= 0.9 * TR[n - 2000][0]
-                            and not any(TR[m][1] for m in range(n - 2000 + a.n_change, n + 1, a.n_change)))  # noqa: E731
-            if ok(it) and ok(it - 1000):
-                print(f"  stalled at it {it}: train {TR[it][0]:.3e} against {TR[it - 2000][0]:.3e} at it {it - 2000}, "
-                      f"{TR[it - 1000][0]:.3e} against {TR[it - 3000][0]:.3e} at it {it - 3000} (--stall); the window "
-                      "ends here", flush=True)
-                break
-        if a.ckpt_every > 0 and it % a.ckpt_every == 0 and it < a.iters:
-            ckpt_save(k, it, w, key, kb_h, kb_w, kb_it, Hq[0], row["seconds"], row["held"])
-    Hq[0] = None
-    if a.keep_best and kb_w is not None:
-        print(f"  keep best: held {kb_h:.3e} at it {kb_it} (last it {it}: {row['held']:.3e})", flush=True)
-        w = kb_w
-    if STAGE:                                             # the recipe's gain criterion: a factor 2 in error = 4 in loss
-        g_ = L0h / (kb_h if a.keep_best and kb_w is not None else row["held"])
-        print(f"  gain of the stage in window {k}: held at the start / held at the end = {g_:.2f} "
-              + ("(4 or more: the stage is kept)" if g_ >= 4 else
-                 "(below 4: by the recipe's gain criterion this stage is not worth keeping)"), flush=True)
+                        def _sw(*aa, **kk):
+                            r_ = mb._sw_plain(*aa, **kk)
+                            mb._sw_alphas.append(float(r_[0]))
+                            mb._sw_n = getattr(mb, "_sw_n", 0) + 1
+                            if str(mb._sw_n) in os.environ.get("SING_AX_LS_SCAN", "").split(","):   # debug: the loss along
+                                fv_, x_, f_, g_, p_ = aa[0], aa[2], float(aa[3]), aa[4], aa[5]      # this step's direction
+                                d0_ = float(jnp.dot(g_, p_))
+                                print(f"  line scan at step {mb._sw_n}: loss {f_:.6e}, slope {d0_:.3e}, |g| "
+                                      f"{float(jnp.linalg.norm(g_)):.3e}, |p| {float(jnp.linalg.norm(p_)):.3e}, accepted "
+                                      f"{float(r_[0]):.2e}; alpha: (loss - loss0) / loss0, the same by the slope alone", flush=True)
+                                for a_ in 10.0 ** np.arange(-10.0, 0.6, 0.5):
+                                    print(f"    {a_:.1e}: {(float(fv_(x_ + a_ * p_)) - f_) / f_:+.3e}  {a_ * d0_ / f_:+.3e}", flush=True)
+                            return r_
+                        mb._strong_wolfe = _sw
+                    del mb._sw_alphas[:]
+                w, qst = qn_segment(mb, fl, fvg, w, dict(opts, first_alpha=True) if ph == 2 else opts, Hq)   # the correction starts from zero: its first update needs the step in the rescaled units
+                if TM:
+                    print(f"  timing: segment {time.time() - TM['t0']:.1f} s; value-and-gradient {TM['vg'][0]} calls "
+                          f"{TM['vg'][1]:.1f} s; loss {TM['loss'][0]} calls {TM['loss'][1]:.1f} s", flush=True)
+                    al = np.sort(np.asarray(mb._sw_alphas))
+                    if al.size:
+                        print(f"  line search: {al.size} steps, accepted step 1 or longer in {int((al >= 1).sum())}; quantiles "
+                              f"10 / 50 / 90 %: {al[int(0.1 * al.size)]:.2e} / {al[al.size // 2]:.2e} / "
+                              f"{al[int(0.9 * al.size)]:.2e}; smallest {al[0]:.2e}", flush=True)
+                it += a.n_change
+                hp = {n: float(v) for n, v in parts_jit(Pof(w), win, held).items()}
+                row = dict(window=k, iteration=off + it, seconds=round(time.time() - t_start, 1),
+                           train=float(lf(w, FZa, unr, wina, batch)), held=sum(hp.values()), **{f"held_{n}": hp[n] for n in PART_NAMES})
+                if a.keep_H:
+                    row.update(qn_update=qst.get("n_update", -1), qn_skip=qst.get("n_skip", -1), qn_reset=qst.get("n_reset", -1))
+                if a.two_stage:
+                    row["stage"] = ph
+                if a.keep_best and np.isfinite(row["held"]) and row["held"] < kb_h:
+                    kb_h, kb_w, kb_it = row["held"], w, it
+                new = not os.path.exists(hist)
+                with open(hist, "a", newline="") as fh:
+                    wr = csv.DictWriter(fh, fieldnames=list(row))
+                    if new:
+                        wr.writeheader()
+                    wr.writerow(row)
+                st = jax.devices()[0].memory_stats()                     # None on the CPU
+                print(f"  it {it:6d} {row['seconds']:7.0f} s  train {row['train']:.3e}  held {row['held']:.3e} ("
+                      + " ".join(f"{n} {hp[n]:.1e}" for n in PART_NAMES) + ")"
+                      + f"  qn {qst.get('n_update', '?')}/{qst.get('n_skip', '?')}/{qst.get('n_reset', '?')}"
+                      + (f"/{qst.get('n_down', '?')} scaled down" if a.qn_scale_down > 0 else "")
+                      + (f"  z_c(t1) {float(traj(Pof(w), win, win[1])[0]):.6f}" if a.move else "")
+                      + (f"  mu(t1) {float(mu_of(Pof(w), win, win[1])[0]):.6f}" if a.tpl_mu else "")
+                      + (f"  peak mem {st['peak_bytes_in_use'] / 1e9:.2f} GB" if st and "peak_bytes_in_use" in st else ""),
+                      flush=True)
+                if st2 and it == int(a.stage_early[0]):            # the recipe's early test of a new stage
+                    print(f"  early test: held at {it} / held at the start = {row['held'] / L0h:.2f} "
+                          + (f"(below {a.stage_early[1]:g}: passes)" if row["held"] < a.stage_early[1] * L0h else
+                             f"(NOT below {a.stage_early[1]:g}: by the recipe this stage is started again from another "
+                             "initialisation)"), flush=True)
+                    if ph == 2 and not row["held"] < a.stage_early[1] * L0h and att + 1 < a.stage_tries:
+                        restart = True
+                        break
+                TR[it] = (row["train"], qst.get("n_reset", 0))
+                if a.stall and it % 1000 == 0 and it >= 3000:
+                    ok = lambda n: (all(m in TR for m in range(n - 2000, n + 1, a.n_change))
+                                    and TR[n][0] >= 0.9 * TR[n - 2000][0]
+                                    and not any(TR[m][1] for m in range(n - 2000 + a.n_change, n + 1, a.n_change)))  # noqa: E731
+                    if ok(it) and ok(it - 1000):
+                        print(f"  stalled at it {it}: train {TR[it][0]:.3e} against {TR[it - 2000][0]:.3e} at it {it - 2000}, "
+                              f"{TR[it - 1000][0]:.3e} against {TR[it - 3000][0]:.3e} at it {it - 3000} (--stall); the window "
+                              "ends here", flush=True)
+                        break
+                if a.ckpt_every > 0 and it % a.ckpt_every == 0 and it < iters_ph:
+                    ckpt_save(k, it, w, key, kb_h, kb_w, kb_it, Hq[0], row["seconds"], row["held"], ph, att, iters_ph)
+            Hq[0] = None
+            if restart:                                   # the early test failed: another initialisation
+                att += 1
+                hist_cut(hist, k, off)
+                ckpt_clear()
+                print(f"  second stage of window {k}: attempt {att} given up after {it} iterations; attempt {att + 1} "
+                      f"of {a.stage_tries} starts", flush=True)
+                continue
+            if a.keep_best and kb_w is not None:
+                print(f"  keep best: held {kb_h:.3e} at it {kb_it} (last it {it}: {row['held']:.3e})", flush=True)
+                w = kb_w
+            if st2:                                               # the recipe's gain criterion: a factor 2 in error = 4 in loss
+                g_ = L0h / (kb_h if a.keep_best and kb_w is not None else row["held"])
+                print(f"  gain of the stage in window {k}: held at the start / held at the end = {g_:.2f} "
+                      + ("(4 or more: the stage is kept)" if g_ >= 4 else
+                         "(below 4: by the recipe's gain criterion this stage is not worth keeping)"), flush=True)
+            break
+        if ph == 1:                                       # the first stage of this window is done: kept, then frozen
+            P1, key_ph, off = Pof(w), key, it
+            tmp = S1F + ".ckpt_tmp"
+            with open(tmp, "wb") as fh:
+                pickle.dump({"params": jax.tree_util.tree_map(np.asarray, P1), "win": [np.asarray(v) for v in win],
+                             "window": k, "key": np.asarray(key), "it_end": it,
+                             "held": float(kb_h if a.keep_best and kb_w is not None else row["held"])}, fh)
+            os.replace(tmp, S1F)
+            ckpt_clear()
+            print(f"  first stage of window {k} done after {it} iterations (held "
+                  f"{kb_h if a.keep_best and kb_w is not None else row['held']:.3e}); the second stage starts", flush=True)
     P = Pof(w)
     S = {"params": jax.tree_util.tree_map(np.asarray, P), "win": [np.asarray(v) for v in win], "window": k,
          "key": np.asarray(key), "config": vars(a)}
