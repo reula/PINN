@@ -5737,6 +5737,29 @@ stages per window with a wider correction and push the recipe as code". What the
    second-stage run writes them: evaluations and `--merge_from` need no flag); history.csv: the second stage's rows
    go on from the first's iterations, column `stage`.
 
+5. **Checks of `--two_stage`** (mini, width 20 with a 6 x 30 correction; scratch `ck/ts.sh`, `ck/ts4.sh`,
+   `ck/ts5.sh`): two windows of one hole (window 1's second stage starts at 9.61e-07, its first stage ended at
+   9.48e-07: no jump at the start, unlike a second stage over a finished run); forced restarts (early test at 250
+   iterations with ratio 1e-06, three tries: two given up, the third runs on; the rows of the attempts given up
+   leave history.csv) on two fake tiles; two holes with `--move --tpl_mu`, stopped inside the second stage of
+   window 1 and resumed ("its first stage is there", the checkpoint taken up, the same eps and held loss at the
+   start); a single hole handed off from that run (`--merge_from` a two-stage run) with two stages; `--eval_geom`
+   of it without any stage flag. `--iters_change` also accepts another `--stage_iters`.
+6. **How wide a correction fits on Clementina** (TRIES row 124): 8 x 90 does not (26 GB for the inverse Hessian,
+   needed twice; the allocator's limit on a tile is 51.5 GB); 6 x 90 (42766 parameters) ran its first 250
+   iterations and then failed on a fourth copy of the matrix (peak 46 GB); 6 x 80 (about 33800 parameters against
+   the first stage's 19516) fits with margin and is what the runs use.
+7. **Runs with two stages per window, on Clementina** (TRIES rows 125, 126; the second stage over the finished
+   two-hole run, row 122, was stopped: worse than the first stage in windows 5 and 6):
+
+   | run | what | first stage: points per draw, iterations | second stage: network, points per draw, iterations | job |
+   |---|---|---|---|---|
+   | `axm_from_d16c015_P02_t4_core05_two_stage_w60_corr80` | the single hole from t = 4 to 11 (28 windows), hand-off from the two-hole first-stage run | 35500, 10000 | 6 x 80, 71000 (2.0 times), 8000 | 1608241 |
+   | `ax2_T425_d16_P02_rmin015_two_stage_w60_corr80` | the two holes from t = 0 to 4.25 (17 windows) | 35500, 14000 | 6 x 80, 71000 (2.0 times), 6000 | 1608242 |
+
+   To read first: the gain of the second stage window by window (it must not fall as in row 122), and whether the
+   second stage's iterations are at their plateau.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

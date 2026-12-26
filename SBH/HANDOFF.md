@@ -883,3 +883,19 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    the private recipe; the user decides. (ii) The two-hole second stage (row 122) is WORSE than the first stage in
    window 5: best held 1.80e-09 at 6000 iterations against 1.50e-09 (it started at 3.66e-09); it runs on to
    window 16 (about 7 h), reported as doubtful. (iii) The single hole's second stage, window 5: 6.51e-11.
+88. (26 Dec, 03 UTC) The user: "build the two stages per window with a wider correction and push the recipe as code".
+   DONE: `sing_ax.py --two_stage` (README "Two stages in every window ..."): per window the first network, then a
+   wider correction on twice the points with the recipe's scaling, early test with restarts, gain printed; the next
+   window starts from the corrected end. The recipe's METHOD may be in the code and in the description of our runs
+   (the drafts' text and results stay out). Probes (row 124): the widest correction that fits a Clementina tile is
+   6 x 80. RUNNING / QUEUED on Clementina: 1608241 (single hole t = 4 - 11, two stages, row 125), 1608242 (two holes
+   t = 0 - 4.25, two stages, row 126), 1608047 (single hole first stage alone to t = 28 at 10000 iterations, row
+   120), 1607766 (old second stage over the finished single hole, row 121: stop it when row 125's first windows
+   are better). STOPPED: row 122 (1608048). Watcher: scratch `watch_cx_runs.sh` (ntfy every 4 windows).
+   NEXT: (a) first windows of rows 125, 126: memory (a FAILED file = out of memory: go to `--stage_hidden 72`),
+   s per iteration of the second stage, the gain per window, the plateau of the second stage (then
+   `--iters_change --stage_iters N`); (b) when row 126 has window 15, the single hole from ITS corrected end
+   (`--merge_from` it), two stages; (c) row 120 as windows arrive: roundness back to zero near t = 17.8, Psi_4 at
+   r = 5, 8 against the mode; (d) `--stall` is implemented but not used in these runs (fixed caps): it stopped the
+   old single-hole second stage too early (offline check), try it once row 125 shows the new stage's shape.
+
