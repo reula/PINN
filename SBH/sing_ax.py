@@ -115,7 +115,19 @@ ap.add_argument("--tiles", type=int, default=1,
                      "a device must keep a row count it has matrix-product kernels for: the cluster counts 20000 / "
                      "5000 / 8000 / 2500 work, 1250 rows do not - so two tiles go with twice the points (a second "
                      "stage). Not a setting: the same run may continue on any number of devices")
-ap.add_argument("--iters", type=int, default=4000)
+ap.add_argument("--iters", type=int, default=None,
+                help="iterations per window. No default: a new run must give it, an existing one (a --resume, an "
+                     "evaluation) takes its own from settings.json when the flag is absent (it was 4000 until 26 Dec 2026, a value for quick checks that "
+                     "slipped into runs: every run with 4000 iterations per window is void). Set it at about where the "
+                     "held loss reaches its plateau for this kind of run, measured on an earlier history (width 60, "
+                     "cluster settings: two holes, first stage 14000; single hole, first stage 10000; second stage "
+                     "over two holes 6000; second stage over the single hole: no plateau by 16000)")
+ap.add_argument("--iters_change", action="store_true",
+                help="at a --resume: accept an --iters other than the run's (the cap at the plateau was measured "
+                     "after the run started). The windows already trained keep theirs; settings.json records in "
+                     "iters_history the first window of each value. A checkpoint inside a window that was written "
+                     "under the old value is not used: that window starts again. Without this flag a change of "
+                     "--iters is refused like any other change of settings")
 ap.add_argument("--n_change", type=int, default=250)
 ap.add_argument("--keep_best", action="store_true")
 ap.add_argument("--ew_algebra", action="store_true",
@@ -238,6 +250,12 @@ ap.add_argument("--self_check", action="store_true", help="no training: symmetry
 argv = sys.argv[1:]
 rest = argv[argv.index("--") + 1:] if "--" in argv else []
 a = ap.parse_args(argv[:argv.index("--")] if "--" in argv else argv)
+if a.iters is None:
+    try:
+        a.iters = int(json.load(open(os.path.join(a.out, "settings.json")))["iters"])
+    except (OSError, KeyError, ValueError):
+        raise SystemExit("--iters is needed for a new run: about where the held loss of this kind of run reaches its "
+                         "plateau (see --help); there is no default")
 os.makedirs(a.out, exist_ok=True)
 if a.id_file:
     a.d = float(pickle.load(open(a.id_file, "rb"))["d"])
@@ -1750,6 +1768,13 @@ SET_F = os.path.join(a.out, "settings.json")
 if os.path.exists(SET_F):
     old = json.load(open(SET_F))
     NEW_DEF = {"mud_init": 0.0, "fit_tpl": "none", "fit_rs": 0.0}        # keys added later: absent = their default
+    hist = old.get("iters_history")
+    if a.iters_change and old.get("iters") != a.iters:
+        hist = (hist or [[0, old.get("iters")]]) + [[k0, a.iters]]
+        old = dict(old, iters=a.iters)
+        print(f"--iters_change: {a.iters} iterations per window from window {k0} on (iters_history {hist})", flush=True)
+    if hist:
+        SET["iters_history"] = old["iters_history"] = hist
     diff = [f"{k_}: {old.get(k_)} -> {v_}" for k_, v_ in SET.items()
             if old.get(k_) != v_ and not (k_ not in old and k_ in NEW_DEF and v_ == NEW_DEF[k_])]
     if diff:
