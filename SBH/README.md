@@ -5917,6 +5917,19 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    drew the same curve to t = 10, the second stages changed it by 3e-06), and the constraint (2e-05) and the
    horizon-mass error (1.8e-04) are ten times smaller than the excess over the damped mode (2e-03 at t = 20.5).
    So it is a systematic feature of the setup, not an under-trained network.
+   CORRECTION after the user's remark that the regime is far from linear (26 Dec 17:30 UTC). The horizon data
+   agree for the first stretch: C_polar / C_equator - 1 is +9.8e-02 at t = 4, 3.7e-02 (5), 1.2e-02 (6), 2.5e-03
+   (7), and the Kretschmann scalar on the horizon varies by a factor 3.4 (max / min) at t = 4, 1.8 at t = 5,
+   1.08 at t = 7: a fast monotone relaxation at a rate of 0.93 to 1.0 per unit time, eleven times the mode's
+   damping, not a linear ring-down. Consequences: (d) is WITHDRAWN - the small minimum of -4e-04 near t = 8.3 is
+   where that fast decay crosses the oscillation, not an extremum of the oscillation, so nothing "grew". (c) is
+   weakened: the first peak of Psi_4 was emitted in the nonlinear stretch, so its ratio to the next extremum is
+   not a test of the mode (and need not be 0.47). (a), (b) hold only from about t = 9, where the deformation is
+   below 4e-03 (curvature contrast below 7e-02). What remains is ONE pair of extrema (+3.72e-03 at 12.83,
+   -3.58e-03 at 20.5). Fit of the whole curve by a fast exponential plus an oscillation: with the mode fixed
+   (period 17.14, damping 0.0873) rms 1.0e-03 and a miss of 1.7e-03 to 1.8e-03 at t = 20.5, whatever the start
+   of the fit (t = 4 to 7); free: rms 6e-05 to 2e-04, period 14.2 to 15.1, damping 0.003 to 0.015. The run to
+   t = 28 gives the next zero and most of the way to a third extremum.
 10. **Three one-stage test runs for the horizon's undamped oscillation** (26 Dec 15:30 UTC, Clementina, TRIES rows
    128 - 130). Each is the single hole of row 113 again from t = 4 to 11 (28 windows, 16000 iterations per window
    as in the baseline's windows 0 - 27 so that only the tested thing differs, 35500 points per draw, one tile)
