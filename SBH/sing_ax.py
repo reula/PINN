@@ -1846,6 +1846,12 @@ if os.path.exists(SET_F):
         hist = (hist or [[0, old.get("iters")]]) + [[k0, a.iters]]
         old = dict(old, iters=a.iters)
         print(f"--iters_change: {a.iters} iterations per window from window {k0} on (iters_history {hist})", flush=True)
+    if a.iters_change and a.two_stage and old.get("stage_iters") != a.stage_iters:     # the second stage's cap as well
+        h2 = (old.get("stage_iters_history") or [[0, old.get("stage_iters")]]) + [[k0, a.stage_iters]]
+        old = dict(old, stage_iters=a.stage_iters, stage_iters_history=h2)
+        print(f"--iters_change: {a.stage_iters} iterations per second stage from window {k0} on ({h2})", flush=True)
+    if old.get("stage_iters_history"):
+        SET["stage_iters_history"] = old["stage_iters_history"]
     if hist:
         SET["iters_history"] = old["iters_history"] = hist
     diff = [f"{k_}: {old.get(k_)} -> {v_}" for k_, v_ in SET.items()
