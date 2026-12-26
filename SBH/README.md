@@ -5895,6 +5895,24 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    not of the circumference measure.
 9. Next checks on the run to t = 28: the horizon's next zero (an undamped period of 15.2 puts it near t = 24.3) and
    Psi_4 at r = 5 and 8 over a full period.
+10. **Three one-stage test runs for the horizon's undamped oscillation** (26 Dec 15:30 UTC, Clementina, TRIES rows
+   128 - 130). Each is the single hole of row 113 again from t = 4 to 11 (28 windows, 16000 iterations per window
+   as in the baseline's windows 0 - 27 so that only the tested thing differs, 35500 points per draw, one tile)
+   with ONE change:
+
+   | run | the change | job | points per draw |
+   |---|---|---|---|
+   | `axm_from_d16c015_P02_t4_core05_mu_fixed` | the template mass is not trained (no `--tpl_mu`: it stays 1.02) | 1608692 | 35500 |
+   | `axm_from_d16c015_P02_t4_core07` | the core and the hand-off sphere at 0.7 instead of 0.5 and 0.6 (`--r_min 0.7 --merge_rs 0.7`): no shell without hand-off data, the open core nearer to the horizon (its mean radius 0.95 at t = 5.5, 0.86 at 13.75) | 1608693 | 35500 |
+   | `axm_from_d16c015_P02_t4_core05_width80` | width 80 instead of 60 (34018 parameters against 19516) | 1608694 | 35500 |
+
+   What to read: C_polar / C_equator - 1 of the horizon against the baseline's (zero at t = 7.75, -4e-04 near 8.3,
+   zero at 9.0, +1.3e-03 at 10, +2.6e-03 at 11). The same curve in all three: a property of the solution of these
+   equations with this data and gauge, not of the template mass, the core or the network's size - then the
+   question is what a horizon in this slicing should do. A different curve in one of them names the cause. Known
+   beforehand (25 Dec, item 3 of that section): the other 16000-iteration lineage, whose template mass wandered
+   quite differently (to 1.11), drew the same curve to t = 10, which speaks against the template mass. All three
+   started with the intended settings (the log's settings line); about 20 h each (width 80 longer).
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core

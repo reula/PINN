@@ -925,3 +925,10 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    leaves as one outgoing band; the Hamiltonian constraint does not grow; a stationary ring in it at r = 6 (the
    end of the template table's dense part times mu / 0.5? not confirmed); the horizon's undamped l = 2 oscillation
    is in the Kretschmann scalar on the horizon too (+-4 %).
+   ADDED 26 Dec 15:40 UTC: three one-stage test runs for the horizon's undamped oscillation, t = 4 to 11, 16000
+   iterations per window, 35500 points (README item 10, TRIES rows 128 - 130): 1608692 (template mass fixed),
+   1608693 (core and hand-off sphere 0.7), 1608694 (width 80). About 20 h. TO DO when they pass t = 9 to 11:
+   fetch, `geom_stage.sh` (scratch; for mu_fixed without `--tpl_mu` in its flags, for core07 RMIN=0.7 and merge_rs
+   0.7, for width80 `--hidden 80`), compare C_polar / C_equator - 1 and the l = 2 part of the Kretschmann scalar
+   on the horizon with row 120's; loss plots (`plot_1d_loss.py`, `plot_ax_window_best.py`). The watcher follows
+   the four runs.
