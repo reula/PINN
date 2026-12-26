@@ -202,6 +202,15 @@ ap.add_argument("--stage_rule", choices=("recipe", "rms"), default=None,
                      "continues with it): eps = sqrt(L0), the loss unscaled - its gradient is then of the order of L0 "
                      "(1e-9), the first step from the identity stops at the line search's cap and the optimiser's "
                      "rescaling fault follows (--qn_first_alpha)")
+ap.add_argument("--hard_win", action="store_true",
+                help="--merge_from, one hole: HARD initial data in every window after the run's first one (2026-12-26). "
+                     "The network functions of window k are Phi_k(x) + (t - t_k) / (t_k+1 - t_k) rho N_k(t, x), with "
+                     "Phi_k(x) = sum over the windows before of rho N_j(t_j+1, x): the frozen end values of the earlier "
+                     "networks, so u_k(t_k) = u_k-1(t_k) exactly and the hand-off term of the loss is gone. Phi_k and its "
+                     "first and second derivatives are computed once per draw at the draw's points and carried in the "
+                     "point's row (a quadratic model about the point: exact for everything the equations use), so an "
+                     "iteration costs what it did. The run's first window (the switch from two holes) is a window with "
+                     "the hand-off term: copy window_000.pkl of such a run into --out and give --resume.")
 ap.add_argument("--two_stage", action="store_true",
                 help="TWO STAGES IN EVERY WINDOW (the recipe's order; the user, 26 Dec 2026): the first network is "
                      "trained as always (--iters, --stall, the run's points), then it is frozen with its trajectory "
@@ -770,6 +779,66 @@ def fields_raw2(P, win, q):
     return U.at[CHI].set(mul(CHI, I_CHI)).at[AL].set(mul(AL, I_AL))
 
 
+# ---- --hard_win: the frozen end values of the earlier windows' networks ---------------------------------
+ACC_COLS = 3 + NF + 3 * NF + 9 * NF                        # a training point's row: (t, x, y, z) + x0, Phi, d Phi, dd Phi
+
+
+def acc_direct(A, X):
+    """Phi(X) = rho(r) sum_j m_j N_j(t_j+1, r, z): A = {"nets": the networks stacked (K, ...), "t": (K, 2) their
+    windows, "m": (K,) 1 for a window, 0 for padding}."""
+    r = jnp.sqrt(jnp.sum((X - CEN) ** 2))
+    one = lambda net, tw, m: m * mlp_value(net, tw[1], r, X[2], tw[0], tw[1])
+    return rho_of(r) * jnp.sum(jax.vmap(one)(A["nets"], A["t"], A["m"]), axis=0)
+
+
+def acc_model(q):
+    """Phi at q[1:4] from the row's quadratic model about x0 = q[4:7]: value, gradient and Hessian are the exact
+    ones there, and the equations use no higher derivative of the network functions."""
+    dX = q[1:4] - q[4:7]
+    v, G, H = q[7:7 + NF], q[7 + NF:7 + 4 * NF].reshape(NF, 3), q[7 + 4 * NF:].reshape(NF, 3, 3)
+    return v + G @ dX + 0.5 * jnp.einsum("ijk,j,k->i", H, dX, dX)
+
+
+def _acc_rows(A, Q):
+    def one(q):
+        f = lambda X: acc_direct(A, X)
+        return jnp.concatenate([q, q[1:4], f(q[1:4]), jax.jacfwd(f)(q[1:4]).ravel(), jax.jacfwd(jax.jacfwd(f))(q[1:4]).ravel()])
+    return jax.vmap(one)(Q)
+
+
+acc_rows = jax.jit(_acc_rows)                             # (n, 4) points -> (n, 4 + ACC_COLS) rows
+ACC_NOW = None                                            # the chain of the window in training (set by the window loop)
+
+
+def acc_pack(chain):
+    """[(net, t0, t1), ...] -> the stacked chain, padded with zeros to a power of two (few shapes: few compilations)."""
+    K = 1
+    while K < len(chain):
+        K *= 2
+    z = jax.tree_util.tree_map(jnp.zeros_like, chain[0][0])
+    nets = [c[0] for c in chain] + [z] * (K - len(chain))
+    return {"nets": jax.tree_util.tree_map(lambda *x: jnp.stack(x), *nets),
+            "t": jnp.asarray([[c[1], c[2]] for c in chain] + [[0.0, 1.0]] * (K - len(chain))),
+            "m": jnp.asarray([1.0] * len(chain) + [0.0] * (K - len(chain)))}
+
+
+def acc_chain(run_dir, upto):
+    """The chain [(net, t0, t1)] of the windows 0 .. upto - 1 of run_dir (their files, without second stages)."""
+    out = []
+    for j in range(upto):
+        S = pickle.load(open(os.path.join(run_dir, f"window_{j:03d}.pkl"), "rb"))
+        if "net2" in S["params"]:
+            raise SystemExit(f"--hard_win: window {j} of {run_dir} has a second stage")
+        out.append((jax.tree_util.tree_map(jnp.asarray, S["params"]["net"]), float(S["win"][0]), float(S["win"][1])))
+    return out
+
+
+def acc_attach(run_dir, S):
+    """The parameters of a window's file, with the chain of the windows before it when it is a --hard_win window."""
+    P = jax.tree_util.tree_map(jnp.asarray, S["params"])
+    return dict(P, acc=acc_pack(acc_chain(run_dir, S["window"]))) if S.get("hard_win") else P
+
+
 def fields_raw(P, win, q):
     """The 22 Cartesian fields at q = (t, x, y, z), all 16 functions from the network (Theta, Ghat included)."""
     if NH == 2:
@@ -782,8 +851,12 @@ def fields_raw(P, win, q):
         B, rho, h = bg_rad_m(tau, r, mu / MASS), rho_of(r), hard_h_m(r)
     else:
         (B, rho), h = bg_rad(t, r), hard_h(r)
-    N = net_N(P, t, r, q[3], t0, t1) * jnp.where(t0 == 0.0, (t - t0) / (t1 - t0), 1.0)
-    phi = rho * N
+    if q.shape[0] > 4 or "acc" in P:                       # --hard_win: the earlier windows' end values + s(t) rho N
+        acc = acc_model(q) if q.shape[0] > 4 else acc_direct(P["acc"], q[1:4])
+        phi = acc + (t - t0) / (t1 - t0) * rho * net_N(P, t, r, q[3], t0, t1)
+    else:
+        N = net_N(P, t, r, q[3], t0, t1) * jnp.where(t0 == 0.0, (t - t0) / (t1 - t0), 1.0)
+        phi = rho * N
     f = B + phi[:10]
     f = f.at[I_CHI].set(B[I_CHI] * jnp.exp(phi[I_CHI])).at[I_AL].set(B[I_AL] * jnp.exp(phi[I_AL]))
     f = (f + h).at[I_CHI].set(f[I_CHI] * jnp.exp(h[I_CHI])).at[I_AL].set(f[I_AL] * jnp.exp(h[I_AL]))
@@ -799,7 +872,7 @@ def fields_raw(P, win, q):
 def gamma_hat(P, win, q):
     """Gamma~^i = -(1/sqrt g) d_j(sqrt g gt^ij) of the conformal metric at q, by autodiff in x."""
     def dens(X):
-        g = unpack(fields_raw(P, win, jnp.concatenate([q[:1], X]))[GT][None])[0]
+        g = unpack(fields_raw(P, win, jnp.concatenate([q[:1], X, q[4:]]))[GT][None])[0]
         s = jnp.sqrt(jnp.abs(jnp.linalg.det(g)))
         return s * jnp.linalg.inv(g), s
     J, s = jax.jacfwd(dens, has_aux=True)(q[1:4])          # J[i, j, k] = d_k (sqrt g gt^ij)
@@ -822,10 +895,10 @@ def stacks(P, win, Q):
     fields (none of them Theta or Ghat) are differentiated twice from fields_raw, without the nested Gamma~."""
     def one(q):
         f = lambda qq: u_point(P, win, qq)
-        v, vt = jax.jvp(f, (q,), (E_T,))
-        g = lambda X: f(jnp.concatenate([q[:1], X]))
-        graw = lambda X: fields_raw(P, win, jnp.concatenate([q[:1], X]))[DD]
-        return v, vt, jax.jacfwd(g)(q[1:]), jax.jacfwd(jax.jacfwd(graw))(q[1:])
+        v, vt = jax.jvp(f, (q,), (jnp.zeros_like(q).at[0].set(1.0),))
+        g = lambda X: f(jnp.concatenate([q[:1], X, q[4:]]))      # q[4:]: the row's model of --hard_win (else empty)
+        graw = lambda X: fields_raw(P, win, jnp.concatenate([q[:1], X, q[4:]]))[DD]
+        return v, vt, jax.jacfwd(g)(q[1:4]), jax.jacfwd(jax.jacfwd(graw))(q[1:4])
     return jax.vmap(one)(Q)
 
 
@@ -874,8 +947,8 @@ def ein_gauge(res, r):
 def sommerfeld(P, win, q):
     """d_t u + c d_r u + c (u - flat)/R of the 22 fields at a point q of the outer sphere |x| = R."""
     f = lambda qq: u_point(P, win, qq)
-    v, vt = jax.jvp(f, (q,), (E_T,))
-    vr = jax.jvp(f, (q,), (jnp.concatenate([jnp.zeros(1), q[1:4] / R]),))[1]
+    v, vt = jax.jvp(f, (q,), (jnp.zeros_like(q).at[0].set(1.0),))
+    vr = jax.jvp(f, (q,), (jnp.zeros_like(q).at[1:4].set(q[1:4] / R),))[1]
     return vt + ns["c"] * vr + ns["c"] * (v - FLAT) / R
 
 
@@ -884,9 +957,11 @@ def parts(P, win, batch):
     e_i, g_i = ein_gauge(residual(stacks(P, win, Qi)), r_punc(P, win, Qi))
     e_e, g_e = ein_gauge(residual(stacks(P, win, Qe)), r_punc(P, win, Qe))
     som = jax.vmap(lambda q: sommerfeld(P, win, q))(Qb)
-    d = jax.vmap(lambda q: u_point(P, win, q))(Qc) - Uic
-    return dict(einstein=e_i, gauge=g_i, end=ns["lam_tapa"] * (e_e + g_e), bc=ns["lam_bc"] * jnp.mean(som ** 2),
-                ic=ns["lamg0"] * jnp.mean(d ** 2))
+    if Qi.shape[-1] > 4:                                   # --hard_win: u(t0) is the previous window's end exactly
+        ic = jnp.zeros(())
+    else:
+        ic = ns["lamg0"] * jnp.mean((jax.vmap(lambda q: u_point(P, win, q))(Qc) - Uic) ** 2)
+    return dict(einstein=e_i, gauge=g_i, end=ns["lam_tapa"] * (e_e + g_e), bc=ns["lam_bc"] * jnp.mean(som ** 2), ic=ic)
 
 
 def total(p):
@@ -952,6 +1027,8 @@ def draw(key, win, n_int, n_end, n_ic, Uic_fn, P=None, rs_ic=0.0):
     if rs_ic > 0:                                          # --merge_from, first window: the clouds start at rs_ic
         ric = jnp.minimum(rs_ic + ric - a.r_min, R)
     Qc = place(ka[3], jnp.full(ric.shape, t0), ric, zh(jnp.full(ric.shape, t0)))
+    if ACC_NOW is not None:                                # --hard_win: the rows carry the chain's model; no hand-off term
+        return (acc_rows(ACC_NOW, Qi), acc_rows(ACC_NOW, Qe), acc_rows(ACC_NOW, Qb), Qc, jnp.zeros((Qc.shape[0], 22)))
     return (Qi, Qe, Qb, Qc, Uic_fn(Qc))
 
 
@@ -1578,6 +1655,7 @@ if a.eval_geom:
         files = [None]
     out = {k_: [] for k_ in ("t", "window", "coef", "newton", "area", "m_irr", "c_polar", "c_equator", "rms_exp",
                              "hawk_hole", "hawk_origin", "dist", "kret_hor", "prop_rad", "common_m_irr", "common_coef",
+                             "common_c_polar", "common_c_equator",
                              "map_t", "map_kret", "map_spec", "map_eb", "map_ham", "kret_hole", "area_hole",
                              "centres_t", "map_centres", "axis_q", "axis_chiH", "axis_chiM", "axis_q0",
                              "axis_chiH0", "axis_chiM0", "axis_fields", "axis_fields0", "psi4", "psi4_modes",
@@ -1593,7 +1671,7 @@ if a.eval_geom:
             S = {"params": P_init(jax.random.PRNGKey(0)), "win": win_first(a.tfinal / a.N_window), "window": 0}
         else:
             S = pickle.load(open(os.path.join(a.out, f), "rb"))
-        Pk, wk = jax.tree_util.tree_map(jnp.asarray, S["params"]), tuple(jnp.asarray(v) for v in S["win"])
+        Pk, wk = (jax.tree_util.tree_map(jnp.asarray, S["params"]) if f is None else acc_attach(a.out, S)), tuple(jnp.asarray(v) for v in S["win"])
         for t in (np.zeros(1) if f is None else np.linspace(float(wk[0]), float(wk[1]), a.geom_nt)):
             tt = jnp.asarray(float(t))
             pv, pm = psi4_modes(Pk, wk, tt)
@@ -1668,7 +1746,10 @@ if a.eval_geom:
                     cc = cf
                 last_c = cc
                 out["common_coef"].append(np.full(NL, np.nan) if cc is None else np.asarray(cc))
-                out["common_m_irr"].append(np.nan if cc is None else float(surface_jit(Pk, wk, tt, jnp.zeros(3), cc)[1]))
+                sc = [np.nan] * 5 if cc is None else [float(v) for v in surface_jit(Pk, wk, tt, jnp.zeros(3), cc)]
+                out["common_m_irr"].append(sc[1])
+                out["common_c_polar"].append(sc[2])           # the common horizon's proper circumferences (26 Dec)
+                out["common_c_equator"].append(sc[3])
             if t == float(wk[1]) or (S["window"] == 0 and t == float(wk[0])):      # maps: t = 0 and every window's end
                 kr, sp, eb, hm = curv_map(Pk, wk, tt)
                 for k_, v in (("map_t", t), ("map_kret", kr), ("map_spec", sp), ("map_eb", eb), ("map_ham", hm),
@@ -1804,6 +1885,7 @@ if a.qn_first_alpha:
 key = jax.random.PRNGKey(a.seed)
 P = P_init(jax.random.PRNGKey(a.seed + 1))
 prev, k0 = None, 0
+HARD_PREV = False
 REP = os.path.join(a.out, "report.npz")
 rep = {"t": [], "dif_rays": [], "nonsph": []} if NH == 2 else {"t": [], "err_rays": [], "nonsph": [], "mass_rays": []}
 if MERGE:
@@ -1812,8 +1894,9 @@ if a.resume:
     done = sorted(f for f in os.listdir(a.out) if f.startswith("window_") and f.endswith(".pkl"))
     if done:
         S = pickle.load(open(os.path.join(a.out, done[-1]), "rb"))
-        P = jax.tree_util.tree_map(jnp.asarray, S["params"])
+        P = acc_attach(a.out, S)                          # --hard_win: with the chain of the windows before it
         prev, k0, key = (P, tuple(jnp.asarray(v) for v in S["win"])), S["window"] + 1, jnp.asarray(S["key"])
+        HARD_PREV = bool(S.get("hard_win"))
         z = np.load(REP)
         rep = {k: list(z[k]) for k in rep}
         print(f"resumed after window {S['window']}")
@@ -1830,6 +1913,13 @@ if a.move:
     SET.update(move=True)
 if a.tpl_mu:
     SET.update(tpl_mu=True, mu_init=MU_INIT, mu_scale=a.mu_scale)
+if a.hard_win:
+    if not MERGE or NH != 1 or a.two_stage or a.stage_base is not None:
+        raise SystemExit("--hard_win: for a single hole after --merge_from, one stage")
+    if prev is None:
+        raise SystemExit("--hard_win: the run's first window is one with the hand-off term: copy window_000.pkl (and "
+                         "report.npz) of such a run into --out and give --resume")
+    SET.update(hard_win=True)
 if MERGE:
     SET.update(merge_from=os.path.basename(os.path.normpath(a.merge_from)), merge_t0=T0M, merge_rs=a.merge_rs,
                merge_tau=TAU0M, mu_init=MU_INIT, mud_init=MUD0M, fit_tpl=a.fit_tpl, fit_rs=a.fit_rs, open_core=True, r_c=a.r_c, r_min=a.r_min)
@@ -2019,6 +2109,15 @@ for k in range(k0, a.N_window):
                 att = int(c0.get("attempt", 0))
         while True:                                       # the attempts of a second stage (early test); one pass otherwise
             FZ, restart = {}, False
+            if a.hard_win:                                # the chain of the windows before this one, frozen
+                ACC_NOW = acc_pack(acc_chain(a.out, k))
+                FZ = {"acc": ACC_NOW}
+                P = {k_: v_ for k_, v_ in P.items() if k_ != "acc"}
+                if not HARD_PREV:                         # the first hard window: the previous network is the whole
+                    key, kn = jax.random.split(key)       # deviation, not an increment - start from N = 0
+                    P = dict(P, net=init_net(kn))
+                    print(f"window {k}: the first window with hard initial data (the network starts from zero)", flush=True)
+                HARD_PREV = True
             if ph == 2:                                   # the correction of this window's first stage (P1, frozen)
                 key = jax.random.fold_in(key_ph, att)     # every attempt's draws from the key at the stage's start:
                 FZ = dict(P1, eps=jnp.asarray(1.0))       # a resume inside an attempt meets the same held points
@@ -2218,8 +2317,10 @@ for k in range(k0, a.N_window):
             print(f"  first stage of window {k} done after {it} iterations (held "
                   f"{kb_h if a.keep_best and kb_w is not None else row['held']:.3e}); the second stage starts", flush=True)
     P = Pof(w)
-    S = {"params": jax.tree_util.tree_map(np.asarray, P), "win": [np.asarray(v) for v in win], "window": k,
-         "key": np.asarray(key), "config": vars(a)}
+    S = {"params": jax.tree_util.tree_map(np.asarray, {k_: v_ for k_, v_ in P.items() if k_ != "acc"}),
+         "win": [np.asarray(v) for v in win], "window": k, "key": np.asarray(key), "config": vars(a)}
+    if a.hard_win:                                        # the chain is not stored: it is the files before this one
+        S["hard_win"] = True
     pickle.dump(S, open(os.path.join(a.out, f"window_{k:03d}.pkl"), "wb"))      # first: a failing report loses nothing
     ckpt_clear()
     if MERGE:
