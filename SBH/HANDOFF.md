@@ -1008,3 +1008,12 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    started window 0 again: check for doubled rows before plotting. TO DO: grade against row 130 as windows
    come (`HID=80 bash geom_any.sh ..._width80_uniform35500 4 geom`): outer Hawking mass and Hamiltonian first.
    (3) Watcher list extended with both runs.
+93. (27 Dec, 19:30 UTC) README item 18. THE USER: row 133 (35500 extra points) is not what they meant - they meant
+   twice the OPEN (uniform-in-volume) part, i.e. `--n_uniform 5000`, 40500 points per draw; and "Next time ask for
+   clarifications instead of jumping to make runs" (memory `ask-before-ambiguous-runs`). ASKED, WAITING: (1) stop
+   row 133 (jobs 1610210, 1610211) and start row 130 + `--n_uniform 5000`? (2) end the windows by a plateau rule
+   (first windows especially)? Do not start or stop runs until answered. Row 131 FINISHED at t = 11 (17:52 UTC):
+   final evaluation still to do. New tool `tools/plot_ax_held_vs_train.py`: the hard run's jumps are the held
+   loss leaving a smooth training loss from t = 9 on, a narrow feature on the axis at r = 5.5 to 6.5; the soft
+   runs have held-loss noise in windows 12, 19, 24, 27 (same held points in all runs), end-slice part, not
+   located: TO DO the residual point by point at the held points of window 19.

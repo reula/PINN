@@ -6216,6 +6216,40 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    1610210 since 18:15 UTC with 1610211 chained behind it (2.3 h per window, 28 windows: about 64 h, two jobs).
    Graded against row 130: Hawking mass at r = 12, 16, 20, the outer Hamiltonian residual (item 16 d), held loss,
    horizon, Psi_4 at r = 12 to 20.
+18. **27 Dec 19:30 UTC (the user: "it would be more efficient to double the points that were in the open
+   distribution. I want improve a bit the outer part. Next time ask for clarifications instead of jumping to make
+   runs. ... we have to go to the plateau on the first critical runs so that we don't carry the errors into the
+   future. But my question was more related to the jumps that occurred in the future with the hard enforcements";
+   "I see lots of noise on the last windows also").**
+   (a) ROW 133 IS NOT WHAT WAS ASKED: the user meant twice the points of the open part of the distribution (the
+   quarter of the interior points that `radii()` draws uniform in the volume: 5000 of 20000; `--n_uniform 5000`
+   gives exactly that, 40500 points per draw), not 35500 more. Asked the user whether to stop row 133 and start
+   that run; nothing changed until they answer.
+   (b) THE JUMPS. New tool `tools/plot_ax_held_vs_train.py OUT.png NAME=RUN_DIR ... [--w0 1] [--dt 0.25] [--t0 4]`:
+   training loss (current draw) and held loss (fixed held points) at every check, the windows side by side. Plot:
+   `plots/2026-12-27/held_vs_train_hard_windows.png`. The hard-window run with the trained mass (finished at
+   t = 11, 17:52 UTC): its TRAINING loss is smooth and flat at the end of every window (8e-10 at t = 9, 1.9e-09
+   at 11), so the jumps are not a lack of iterations. They are the HELD loss leaving the training loss: median of
+   held / training over the second half of the window 1.8 to 2.2 (windows 19 to 22, t = 8.75 to 9.75), 2.8, 3.5,
+   5.9 (windows 23 to 25), 76 (26), 580 (27; held 1e-06); the part that jumps is the interior Einstein part. The
+   network fits each draw and is wrong between its points: a narrow feature. It is ON THE AXIS at r = 5.5 to
+   6.5, north and south (largest |H| on the map: 8.5e-04 at t = 8.5, 2.7e-03 at 9, 1.1e-02 at 10, 1.9e-02 at
+   10.25; the soft baseline's largest there: 7e-05 to 1.3e-04, in the same place - the ring at r = 6 of the open
+   questions - and not growing like that). The template mass meanwhile: 1.63 (t = 9), 2.01 (10), 2.60 (11).
+   Hard windows with the mass FIXED: no jumps in its 15 windows so far (t = 8): held / training 0.9 to 1.3, no
+   check above twice the best; whether it stays so past t = 9 is known about 03 UTC on 28 Dec.
+   THE SOFT RUNS HAVE NOISE TOO, of another kind: in single windows the held loss sits 4 to 80 times above the
+   training loss (largest single check 2700 times) and the windows between are clean: windows 12, 19, 24, 27
+   (t = 7 to 7.25, 8.75 to 9, 10 to 10.25, 10.75 to 11) in the baseline, in the run with the mass fixed and in
+   the core-0.7 run alike (all runs draw the same held points). In windows 19, 24, 27 it is the END-SLICE part
+   of the held loss (250 held points there), in window 12 the interior part. So a few held points sit on
+   something narrow that the training draws do not resolve; `--keep_best` passes over the noise, but the feature
+   itself is in the solution. NOT LOCATED YET (to do: the residual at the held points of window 19, point by
+   point).
+   (c) THE FIRST WINDOWS TO THE PLATEAU (the user agrees). Row 134 at iteration 25000 of its first hard window:
+   best held 6.9e-10 (1.74e-09 at 16000) and still falling (0.48 over the last quarter). In rows 131 / 132 the
+   second hard window is not on its plateau either (0.42 / 0.60 over its last quarter), the third nearly (0.76 /
+   0.80). Asked the user whether the windows should end by a plateau rule instead of a fixed count.
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
