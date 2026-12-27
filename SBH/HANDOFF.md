@@ -969,8 +969,9 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    at t = 11: evaluate again, compare C_polar / C_equator - 1 at t = 9 to 11 with the baseline (zero at 9.01,
    +1.32e-03 at 10, +2.6e-03 at 11); then decide with the user whether to continue it past t = 12 (t24 table,
    `--N_window` larger: one compilation), where the soft run's seams start to cost horizon mass.
-   (3) Row 132 NEW: hard windows with the template mass fixed, probe 1609593 in `testing`, then the full job in the
-   same folder (about 22 h); to be graded against row 128. It separates the two candidate causes of row 131's
+   (3) Row 132 NEW: hard windows with the template mass fixed, probe 1609593 in `testing` passed (0.16 s per
+   iteration, 7.6e-05 at iteration 1000), full job 1609601 in the same folder since 08:42 UTC (about 21 h, ends
+   about 06 UTC on 28 Dec); to be graded against row 128. Watcher restarted with it in its list. It separates the two candidate causes of row 131's
    worse outer region (the drifting template mass, or the frozen sum itself).
    (4) Rows 128 - 130 (soft test runs) at t = 10.25, 8.75, 7: none changes the horizon's curve so far; the trained
    template mass is not what makes the slow oscillation (row 128 = baseline to 1 % at t = 10.25). They end at

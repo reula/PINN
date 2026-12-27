@@ -6098,7 +6098,8 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    hard hand-over itself (what an earlier window got wrong stays in the sum; nothing later can change it).
    TEST STARTED (row 132): `axm_from_d16c015_P02_t4_core05_mu_fixed_hard_windows`, hard windows with the template
    mass fixed (row 128's flags + `--hard_win`, row 128's `window_000.pkl`), to be graded against row 128; checked
-   on the mini first (two windows, scratch `hardtest3.sh`). The stretch where the seams cost the soft run horizon
+   on the mini first (two windows, scratch `hardtest3.sh`); probe 1609593 in `testing`: 0.16 s per iteration, held
+   7.6e-05 at iteration 1000 and 2.1e-07 at 3000; full job 1609601 from that checkpoint (27 Dec 08:42 UTC). The stretch where the seams cost the soft run horizon
    mass is t > 12: the hard runs must go on past t = 11 (t24 table, larger `--N_window`) to test that.
    Plots: `plots/2026-12-27/single_hole_hard_windows_and_tests_t55_to_t105.png` (`plot_ax_single_hole.py`, new
    `--tmin`, `--tmax`), `window_best_hard_windows_and_tests.png`, `loss_hard_windows_and_tests.png`,
