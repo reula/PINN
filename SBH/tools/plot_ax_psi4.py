@@ -118,7 +118,7 @@ for row, spec in enumerate(specs):
     if "+" in files:                                       # which run drew which part (the user, 2026-12-21)
         for sty, name in (("-", "two holes"), ("--", "single hole (after the switch)")):
             ax[row, 0].plot([], [], color="k", lw=1.2, ls=sty, label=name)
-    ax[row, 0].legend(fontsize=7, loc="upper left")
-fig.tight_layout()
+    ax[row, 0].legend(fontsize=7, loc="upper left", bbox_to_anchor=(0.0, -0.16), ncol=3).set_in_layout(False)  # below the panel: it hid the curves
+fig.tight_layout(rect=(0, 0.17 / len(specs), 1, 1), h_pad=7.0)
 fig.savefig(out, dpi=120)
 print("wrote", out)

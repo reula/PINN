@@ -1,6 +1,10 @@
 """The single hole after the collision, long runs compared (2026-12-25; the user: "Produce plots for the longest runs").
 
     python tools/plot_ax_single_hole.py OUT.png "LABEL=RUN/geom.npz[,M_ADM]" ["LABEL=RUN/geom.npz[,M_ADM]" ...]
+                                        [--tmin T] [--tmax T]
+
+--tmin, --tmax (2026-12-27): only the times in [T, T] are drawn, to compare runs of different lengths over the
+stretch they share (the mass panel's scale then shows differences of 1e-5).
 
 geom.npz is the file of `sing_ax.py --eval_geom` of a single-hole run (--merge_from; keys t, m_irr, c_polar,
 c_equator, hawk_hole, r_hole); the run's trajectory.csv (columns t, mu: the trained mass of the template at each
@@ -27,13 +31,22 @@ COLS = ["#222222", "#e8a33d", "#2a6fdb", "#d1495b", "#1b9e77"]
 fig, ax = plt.subplots(2, 2, figsize=(13.5, 8.6), constrained_layout=True)
 (a1, a2), (a3, a4) = ax
 RH = (5.0, 12.0, 20.0)
+TLIM = {}
+for key in ("--tmin", "--tmax"):
+    if key in sys.argv:
+        i = sys.argv.index(key)
+        TLIM[key] = float(sys.argv[i + 1])
+        del sys.argv[i:i + 2]
+TMIN, TMAX = TLIM.get("--tmin", -np.inf), TLIM.get("--tmax", np.inf)
 for spec, c in zip(sys.argv[2:], COLS):
     lab, f = spec.rsplit("=", 1)
     f, madm = (f.split(",")[0], float(f.split(",")[1])) if "," in f else (f, None)
     z = np.load(f, allow_pickle=True)
     t = np.asarray(z["t"], float)
-    m = np.asarray(z["m_irr"], float).reshape(t.size, -1)[:, 0]
-    q = (np.asarray(z["c_polar"], float) / np.asarray(z["c_equator"], float)).reshape(t.size, -1)[:, 0]
+    sel, nt = (t >= TMIN - 1e-9) & (t <= TMAX + 1e-9), t.size
+    t = t[sel]
+    m = np.asarray(z["m_irr"], float).reshape(nt, -1)[sel, 0]
+    q = (np.asarray(z["c_polar"], float) / np.asarray(z["c_equator"], float)).reshape(nt, -1)[sel, 0]
     a1.plot(t, m, "-", color=c, lw=1.5, label=lab)
     if madm is not None:
         a1.axhline(madm, color=c, ls=":", lw=1.0)
@@ -45,10 +58,10 @@ for spec, c in zip(sys.argv[2:], COLS):
     tr = os.path.join(os.path.dirname(f), "trajectory.csv")
     if os.path.exists(tr):
         rows = {int(r["window"]): (float(r["t"]), float(r["mu"])) for r in csv.DictReader(open(tr))}
-        tm = np.array([rows[k] for k in sorted(rows)])
+        tm = np.array([rows[k] for k in sorted(rows) if TMIN - 1e-9 <= rows[k][0] <= TMAX + 1e-9])
         a3.plot(tm[:, 0], tm[:, 1], "--", color=c, lw=1.3, marker=".", ms=3.5)
         print(f"{lab}: template mass {tm[0, 1]:.4f} at t = {tm[0, 0]:g}, {tm[-1, 1]:.4f} at t = {tm[-1, 0]:g}")
-    rh, hk = np.asarray(z["r_hole"], float), np.asarray(z["hawk_hole"], float).reshape(t.size, -1)
+    rh, hk = np.asarray(z["r_hole"], float), np.asarray(z["hawk_hole"], float).reshape(nt, -1)[sel]
     for r0, ls in zip(RH, ("-", "--", ":")):
         j = int(np.argmin(np.abs(rh - r0)))
         a4.plot(t, hk[:, j], ls, color=c, lw=1.3)

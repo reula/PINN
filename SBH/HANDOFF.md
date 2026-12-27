@@ -955,3 +955,24 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    two-hole state's model in the rows as well (not built). (3) Row 120 died of a segmentation fault of the backend
    at 19:44 UTC in window 79; resubmitted, job 1609041. Clementina's code: f028b69.
    Probe passed; full hard-window job 1609059 since 20:36 UTC (about 22 h). Watcher restarted with it (pid 20035).
+90. (27 Dec, 08:30 UTC; the user: "How are we doing?") README item 15, TRIES rows 120, 128 - 132.
+   (1) Row 120 FINISHED to t = 28 (04:28 UTC): horizon's C_polar / C_equator - 1 crosses zero at 24.98 and is at
+   +1.78e-03 and flattening at t = 28 (next maximum about +1.85e-03 near 28.5, outside the data); horizon mass
+   still falling, 2/3 of it at the seams; Psi_4's third extremum over the second 0.36 - 0.49 (the mode 0.47); outer
+   region gains mass after t = 22. EXTENDED to t = 32: job 1609594 (`--iters 10000 --N_window 112 --tfinal 32.0`,
+   t24 table; 16 windows at 28 min). TO DO when done: `geom_any.sh` (scratch) with
+   TPL=reference_1d/sing_bl_m0.5_dense_r3_t24_dt006.npz, redraw `single_hole_to_t28.png`-type plots, the third
+   extremum's value and time into README item 15 (a).
+   (2) Row 131 (hard windows) at window 15 of 27; ends about 17:30 UTC. Graded on 14 windows: horizon and Psi_4 as
+   the soft baseline, no seam jumps; held loss 2 to 6 times higher from t = 5.5; outer region worse (Hawking mass
+   at r = 20, Hamiltonian residual, north / south); the trained template mass runs away (1.34 at t = 7.75). TO DO
+   at t = 11: evaluate again, compare C_polar / C_equator - 1 at t = 9 to 11 with the baseline (zero at 9.01,
+   +1.32e-03 at 10, +2.6e-03 at 11); then decide with the user whether to continue it past t = 12 (t24 table,
+   `--N_window` larger: one compilation), where the soft run's seams start to cost horizon mass.
+   (3) Row 132 NEW: hard windows with the template mass fixed, probe 1609593 in `testing`, then the full job in the
+   same folder (about 22 h); to be graded against row 128. It separates the two candidate causes of row 131's
+   worse outer region (the drifting template mass, or the frozen sum itself).
+   (4) Rows 128 - 130 (soft test runs) at t = 10.25, 8.75, 7: none changes the horizon's curve so far; the trained
+   template mass is not what makes the slow oscillation (row 128 = baseline to 1 % at t = 10.25). They end at
+   t = 11: mass fixed about 10:30 UTC, core 0.7 about 15 UTC; width 80 needs a resubmission after its 48 h.
+   Scratch: `geom_any.sh`, `eval_27a.sh`, `eval_27b.sh`, `cmp27.py`, `cmp27b.py`, `long27.py`, `hardtest3.sh`.

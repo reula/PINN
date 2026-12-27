@@ -6053,6 +6053,65 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    ALSO: the long run (row 120) died at 19:44 UTC of a segmentation fault of the backend (exit 139) in window 79
    (t = 23.75 to 24, iteration 5750); resubmitted from its checkpoint at iteration 5000 (job 1609041, same flags).
 
+15. **27 Dec 08:30 UTC: the long run reached t = 28; the hard-window run graded on its first 14 windows; the three
+   test runs so far.** All runs: the single hole from the two-hole run at t = 4, one stage, one tile. Evaluated on
+   the mini (scratch `geom_any.sh RUN [NT] [OUTNAME]`, env TPL / RMIN / RS / HID / TPLMU=none: fetch + `--eval_geom`).
+   (a) THE LONG RUN (row 120, soft hand-off, 35500 points per draw) finished at 04:28 UTC, 96 windows, t = 4 to 28.
+   Horizon, C_polar / C_equator - 1: zeros at t = 7.74, 9.01, 16.69, 24.98; extrema -4.2e-04 (8.33), +3.72e-03
+   (12.83), -3.58e-03 (20.5); +8.9e-04 (26), +1.48e-03 (27), +1.78e-03 (28) and flattening (its growth per unit time
+   halves from 27 to 28), so the next maximum is about +1.85e-03 near t = 28.5 - half a time unit BEYOND the data,
+   an extrapolation. If so, the last half-period decays by about 0.5 in 8.0 (the l = 2 mode: 0.47 in 8.58) where
+   the one before decayed by 0.96 in 7.7. Run extended to t = 32 (job 1609594, `--N_window 112 --tfinal 32.0`) to
+   have that maximum inside the data. Horizon mass: 1.0194825 (t = 8), 1.0194672 (12), 1.0194219 (16), 1.0193435
+   (20), 1.0192527 (24), 1.0191732 (28): it keeps falling, 3.1e-04 in all; the jumps at the seams are 2/3 of the
+   fall in t = 12 to 24 (sum of the seam jumps / change: -3.1e-05 / -4.5e-05 in 12-16, -6.6e-05 / -7.8e-05 in
+   16-20, -6.1e-05 / -9.1e-05 in 20-24, -3.4e-05 / -8.0e-05 in 24-28). Hawking mass at r = 5 / 12 / 20: 1.019426 /
+   1.017221 / 1.015627 (t = 16), 1.019162 / 1.018533 / 1.019795 (24), 1.019100 / 1.020651 / 1.024622 (28): the outer
+   region gains mass after t = 22 (+0.9 % at r = 20 from its minimum) - the outer zone degrades once the wave has
+   reached the outer sphere (a ray from t = 4 arrives at t = 24). The trained template mass swings between 0.962
+   (t = 14.2) and 1.028 (7.9, 21.8). Psi_4, l = 2, r Re Psi_4 extrema: r = 5: -2.90e-02 (t = 5.75), +2.75e-02
+   (10.92), -9.8e-03 (19.7); r = 8: -2.18e-02 (9.25), +2.75e-02 (14.92), -1.2e-02 (22.5); r = 12: -1.64e-02 (13.9),
+   +2.70e-02 (19.7), -1.33e-02 (27.4). From the second to the third extremum: ratio 0.36, 0.44, 0.49 and spacing
+   8.8, 7.6, 7.7 (the mode: 0.47 and 8.58); against the retarded time the six radii lie on one curve. The mode with
+   its frequency and damping fixed (two amplitudes fitted from the pulse's extremum on, `plot_ax_psi4.py --qnm`)
+   misses by 11 % (r = 3, 1.4 periods of data), 7 % (r = 5, 1.3 periods), 3 % (r = 8, 0.8 periods) of the amplitude.
+   Plots: `plots/2026-12-27/single_hole_to_t28.png`, `psi4_single_hole_to_t28.png` (legend of `plot_ax_psi4.py`
+   moved below the panel: it hid the curves), `diameters_single_hole_to_t28.png`.
+   (b) THE HARD-WINDOW RUN (row 131, 27500 points per draw used) after 14 hard windows, t = 4.25 to 7.75 (47 min per
+   window; it ends at t = 11 about 17:30 UTC). Best held loss per window, hard / soft baseline: 1.54e-09 / 8.18e-10
+   (window 1, from a zero network), 6.4e-10 / 4.6e-10, 3.5e-10 / 3.7e-10, 2.4e-10 / 2.1e-10, 2.3e-10 / 2.2e-10,
+   3.0e-10 / 1.5e-10, 3.2e-10 / 7.5e-11, 3.0e-10 / 8.3e-11, 4.2e-10 / 8.2e-11, 3.3e-10 / 7.5e-11, 4.0e-10 /
+   1.0e-10, 7.0e-10 / 1.3e-10, 5.2e-10 / 8.7e-11, 5.4e-10 / 8.4e-11 (window 14): equal to t = 5.5, then 2 to 6 times
+   higher and rising (the soft run's number includes its hand-off term). The loss before training of each window
+   rises too (4.1e-05 at window 8, 3.4e-04 at window 15). What agrees with the soft baseline: C_polar / C_equator
+   - 1 to four digits to t = 7.5 (+5.050e-04 / +5.054e-04) and -1.64e-05 / -1.52e-05 at 7.75; horizon mass within
+   2e-05 (1.0194626 / 1.0194808 at 7.75; the other soft runs lie within 1.4e-05 of the baseline), with no jump at
+   any seam (soft: up to 8e-06); Psi_4 l = 2 within 1.3 % of its maximum at r = 3, 5, 8 (the soft test runs differ
+   from the baseline by as much). What is worse: Hawking mass at r = 20: 1.015042 / 1.018584 at t = 7, 1.013277 /
+   1.018194 at 7.75 (falling 2e-03 per unit time since t = 5); Hamiltonian residual, rms on the map, r < 2 / 2-5 /
+   5-8: 2.8e-05 / 4.2e-05 / 1.0e-05 against 1.4e-05 / 2.9e-06 / 5.5e-06 at t = 7 (2 to 14 times);
+   north / south proper radial lengths differ by 1.8 % at t = 7 (soft: 0.1 %). And the trained template mass runs
+   away: 1.0220 (t = 4.5), 1.064 (5.5), 1.125 (6.25), 1.217 (7), 1.338 (7.75), its rate growing steadily (0.19 per
+   unit time at 7.75); the soft baseline stays within 1.019 .. 1.027 there. (The soft width-80 run's also drifts:
+   1.131 at t = 7, with a Hawking mass at r = 20 only 2e-04 below the baseline's, so the drift alone is not shown
+   to be the cause.) NOT KNOWN YET: whether the worse outer region comes from the drifting template mass or from the
+   hard hand-over itself (what an earlier window got wrong stays in the sum; nothing later can change it).
+   TEST STARTED (row 132): `axm_from_d16c015_P02_t4_core05_mu_fixed_hard_windows`, hard windows with the template
+   mass fixed (row 128's flags + `--hard_win`, row 128's `window_000.pkl`), to be graded against row 128; checked
+   on the mini first (two windows, scratch `hardtest3.sh`). The stretch where the seams cost the soft run horizon
+   mass is t > 12: the hard runs must go on past t = 11 (t24 table, larger `--N_window`) to test that.
+   Plots: `plots/2026-12-27/single_hole_hard_windows_and_tests_t55_to_t105.png` (`plot_ax_single_hole.py`, new
+   `--tmin`, `--tmax`), `window_best_hard_windows_and_tests.png`, `loss_hard_windows_and_tests.png`,
+   `ham_maps_hard_windows_vs_soft.png`.
+   (c) THE THREE SOFT TEST RUNS (rows 128 - 130, 35500 points per draw; item 10: does the horizon's slow
+   oscillation go away?). Template mass fixed, 25 windows (t = 10.25): C_polar / C_equator - 1 = -3.78e-04 (8.5),
+   +3e-07 (9.0), +1.335e-03 (10), +1.693e-03 (10.25) against the baseline's -3.82e-04, -7e-06, +1.320e-03,
+   +1.676e-03: the same curve, so the trained template mass is NOT what makes the oscillation. Its best held loss
+   per window 1.1e-10 to 2.2e-10 from window 6 on (baseline 7.5e-11 to 1.8e-10). Core and hand-off sphere 0.7, 19
+   windows (t = 8.75): -3.76e-04 at 8.5, the same curve so far (too early for the maximum); held 7.9e-11 to
+   1.6e-10. Width 80, 12 windows (t = 7; 97 min per window): the same curve so far; held 8.1e-11 to 1.4e-10, not
+   better than width 60. None of the three changes the horizon's curve up to where it has got.
+
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
