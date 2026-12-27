@@ -6183,6 +6183,39 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    Plots: `plots/2026-12-27/single_hole_hard_windows_and_tests_t55_to_t11.png`,
    `window_best_hard_windows_and_tests_to_t11.png`, `loss_hard_windows_and_tests_to_t11.png`,
    `ham_maps_whole_region_hard_vs_soft_mass_fixed.png` (log10 |H| out to r = 20 at t = 4.5, 5.5, 6.5, 7).
+17. **27 Dec 18:20 UTC (the user: "I can not see in the graphics whether the losses are plateauing or can still go
+   lower, in particular in the hard case. I would start a soft-80 with double the number of points, with the extra
+   points uniformly distributed to improve in the asymptotics").**
+   (a) THE PLATEAU. New tool `tools/plot_ax_window_curves.py OUT.png NAME=RUN_DIR ... [--windows ..] [--wmax N]`:
+   one panel per run, the best held loss so far (solid) and the training loss (dotted) against the iteration
+   INSIDE the window, both axes logarithmic, six windows per run; in each panel the median over all finished
+   windows of best held (end) / best held (3/4 of the window) and (end) / (half). Plot:
+   `plots/2026-12-27/window_curves_hard_windows_and_tests.png`. Medians, end / three quarters and end / half:
+   hard windows 0.91 and 0.78; hard windows with the template mass fixed 0.89 and 0.78; soft baseline 0.92 and
+   0.77; soft with the mass fixed 0.81 and 0.62; soft core 0.7 0.93 and 0.83; soft width 80 0.89 and 0.76. So in
+   the last 4000 of the 16000 iterations the loss still falls by about a tenth, in the hard runs as in the soft
+   ones: the windows are near their plateau, and more iterations would not close the factor 2 to 5 between hard
+   and soft. ONE EXCEPTION: the FIRST hard window (it starts from a zero network). There the loss is still
+   falling as a steep power law at the end: 5.9e-09 (iteration 8000), 2.6e-09 (12000), 1.5e-09 (16000) with the
+   mass trained, 5.9e-09, 2.5e-09, 1.7e-09 with it fixed - a factor 0.26 to 0.30 over the second half, 0.58 to 0.70
+   over the last quarter; it stops 5 to 9 times above the plateau of the windows after it (1.9e-10 to 3.5e-10).
+   What that window leaves is in the frozen sum of every later one.
+   TEST STARTED (row 134): `axm_from_d16c015_P02_t4_core05_mu_fixed_hard_windows_first48000` = row 132 with the
+   first hard window trained three times as long: job 1610188 (`--iters 48000 --N_window 2 --tfinal 4.5`, 2.2 h),
+   then the chained job 1610189 (`--iters 16000 --iters_change --N_window 28 --tfinal 11`, after the first one
+   ends well). Graded against row 132: held loss per window, Hawking mass at r = 20, the outer Hamiltonian residual.
+   (b) THE WIDTH-80 RUN WITH TWICE THE POINTS (row 133). New option `sing_ax.py --n_uniform N`: N more interior
+   points per training draw, uniform in the volume between the core and the outer sphere (r^3 uniform; R = 24:
+   96 % beyond r = 8, 88 % beyond 12, 70 % beyond 16) and in the window's time, with keys of their own (the
+   other points are the ones drawn without it); the held points keep the clouds' distribution, so held losses
+   compare with the runs before; `settings.json` gets `n_uniform` only when set. Checked on the mini (one window,
+   width 20, `--n_uniform 2775`). Run `axm_from_d16c015_P02_t4_core05_width80_uniform35500` = row 130's flags +
+   `--n_uniform 35500`: 71000 points per draw (20000 in the clouds + 35500 uniform + 5000 end slice + 8000
+   hand-off + 2500 outer sphere), from the switch at t = 4 (its own window 0). Probe 1610187 in `testing`: 0.51 s
+   per iteration (row 130: 0.30), peak memory 29.55 GB as row 130, held 1.3e-04 at iteration 750. Full job
+   1610210 since 18:15 UTC with 1610211 chained behind it (2.3 h per window, 28 windows: about 64 h, two jobs).
+   Graded against row 130: Hawking mass at r = 12, 16, 20, the outer Hamiltonian residual (item 16 d), held loss,
+   horizon, Psi_4 at r = 12 to 20.
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core

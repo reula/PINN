@@ -996,3 +996,15 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    seam with a template jump - and a larger `--N_window`; continuing checked on the mini).
    (5) OPEN, not started: why the hard sum grows the outer residual faster; a test of a stronger outer weight on
    the constraint rows (`--con_q`) in a soft run; a hard switch at t = 4.
+92. (27 Dec, 18:20 UTC; the user: losses plateauing? + "start a soft-80 with double the number of points, with the
+   extra points uniformly distributed") README item 17, TRIES rows 133, 134.
+   (1) `tools/plot_ax_window_curves.py` (loss inside each window): all windows near their plateau (a tenth lower in
+   the last quarter), hard as soft - EXCEPT the first hard window, cut off while falling steeply, 5 to 9 times
+   above the later plateau. Row 134 tests it (first hard window 48000 iterations; jobs 1610188 -> 1610189 chained
+   afterok). TO DO: when window 1 ends (about 20:10 UTC) read its best held loss and where it flattens; grade the
+   run against row 132 as its windows come (`TPLMU=none bash geom_any.sh ..._first48000 4 geom`).
+   (2) Row 133: width 80 + `--n_uniform 35500` (new option, 71000 points per draw), jobs 1610210 -> 1610211
+   (afterany). 2.3 h per window. The probe left three rows of window 0 in history.csv before the full job
+   started window 0 again: check for doubled rows before plotting. TO DO: grade against row 130 as windows
+   come (`HID=80 bash geom_any.sh ..._width80_uniform35500 4 geom`): outer Hawking mass and Hamiltonian first.
+   (3) Watcher list extended with both runs.
