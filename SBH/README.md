@@ -6419,6 +6419,17 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    with the angle uniform, held set of that size, first window 32000 iterations, later windows end at its held
    loss or at 32000). With the old points and 16000 iterations width 80 (row 115) was behind width 60 to t = 1,
    level to t = 2.75 and 1.3 to 3.2 times lower after; 0.50 s per iteration and 29 GB then.
+24. **27 Dec 21:40 UTC (the user: "can we increase the network depth?" ... "8 with 60, just to try").** Depth was
+   never varied with `sing_ax.py` (`--layers`, 6 in every run; a plain tanh network without skip connections).
+   What fits is set by the optimiser's matrix (8 n^2 bytes per copy): 6 x 60 = 19580 parameters, 8 x 60 = 26900,
+   6 x 80 = 34100 (the largest that has run with margin), 10 x 60 = 34220 (the equal-size partner of 6 x 80),
+   8 x 90 did not fit (row 124). STARTED (TRIES row 137, Clementina job 1610279 with 1610280, 1610281 chained):
+   `ax2_from_t0_d16_P02_rmin015_layers8_width60_points45500_axis05_heldfull_rule32000` = row 135 with
+   `--layers 8`, everything else the same. The three runs from t = 0 (rows 135, 136, 137: 6 x 60, 6 x 80,
+   8 x 60) share points, held set and window rule, so their held losses compare directly.
+   First numbers of the other two (21:40 UTC): 6 x 60 at iteration 6500 of window 0, held 1.1e-08, 0.46 s per
+   iteration (a 32000-iteration window = 4.1 h), 21.0 GB; 6 x 80 at iteration 1750, held 1.2e-06, 0.71 s per
+   iteration (6.3 h per window), 38.7 GB.
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core

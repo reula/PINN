@@ -1061,3 +1061,8 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    times it. Row 136 submitted: the full run from t = 0 with width 80 (job 1610263 + 2 chained), the twin of
    row 135. Watch both runs' first rows (compile about 25 min; speed, memory: width 80 took 29 GB with 35500
    points).
+99. (27 Dec, 21:40 UTC) README item 24. Row 137 submitted: the run from t = 0 with 8 layers of width 60 (job
+   1610279 + 2 chained), "just to try" (the user). Three twins from t = 0 now: 6 x 60 (row 135, 0.46 s per
+   iteration, 21 GB), 6 x 80 (row 136, 0.71 s, 38.7 GB), 8 x 60 (row 137). To grade when their first windows
+   end (window 0 = 32000 iterations: about 4 h, 6.3 h): best held of window 0 against each other and against
+   the old points' 6.0e-10; always with the loss plot.
