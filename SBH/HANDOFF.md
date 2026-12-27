@@ -1055,3 +1055,9 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    memory). STILL OPEN for the single-hole stage that follows it (not before t = 4.25 is reached, days): the
    template mass (fixed / trained / tied to the horizon; look at row 132 past t = 10 first) and hard or soft
    windows; its rule value is row 135's first-window loss (`--stop_held`).
+98. (27 Dec, 20:50 UTC) README item 23. `plot_ax_energy.py --relative` (energies in units of the radiated energy
+   6.65e-04 and as fractions of M_ADM): the balance with the horizon's largest mass closes to +2.4 % of the
+   radiated energy at r = 12; the horizon-mass drift is 53 % of it; the far-zone Hawking mass is off by 4 to 9
+   times it. Row 136 submitted: the full run from t = 0 with width 80 (job 1610263 + 2 chained), the twin of
+   row 135. Watch both runs' first rows (compile about 25 min; speed, memory: width 80 took 29 GB with 35500
+   points).

@@ -6398,6 +6398,27 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    32000, against 5.7e-10 with 16000 - width 60 is saturated near 6e-10 there, so the rule's target will be
    about that unless the new points move it; (ii) with 16000 iterations windows 4 to 16 ended at 1.1e-09 to
    3.7e-09, so they will most likely run to the cap of 32000: about 17 x 32000 iterations.
+23. **27 Dec 20:50 UTC (the user: "Let us make the energy differences relative, so that we can estimate whether
+   those small numbers are significant or not. We should try a width 80 for the 2-holes too. So that we can use
+   them for baseline comparisons").**
+   (a) `plot_ax_energy.py --relative`: every curve in units of the radiated energy E_tot = M_ADM - the largest
+   horizon mass (left axes; 1 = all the radiated energy) and as a fraction of M_ADM (right axes); the table is
+   printed both ways. Plot `plots/2026-12-27/energy_balance_relative_single_hole_to_t32.png` (the long soft run,
+   row 120, to t = 32). THE SCALE: E_tot = 6.651e-04 = 6.5e-04 of M_ADM, so anything of 1e-04 of the mass is 15 %
+   of the signal. Horizon's largest mass + radiated energy - M_ADM at t = 32: +2.4 % of E_tot through r = 12
+   (+1.6e-05 of M_ADM), -1.4 % through r = 16 (still rising), -34 % through r = 20 (the pulse is crossing), +16 %
+   / +26 % / +49 % through r = 8 / 5 / 3 (near zone: Psi_4 at finite radius over-counts, and E_rad there keeps
+   growing by 10 to 20 % of E_tot after the pulse - an offset of the news, i.e. an error). The horizon mass's
+   own drift from t = 9 to 32 is 53 % of E_tot (3.5e-04 of M_ADM): as a mass it is small, as a share of the
+   signal it is not. The far zone: Hawking mass + what left - M_ADM = -4.1 / -6.0 / -6.8 times E_tot at r = 12 /
+   16 / 20 at t = 16 and +4.0 / +6.8 / +8.9 times E_tot at t = 32 (0.3 to 0.6 % of M_ADM): significant, several
+   times the whole signal; at r = 3 and 5 it stays within 0.3 E_tot (-1 % and -16 % at t = 32).
+   (b) THE FULL RUN FROM t = 0 WITH WIDTH 80 AS WELL (TRIES row 136, Clementina job 1610263 with 1610264 and
+   1610265 chained): `ax2_from_t0_d16_P02_rmin015_width80_points45500_axis05_heldfull_rule32000` = row 135
+   with `--hidden 80` (34100 parameters against 19580), everything else the same (45500 points per draw, half
+   with the angle uniform, held set of that size, first window 32000 iterations, later windows end at its held
+   loss or at 32000). With the old points and 16000 iterations width 80 (row 115) was behind width 60 to t = 1,
+   level to t = 2.75 and 1.3 to 3.2 times lower after; 0.50 s per iteration and 29 GB then.
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
