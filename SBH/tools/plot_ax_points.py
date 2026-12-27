@@ -1,8 +1,8 @@
 """Where the training points of `sing_ax.py` fall (2026-12-27; the user: "let us analyze the point distribution
 with plots and then decide").
 
-    python tools/plot_ax_points.py OUT.png [--n_uniform 0,5000,35500,p5000] [--n_int 20000] [--r_min 0.5] [--R 24]
-                                   [--inner_hw 0.3] [--draws 40] [--plane_r0 4]
+    python tools/plot_ax_points.py OUT.png [--n_uniform 0,5000,35500,p5000,5000+p5000] [--show CASE] [--n_int 20000]
+                                   [--r_min 0.5] [--R 24] [--inner_hw 0.3] [--draws 40] [--plane_r0 4]
 
 The interior points of one draw as `sing_ax.py`'s radii() and place() make them (single hole at the origin), done
 again here in numpy with the code's default fractions: 1/8 in the inner cloud (r = r_min + inner_hw |N(0,1)|), 3/8
@@ -10,7 +10,8 @@ in the core cloud (0.5 |N_3|), 1/4 in the focus cloud (2.0 |N_3|), the remaining
 ball r < R (the "open" part); a point that falls inside the core r < r_min is put back log-uniformly in (r_min, R);
 cos(theta) uniform. --n_uniform: the cases compared, each = that many MORE points uniform in the volume (the
 option of the same name); "pN" = N more points uniform in r between --plane_r0 and R AND uniform in the angle
-theta (a PROPOSAL, not in sing_ax.py: it covers the axis as well as the equator and does not pile up at R). The solution depends on (t, r, theta) only, so what counts is how densely the meridian
+theta (it covers the axis as well as the equator and does not pile up at R); "A+pB" = both. --show CASE: the case
+drawn by cloud in panel 1 and as the scatter of panels 2 and 3 (default: the first). The solution depends on (t, r, theta) only, so what counts is how densely the meridian
 half-plane (rho, z) is covered: the mean distance between neighbouring points there is sqrt(area / number).
 Panels: (1) points per draw per unit of ln r, by cloud, and the totals of the cases; (2) one draw in the meridian
 half-plane, whole region; (3) the same near the hole; (4) mean distance between points in the meridian plane against
@@ -36,7 +37,8 @@ N, RMIN, R, HW, ND = int(opt["--n_int"]), float(opt["--r_min"]), float(opt["--R"
 CASES = opt["--n_uniform"].split(",")
 PR0 = float(opt["--plane_r0"])
 rng = np.random.default_rng(0)
-NAMES = ["inner cloud", "core cloud", "focus cloud", "open part (uniform in the volume)", "extra uniform points"]
+NAMES = ["inner cloud", "core cloud", "focus cloud", "open part (uniform in the volume)", "extra: uniform in the volume",
+         "extra: uniform in r and in the angle"]
 
 
 def draw(n_uni):
@@ -50,41 +52,49 @@ def draw(n_uni):
     r = np.minimum(np.concatenate(r), R)
     r = np.where(r < RMIN, RMIN * (R / RMIN) ** rng.random(r.shape), r)
     m = rng.uniform(-1.0, 1.0, r.shape)
-    if n_uni.startswith("p"):
-        n = int(n_uni[1:])
-        r, m, lab = (np.concatenate([r, PR0 + (R - PR0) * rng.random(n)]), np.concatenate([m, np.cos(np.pi * rng.random(n))]),
-                     np.concatenate([lab, np.full(n, 4)]))
-    elif int(n_uni):
-        n = int(n_uni)
-        r, m, lab = (np.concatenate([r, (RMIN ** 3 + (R ** 3 - RMIN ** 3) * rng.random(n)) ** (1 / 3)]),
-                     np.concatenate([m, rng.uniform(-1.0, 1.0, n)]), np.concatenate([lab, np.full(n, 4)]))
+    for part in n_uni.split("+"):
+        if part.startswith("p"):
+            n = int(part[1:])
+            r, m, lab = (np.concatenate([r, PR0 + (R - PR0) * rng.random(n)]), np.concatenate([m, np.cos(np.pi * rng.random(n))]),
+                         np.concatenate([lab, np.full(n, 5)]))
+        elif int(part):
+            n = int(part)
+            r, m, lab = (np.concatenate([r, (RMIN ** 3 + (R ** 3 - RMIN ** 3) * rng.random(n)) ** (1 / 3)]),
+                         np.concatenate([m, rng.uniform(-1.0, 1.0, n)]), np.concatenate([lab, np.full(n, 4)]))
     return r, m, lab
 
 
 D = {c: [draw(c) for _ in range(ND)] for c in CASES}
 cat = lambda c, k: np.concatenate([d[k] for d in D[c]])            # noqa: E731
-name = lambda c: f"{N} interior points" + (" (now)" if c == "0" else f" + {c[1:]} uniform in r > {PR0:g} and in the angle" if c[0] == "p" else f" + {c} uniform in the volume")    # noqa: E731
+def name(c):
+    return f"{N}" + (" (now)" if c == "0" else "".join(
+        f" + {p[1:]} uniform in r > {PR0:g}, angle" if p[0] == "p" else f" + {p} uniform in volume" for p in c.split("+")))
 fig, ax = plt.subplots(2, 3, figsize=(19, 11))
 eb = np.geomspace(RMIN, R, 49)
 ec = np.sqrt(eb[1:] * eb[:-1])
-r0, l0 = cat(CASES[0], 0), cat(CASES[0], 2)
+SHOW = opt.get("--show") or CASES[0]                       # the case drawn by cloud and as a scatter
+r0, l0 = cat(SHOW, 0), cat(SHOW, 2)
 bot = np.zeros(len(ec))
-for k in range(4):
+for k in range(6):
+    if not np.any(l0 == k):
+        continue
     h = np.histogram(r0[l0 == k], eb)[0] / ND / np.diff(np.log(eb))
     ax[0, 0].fill_between(ec, bot, bot + h, step="mid", alpha=0.55, label=NAMES[k])
     bot += h
 for c, ls in zip(CASES, ("-", "--", ":", "-.")):
     ax[0, 0].step(ec, np.histogram(cat(c, 0), eb)[0] / ND / np.diff(np.log(eb)), where="mid", color="k", ls=ls, lw=1.4, label=name(c))
-ax[0, 0].set(xscale="log", yscale="log", xlabel="r", ylabel="points per draw per unit of ln r", ylim=(30, None),
+ax[0, 0].set(xscale="log", yscale="log", xlabel="r", ylabel="points per draw per unit of ln r", ylim=(30, 3e6),
              title="interior points against the radius")
-ax[0, 0].legend(fontsize=8)
-r1, m1, lb1 = D[CASES[0]][0]
+ax[0, 0].legend(fontsize=7, loc="upper left")
+r1, m1, lb1 = D[SHOW][0]
 for a_, lim in ((ax[0, 1], R), (ax[0, 2], 4.0)):
-    for k in range(4):
+    for k in range(6):
         s = lb1 == k
+        if not np.any(s):
+            continue
         a_.plot(r1[s] * np.sqrt(1 - m1[s] ** 2), r1[s] * m1[s], ".", ms=1.6 if lim == R else 2.5, label=NAMES[k])
     a_.set(xlim=(0, lim), ylim=(-lim, lim), aspect="equal", xlabel="rho", ylabel="z",
-           title=f"one draw of {N} interior points in the meridian half-plane" + ("" if lim == R else " (near the hole)"))
+           title=f"one draw of {len(r1)} interior points" + ("" if lim == R else " (near the hole)"))
     th = np.linspace(0, np.pi, 200)
     for rr in ((RMIN,) if lim < R else (RMIN, 8, 16, R)):
         a_.plot(rr * np.sin(th), rr * np.cos(th), "k", lw=0.5)
@@ -118,7 +128,7 @@ ax[1, 1].set(xlabel="angle from the north axis (degrees)", ylabel="mean distance
 ax[1, 2].set(xlabel="|z|", ylabel="points per draw per unit length", title="points in the tube rho < 0.3 around the axis")
 for a_ in ax[1]:
     a_.grid(alpha=0.3, which="both")
-    a_.legend(fontsize=8)
+    a_.legend(fontsize=7.5)
 ax[0, 0].grid(alpha=0.3, which="both")
 fig.tight_layout()
 fig.savefig(out, dpi=120)

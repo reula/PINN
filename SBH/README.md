@@ -6287,6 +6287,44 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    bound it goes on until it is below or a cap is reached (stopping AT the bound would end the later windows
    early, at 3e-10 where they now reach 1e-10). The soft baseline's windows past t = 28 sit at 2.4e-10 to
    4.8e-10, so without a cap the rule would not end there.
+20. **27 Dec 21:00 UTC (the user: "A. both. We also have a problem far away. One test we can make is to measure the
+   outgoing energy and add to the bh mass to see whether we get the adm. B. Let as see how it looks [row 133
+   stays]. C. I would take 32000 and then stop every next window at the loss reached in the first. There is no
+   point in going below that"; "Plot the new point distribution").** No run started or stopped.
+   (a) THE NEW POINT DISTRIBUTION = 20000 as now + 5000 uniform in the volume + 5000 uniform in r between 4 and R
+   and in the angle (30000 interior points; 45500 per draw with end slice, hand-off, outer sphere). Plot
+   `plots/2026-12-27/point_distribution_new.png` (`plot_ax_points.py --n_uniform 0,5000+p5000,35500 --show
+   5000+p5000`). Mean distance between points in the meridian plane, now / new / row 133's 35500 in the volume:
+   0.27 / 0.19 / 0.18 (r = 5 to 8), 0.46 / 0.25 / 0.18 (8 to 12), 0.43 / 0.25 / 0.16 (12 to 16), 0.39 / 0.24 /
+   0.14 (16 to 20); points per draw in the tube rho < 0.3 at 5 < |z| < 7: 1.1 / 17 / 1.3 (2 to 10 per unit
+   length along the whole axis beyond |z| = 4, against 0.1 now). NEW OPTION `sing_ax.py --n_plane N
+   [--plane_r0 4]`: N more interior points per training draw, uniform in r in (plane_r0, R), uniform in theta
+   and in the window's time, keys of their own; `settings.json` gets it only when set; checked on the mini (one
+   window, width 20, `--n_uniform 500 --n_plane 500`). The held points are still the old ones.
+   (b) THE ENERGY BALANCE. New tool `tools/plot_ax_energy.py OUT.png "LABEL=[PARENT/geom.npz+]RUN/geom.npz"
+   --madm M`: news = time integral of Psi_4 from t = 0 (the two-hole run before the switch + the single hole),
+   flux r^2 / (16 pi) x the integral of news^2 over the sphere (all l, 32 Gauss angles), E_rad(t; r) its time
+   integral. Plot `plots/2026-12-27/energy_balance_single_hole_to_t32.png` (the long soft run, row 120).
+   Radiated energy by t = 32 through r = 5 / 8 / 12 / 16: 8.4e-04 / 7.7e-04 / 6.8e-04 / 6.6e-04 (r = 16 still
+   rising; r = 20: 4.4e-04, the pulse is still crossing; r = 3: 9.9e-04, near zone); l = 2 carries all but
+   1e-06 of it. M_ADM - M_irr = 6.65e-04 with the horizon's largest mass (t = 8.75). So HORIZON MASS + RADIATED
+   ENERGY = M_ADM to 2e-05 with the sphere r = 12 (1.019484 + 0.000681 = 1.020165 against 1.020149), to 1e-04
+   with r = 8 and 2e-04 with r = 5: the hole and the wave together account for the ADM mass to a few per cent
+   of the radiated energy. (With the horizon mass at t = 32, which has drifted down by 3.5e-04, the sum is short
+   by that drift - the drift is the error, not energy.) THE FAR ZONE DOES NOT PASS: Hawking mass of the sphere +
+   energy that left it - M_ADM is within 3e-04 at r = 5 for all t, but at r = 12 / 16 / 20 it goes to -2.7e-03 /
+   -4.0e-03 / -4.5e-03 (t = 16, BEFORE the pulse reaches those spheres) and then to +2.6e-03 / +4.5e-03 /
+   +6.0e-03 (t = 32): 4 to 9 times the whole radiated energy. So the mass in the outer region is wrong by more
+   than the signal; this is the one-signed Hamiltonian residual of item 16 (d). Caveats: Psi_4 at finite radius,
+   the news keeps any offset, the Hawking mass of a coordinate sphere crossed by the wave is not the Bondi mass
+   (that does not excuse the drift before the wave arrives).
+   (c) THE WINDOW RULE as the user set it: the first window trains 32000 iterations; every later window ends at
+   the first check whose held loss is at or below the first window's final (best) held loss. NOT BUILT YET; open
+   details asked: the cap for the later windows, which window is "the first" in a soft run (its window 0 is the
+   switch, which ends near 6e-09), and whether the held set gets the training size and the new distribution
+   (the user asked: yes, the held loss uses far fewer points - 2000 interior against 20000, 250 on the end slice
+   against 5000, 125 on the outer sphere against 2500, 500 on the hand-off against 8000).
+   Row 134's first hard window: 3.4e-10 at iteration 32000.
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core

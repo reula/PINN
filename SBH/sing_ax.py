@@ -100,6 +100,12 @@ ap.add_argument("--n_uniform", type=int, default=0,
                 help="this many MORE interior points per training draw, uniform in the volume of the ball r < R (and "
                      "in the window's time), on top of --n_int's clouds: more points far out (2026-12-27; the held "
                      "points keep the clouds' distribution, so held losses compare with runs without it)")
+ap.add_argument("--n_plane", type=int, default=0,
+                help="this many MORE interior points per training draw, uniform in r between --plane_r0 and R and "
+                     "uniform in the ANGLE theta (and in the window's time): the axis is covered as the equator, and "
+                     "the points do not pile up at the outer sphere (2026-12-27; cos(theta) uniform puts about one "
+                     "point per draw near the axis at r = 6). The held points are not changed")
+ap.add_argument("--plane_r0", type=float, default=4.0)
 ap.add_argument("--inner_frac", type=float, default=0.125)
 ap.add_argument("--inner_sigma", type=float, default=0.05)
 ap.add_argument("--inner_hw", type=float, default=0.0, help="inner cloud: half-Gaussian of this width from the core edge")
@@ -1000,10 +1006,14 @@ def radii(key, n):
 MU_FIXED = None if a.theta_fixed is None else float(np.round(np.cos(np.deg2rad(a.theta_fixed)), 15))
 
 
-def place(key, t, r, zh=None):
+def place(key, t, r, zh=None, th_uniform=False):
     """Points (t, x, 0, z) at distance r from the puncture, cos(theta) uniform; pulled back onto |x| <= R (--z_c).
-    zh: the height of the upper puncture at each point's time (two holes; default d/2)."""
-    mu = jax.random.uniform(key, r.shape, minval=-1.0, maxval=1.0) if MU_FIXED is None else jnp.full(r.shape, MU_FIXED)
+    zh: the height of the upper puncture at each point's time (two holes; default d/2).
+    th_uniform (--n_plane): theta uniform in (0, pi) instead."""
+    if th_uniform:
+        mu = jnp.cos(jnp.pi * jax.random.uniform(key, r.shape))
+    else:
+        mu = jax.random.uniform(key, r.shape, minval=-1.0, maxval=1.0) if MU_FIXED is None else jnp.full(r.shape, MU_FIXED)
     if NH == 2:                                           # --d: every second point belongs to the second hole,
         zh = jnp.full(r.shape, 0.5 * a.d) if zh is None else zh
         zc = jnp.where(jnp.arange(r.shape[0]) % 2 == 0, zh, -zh)                    # so each cloud is split evenly
@@ -1021,7 +1031,7 @@ def place(key, t, r, zh=None):
     return jnp.concatenate([t[:, None], X], axis=1)
 
 
-def draw(key, win, n_int, n_end, n_ic, Uic_fn, P=None, rs_ic=0.0, n_uni=0):
+def draw(key, win, n_int, n_end, n_ic, Uic_fn, P=None, rs_ic=0.0, n_uni=0, n_pl=0):
     """(interior, end slice, outer sphere, hand-off slice, hand-off target). The keys of t and r are sing_1d.py's.
     --move: the clouds are placed about the centres of the current trajectory (P) at each point's time.
     rs_ic: the hand-off radii are moved out by rs_ic - r_min (none inside rs_ic).
@@ -1039,6 +1049,11 @@ def draw(key, win, n_int, n_end, n_ic, Uic_fn, P=None, rs_ic=0.0, n_uni=0):
         ru = (a.r_min ** 3 + (R ** 3 - a.r_min ** 3) * jax.random.uniform(ku[0], (n_uni,))) ** (1 / 3)
         tu = t0 + (t1 - t0) * jax.random.uniform(ku[1], (n_uni,))
         Qi = jnp.concatenate([Qi, place(ku[2], tu, ru, zh(tu))])
+    if n_pl > 0:                                           # --n_plane: uniform in r and in theta
+        kp = jax.random.split(jax.random.fold_in(key, 78), 3)
+        rp = a.plane_r0 + (R - a.plane_r0) * jax.random.uniform(kp[0], (n_pl,))
+        tp = t0 + (t1 - t0) * jax.random.uniform(kp[1], (n_pl,))
+        Qi = jnp.concatenate([Qi, place(kp[2], tp, rp, zh(tp), th_uniform=True)])
     Qe = place(ka[1], jnp.full(re.shape, t1), re, zh(jnp.full(re.shape, t1)))
     tb = t0 + (t1 - t0) * jax.random.uniform(k[3], (max(n_end // 2, 8),))
     mub = jax.random.uniform(ka[2], tb.shape, minval=-1.0, maxval=1.0) if MU_FIXED is None else jnp.full(tb.shape, MU_FIXED)
@@ -1931,6 +1946,8 @@ if NH == 2 or a.open_core:                                 # only when set, so r
     SET.update(d=a.d, open_core=a.open_core)
 if a.n_uniform:
     SET.update(n_uniform=a.n_uniform)
+if a.n_plane:
+    SET.update(n_plane=a.n_plane, plane_r0=a.plane_r0)
 if a.move:
     SET.update(move=True)
 if a.tpl_mu:
@@ -1971,6 +1988,7 @@ if a.stage_stall:
     SET.update(stage_stall=True)
 print(f"settings: {a.settings}" + (f" NON-STANDARD ({', '.join(NONSTD)})" if NONSTD else "")
       + f" | points per draw: interior {a.n_int}" + (f" + {a.n_uniform} uniform in the volume" if a.n_uniform else "")
+      + (f" + {a.n_plane} uniform in r > {a.plane_r0:g} and in the angle" if a.n_plane else "")
       + f", end slice {a.n_end}, hand-off slice {a.n_ic}, outer sphere "
         f"{max(a.n_end // 2, 8)} | held {a.n_held} | {a.iters} iterations per window, new draw every {a.n_change} | "
         f"{a.chunks} chunk(s) per batch | "
@@ -2217,7 +2235,7 @@ for k in range(k0, a.N_window):
                         TR[int(r_["iteration"]) - off] = (float(r_["train"]), int(float(r_.get("qn_reset") or 0)))
             while it < iters_ph:
                 key, kd = jax.random.split(key)
-                batch = draw(kd, win, *n_pts, Uic_fn, Pof(w), rs_ic, n_uni=a.n_uniform)
+                batch = draw(kd, win, *n_pts, Uic_fn, Pof(w), rs_ic, n_uni=a.n_uniform, n_pl=a.n_plane)
                 batch = tiled(batch) if use_tiles else chunked(batch)
                 if os.environ.get("SING_AX_DUMP_HLO"):             # debug: the program of the loss gradient, then stop
                     open(os.environ["SING_AX_DUMP_HLO"], "w").write(vg_fn.lower(w, FZ, unr, win, batch).as_text())

@@ -1025,3 +1025,12 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    (2) the bound 3e-10 on a window's final held loss: rule = `--iters` as the least, on until the bound or a cap
    (which cap?); (3) whether the held set should also get more points / the same new distribution.
    Row 134's first hard window: 3.4e-10 at iteration 32000 (1.69e-09 at 16000).
+95. (27 Dec, 21:00 UTC) README item 20. THE USER DECIDED: (A) both kinds of extra points (5000 uniform in the
+   volume + 5000 uniform in r > 4 and in the angle: `--n_uniform 5000 --n_plane 5000`, new option `--n_plane`,
+   mini-checked); (B) row 133 (71000 points) keeps running; (C) the first window 32000 iterations, every later
+   window ends when its held loss reaches the first window's final one. `tools/plot_ax_energy.py`: horizon mass +
+   radiated energy = M_ADM to 2e-05 (sphere r = 12); the far zone's Hawking mass is off by 4 to 9 times the
+   radiated energy. NOT BUILT: the window rule (C). ASKED, WAITING before any run: the run to start (my proposal:
+   hard windows, template mass fixed, width 60, the new points, held set of the training size and distribution,
+   first hard window 32000, later windows end at its loss with a cap of 32000), and the same for a soft run -
+   which window is the first there. Do not start runs before the answer.
