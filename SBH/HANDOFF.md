@@ -1017,3 +1017,11 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    loss leaving a smooth training loss from t = 9 on, a narrow feature on the axis at r = 5.5 to 6.5; the soft
    runs have held-loss noise in windows 12, 19, 24, 27 (same held points in all runs), end-slice part, not
    located: TO DO the residual point by point at the held points of window 19.
+94. (27 Dec, 20:00 UTC) README item 19. `tools/plot_ax_points.py` (the point distribution): coarsest cover at
+   r = 6 to 12 and almost no points near the axis (cos theta uniform; 1.1 points per draw in the tube rho < 0.3 at
+   5 < |z| < 7); points uniform in the volume go to the outer edge. ASKED, WAITING (start / stop nothing before):
+   (1) which extra points: proposal 5000 uniform in r > 4 and in the angle (would be a new option), or the
+   user's 5000 uniform in the volume (`--n_uniform 5000`), and whether row 133 (71000) is stopped;
+   (2) the bound 3e-10 on a window's final held loss: rule = `--iters` as the least, on until the bound or a cap
+   (which cap?); (3) whether the held set should also get more points / the same new distribution.
+   Row 134's first hard window: 3.4e-10 at iteration 32000 (1.69e-09 at 16000).

@@ -6250,6 +6250,43 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    best held 6.9e-10 (1.74e-09 at 16000) and still falling (0.48 over the last quarter). In rows 131 / 132 the
    second hard window is not on its plateau either (0.42 / 0.60 over its last quarter), the third nearly (0.76 /
    0.80). Asked the user whether the windows should end by a plateau rule instead of a fixed count.
+19. **27 Dec 20:00 UTC (the user: "let us analyze the point distribution with plots and then decide"; "we should
+   put an upper bound on the final window loss at about 3x10^(-10) ... How are we computing the held losses?";
+   "Regarding the area where the losses are larger, can we change the number of points there or the weights?
+   This looks like a overtraining").** No run started or stopped; three things are asked of the user.
+   (a) THE POINT DISTRIBUTION. New tool `tools/plot_ax_points.py OUT.png [--n_uniform 0,5000,35500,p5000] ...`
+   (radii() and place() done again in numpy; the measure is the mean distance between neighbouring points in the
+   meridian half-plane, sqrt(area / number), since the solution depends on (t, r, theta) only). Plot:
+   `plots/2026-12-27/point_distribution.png`. Per draw of 20000 interior points now: 6720 points in r = 0.5 to 1
+   (distance 0.013), 3295 in 1 to 2 (0.038), 3919 in 2 to 5 (0.092), 821 in 5 to 8 (0.27), 605 in 8 to 12 (0.46),
+   966 in 12 to 16 (0.43), 1493 in 16 to 20 (0.39), 2180 in 20 to 24 (0.36). (1) THE COARSEST COVER IS AT
+   r = 6 TO 12, between the end of the focus cloud and the bulk of the open part - where every run has its
+   largest constraint residual (the ring at r = 6). (2) THE AXIS IS HARDLY SAMPLED: cos(theta) is drawn uniform,
+   so the distance between points grows 4 times from the equator to the axis, and the tube rho < 0.3 around the
+   axis at 5 < |z| < 7 (both poles) gets 1.1 points per draw (0.1 per unit length beyond |z| = 7) - where the
+   hard run's narrow feature grew. (3) Points uniform in the volume go mostly to the outer edge (70 % beyond
+   r = 16): + 5000 gives 0.25 at r = 5 to 8, 0.35 at 8 to 12, 0.31 to 0.25 beyond, 1.2 points in the tube;
+   + 35500 gives 0.18, 0.18, 0.16 to 0.13 and 1.75 points in the tube. (4) A PROPOSAL (in the plot, not in
+   sing_ax.py): 5000 more points uniform in r between 4 and R and uniform in the ANGLE: 0.20 at r = 5 to 8, 0.28
+   at 8 to 12, 0.30 beyond, and 17 points in the tube. The held points (2000 interior) have the same
+   distribution as the training points, so they hardly see the axis either.
+   (b) HOW THE HELD LOSS IS COMPUTED. Once per window `draw()` makes a held set with a key of its own, never
+   trained on: 2000 interior points, 250 on the end slice, 125 on the outer sphere, 500 on the hand-off slice,
+   with the training points' distributions. The held loss is the training loss's formula on that set, the sum
+   of five parts: einstein = mean over the interior points and the 18 Einstein rows of w(r) x residual^2, with
+   w = r^2 / (r^2 + 0.1^2) and the four constraint rows (Theta, Ghat^i) times 1 + r^2 more; gauge = the same
+   mean over the 4 gauge rows; end = 2 x (einstein + gauge) on the end slice; bc = mean square of the Sommerfeld
+   residual on the outer sphere; ic = 10 x mean square difference of the 22 fields from the previous window's
+   end values (zero in a hard window). It is evaluated every 250 iterations, just before the points are drawn
+   anew; the training loss printed next to it is on the draw just used. `--keep_best`: the window ends with the
+   parameters of its lowest held loss. It is a weighted mean square RESIDUAL, not an error of the fields; and
+   with 250 held points on the end slice one point on a narrow feature can carry it (item 18 b).
+   (c) THE BOUND 3e-10 (the user). Row 134's first hard window: held 1.69e-09 (iteration 16000), 9.9e-10
+   (24000), 3.4e-10 (32000) - it passes 3e-10 near iteration 33000, so the bound can be met there. Proposed
+   rule, NOT BUILT, asked: a window trains its `--iters` as now, and if its best held loss is still above the
+   bound it goes on until it is below or a cap is reached (stopping AT the bound would end the later windows
+   early, at 3e-10 where they now reach 1e-10). The soft baseline's windows past t = 28 sit at 2.4e-10 to
+   4.8e-10, so without a cap the rule would not end there.
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
