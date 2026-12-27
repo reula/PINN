@@ -977,3 +977,22 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    template mass is not what makes the slow oscillation (row 128 = baseline to 1 % at t = 10.25). They end at
    t = 11: mass fixed about 10:30 UTC, core 0.7 about 15 UTC; width 80 needs a resubmission after its 48 h.
    Scratch: `geom_any.sh`, `eval_27a.sh`, `eval_27b.sh`, `cmp27.py`, `cmp27b.py`, `long27.py`, `hardtest3.sh`.
+91. (27 Dec, 16:45 UTC; the user: "can you update?") README item 16, TRIES rows 120, 128 - 132.
+   (1) Row 120 FINISHED to t = 32: the horizon's third extremum +1.828e-03 at t = 28.67 (0.51 of the one before in
+   8.17; the mode 0.47 in 8.58): the second swing is damped as the mode, the first was not. Horizon mass still
+   falls slowly, now hardly at the seams; outer region still gains mass. Psi_4: damping as the mode, half-period
+   10 % long at r = 3, 5 and 10 % short at r = 12, 16. Nothing queued after it.
+   (2) Rows 128 (template mass fixed) and 129 (core 0.7) FINISHED at t = 11: the baseline's horizon curve within
+   1 %. Row 130 (width 80) at t = 8.5, same curve, not better; reaches t = 11 about 05 UTC on 28 Dec (inside its
+   48 h); TO DO then: evaluate (`HID=80`), add its end values to README item 16 (b).
+   (3) Row 131 (hard windows, mass trained) breaks down near t = 10.5 (held loss a hundred times the training
+   loss, template mass 2.3); it ends at t = 11 about 18 UTC. NOT continued. TO DO: final evaluation at t = 11
+   (`geom_any.sh axm_from_d16c015_P02_t4_core05_hard_windows 4 geom`), last numbers into README item 16 (c).
+   (4) Row 132 (hard windows, mass fixed) at t = 7 of 11 (about 03 UTC on 28 Dec): the outer region is lost as in
+   row 131, so the loss comes with the hard windows; cause seen: a one-signed Hamiltonian residual in r = 12 to 20
+   growing with time, 3 to 4 times faster than in the soft runs (they have it too). TO DO at t = 11: evaluate
+   (`TPLMU=none`), grade against row 128; ASK THE USER whether to continue it past t = 11 (the only open reason:
+   whether the horizon mass stays constant without seams in t > 12; needs the t24 table from t = 11.9 on - one
+   seam with a template jump - and a larger `--N_window`; continuing checked on the mini).
+   (5) OPEN, not started: why the hard sum grows the outer residual faster; a test of a stronger outer weight on
+   the constraint rows (`--con_q`) in a soft run; a hard switch at t = 4.
