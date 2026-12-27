@@ -6376,6 +6376,28 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    1.3) and passes t = 9 to 10 in the night of 27 to 28 Dec - the test of whether the trained mass was the
    cause. If it is to be trained it needs something that ties it down (the mass from the previous window's
    horizon area, measured not trained; or a penalty towards it). Not decided.
+22. **27 Dec 20:10 UTC (the user: "full run from t=0, th_uniform_frac 0.5 yes, wait on the mass"; "Also continue
+   the base run for longer time so we can see the exit of the main wave and then check the energy balance").**
+   (a) THE LONG SOFT RUN GOES ON TO t = 43 (row 120, Clementina job 1610248, running since 20:10 UTC): same flags,
+   10000 iterations per window as from its window 39 on, `--N_window 156 --tfinal 43.0`, 35500 points per draw;
+   44 more windows, about 21 h. Why 43: the template table (`sing_bl_m0.5_dense_r3_t24_dt006.npz`) ends at
+   template time 24, which this run reaches at t = 43.8 (18.13 at t = 32, advancing 0.4985 per unit of t; past
+   the table's end the code extrapolates the table in time, which is not to be trusted). At t = 43 the sphere
+   r = 20 is where r = 12 was at t = 35 and r = 16 where r = 12 was at t = 39: the main pulse is out (through
+   r = 12 it was complete to 3e-05 by t = 32). Longer needs a longer table (`reference_1d/sph_reference.py`, ours).
+   Then: `plot_ax_energy.py` again (horizon mass + radiated energy against M_ADM at r = 12, 16, 20).
+   (b) THE FULL RUN FROM t = 0 WITH THE NEW POINTS AND THE WINDOW RULE, two-hole stage (TRIES row 135):
+   `ax2_from_t0_d16_P02_rmin015_points45500_axis05_heldfull_rule32000` = the two-hole run of row 112 (two
+   holes 1.6 apart, momentum 0.2, core 0.15, width 60, moving centres, trained template masses, 17 windows to
+   t = 4.25) with `--n_uniform 5000 --n_plane 5000 --th_uniform_frac 0.5 --held_full --stop_at_window 0
+   --iters 32000`: 45500 points per draw, half of them with the angle uniform, a held set of the same size,
+   the first window 32000 iterations, every later window ends at the first window's held loss or at 32000.
+   The mass question (item 21 e) concerns the single-hole stage, which comes after this one: the two-hole stage
+   keeps the baseline's trained template masses. TO KNOW BEFORE READING ITS RESULT: (i) row 117 already trained
+   the first two-hole window for 32000 iterations (old points): best held 5.98e-10 at iteration 21500, 6.3e-10 at
+   32000, against 5.7e-10 with 16000 - width 60 is saturated near 6e-10 there, so the rule's target will be
+   about that unless the new points move it; (ii) with 16000 iterations windows 4 to 16 ended at 1.1e-09 to
+   3.7e-09, so they will most likely run to the cap of 32000: about 17 x 32000 iterations.
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core

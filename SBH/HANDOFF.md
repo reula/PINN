@@ -1046,3 +1046,12 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    before any run: (1) a full run from t = 0 with the rule and the new points, or only the single-hole stage;
    (2) `--th_uniform_frac 0.5` yes or no; (3) how the template mass is to be handled. Do not start runs before
    the answer.
+97. (27 Dec, 20:40 UTC) README item 22. THE USER DECIDED: full run from t = 0; `--th_uniform_frac 0.5` yes; wait
+   on the template mass; and the long soft run goes on past t = 32. STARTED on Clementina: (a) row 120 continued
+   to t = 43 (job 1610248; the template table ends at template time 24 = t 43.8 for this run); when it ends:
+   `--eval_geom` of the new windows, then `plot_ax_energy.py` (horizon mass + radiated energy against M_ADM at
+   r = 12, 16, 20). (b) row 135, the two-hole stage of the full run with the new points and the rule (job
+   1610253, then 1610254, 1610255 chained with afterany; first compile about 25 min; watch the first rows: speed,
+   memory). STILL OPEN for the single-hole stage that follows it (not before t = 4.25 is reached, days): the
+   template mass (fixed / trained / tied to the horizon; look at row 132 past t = 10 first) and hard or soft
+   windows; its rule value is row 135's first-window loss (`--stop_held`).
