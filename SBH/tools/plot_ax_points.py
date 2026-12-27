@@ -10,7 +10,9 @@ in the core cloud (0.5 |N_3|), 1/4 in the focus cloud (2.0 |N_3|), the remaining
 ball r < R (the "open" part); a point that falls inside the core r < r_min is put back log-uniformly in (r_min, R);
 cos(theta) uniform. --n_uniform: the cases compared, each = that many MORE points uniform in the volume (the
 option of the same name); "pN" = N more points uniform in r between --plane_r0 and R AND uniform in the angle
-theta (it covers the axis as well as the equator and does not pile up at R); "A+pB" = both. --show CASE: the case
+theta (it covers the axis as well as the equator and does not pile up at R); "A+pB" = both; "h:CASE" = CASE with
+every second point of the clouds and of the volume extras drawn with theta uniform instead of cos(theta)
+(`sing_ax.py --th_uniform_frac 0.5`, which picks its half at random). --show CASE: the case
 drawn by cloud in panel 1 and as the scatter of panels 2 and 3 (default: the first). The solution depends on (t, r, theta) only, so what counts is how densely the meridian
 half-plane (rho, z) is covered: the mean distance between neighbouring points there is sqrt(area / number).
 Panels: (1) points per draw per unit of ln r, by cloud, and the totals of the cases; (2) one draw in the meridian
@@ -52,6 +54,8 @@ def draw(n_uni):
     r = np.minimum(np.concatenate(r), R)
     r = np.where(r < RMIN, RMIN * (R / RMIN) ** rng.random(r.shape), r)
     m = rng.uniform(-1.0, 1.0, r.shape)
+    half = n_uni.startswith("h:")                          # "h:CASE": every second point of the clouds and of the
+    n_uni = n_uni[2:] if half else n_uni                   # volume extras gets theta uniform instead of cos(theta)
     for part in n_uni.split("+"):
         if part.startswith("p"):
             n = int(part[1:])
@@ -61,12 +65,17 @@ def draw(n_uni):
             n = int(part)
             r, m, lab = (np.concatenate([r, (RMIN ** 3 + (R ** 3 - RMIN ** 3) * rng.random(n)) ** (1 / 3)]),
                          np.concatenate([m, rng.uniform(-1.0, 1.0, n)]), np.concatenate([lab, np.full(n, 4)]))
+    if half:
+        s_ = (np.arange(len(r)) % 2 == 0) & (lab != 5)
+        m = np.where(s_, np.cos(np.pi * rng.random(len(r))), m)
     return r, m, lab
 
 
 D = {c: [draw(c) for _ in range(ND)] for c in CASES}
 cat = lambda c, k: np.concatenate([d[k] for d in D[c]])            # noqa: E731
 def name(c):
+    if c.startswith("h:"):
+        return name(c[2:]).replace(" (now)", "") + ", half of all with the angle uniform"
     return f"{N}" + (" (now)" if c == "0" else "".join(
         f" + {p[1:]} uniform in r > {PR0:g}, angle" if p[0] == "p" else f" + {p} uniform in volume" for p in c.split("+")))
 fig, ax = plt.subplots(2, 3, figsize=(19, 11))
@@ -120,8 +129,12 @@ for c, col in zip(CASES, cols):
     row = [(np.sum((r > a_) & (r <= b_)) / ND, np.sqrt(0.5 * np.pi * (b_ ** 2 - a_ ** 2) / max(np.sum((r > a_) & (r <= b_)) / ND, 1e-9)))
            for a_, b_ in SH]
     tube = np.sum((r * np.sqrt(1 - m ** 2) < 0.3) & (np.abs(r * m) > 5) & (np.abs(r * m) < 7)) / ND
+    tin = np.sum((r * np.sqrt(1 - m ** 2) < 0.2) & (np.abs(r * m) > 1) & (np.abs(r * m) < 3)) / ND
+    rat = [np.sum(s_ & (np.abs(m) > np.cos(np.deg2rad(10)))) / max(np.sum(s_ & (np.abs(m) < np.sin(np.deg2rad(10)))), 1) * 20 / 20
+           for s_ in ((r > 1) & (r < 3), (r > 4) & (r < 8))]
     print(f"  {name(c):62s} " + " | ".join(f"r {a_:g}-{b_:g}: {x[0]:.0f}, {x[1]:.3f}" for (a_, b_), x in zip(SH, row))
-          + f" | tube rho < 0.3, 5 < |z| < 7 (both poles): {tube:.2f} points")
+          + f" | tube rho < 0.3, 5 < |z| < 7 (both poles): {tube:.2f} points | tube rho < 0.2, 1 < |z| < 3: {tin:.0f}"
+          + f" | points within 10 deg of the axis / within 10 deg of the equator, 1 < r < 3: {rat[0]:.3f}, 4 < r < 8: {rat[1]:.3f}")
 ax[1, 0].set(xlabel="r", ylabel="mean distance between points", title="how finely the meridian plane is covered, against r")
 ax[1, 1].set(xlabel="angle from the north axis (degrees)", ylabel="mean distance between points",
              title="the same against the angle, for 4 < r < 8 (cos theta is drawn uniform)")

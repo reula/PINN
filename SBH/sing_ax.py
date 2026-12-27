@@ -106,6 +106,28 @@ ap.add_argument("--n_plane", type=int, default=0,
                      "the points do not pile up at the outer sphere (2026-12-27; cos(theta) uniform puts about one "
                      "point per draw near the axis at r = 6). The held points are not changed")
 ap.add_argument("--plane_r0", type=float, default=4.0)
+ap.add_argument("--th_uniform_frac", type=float, default=0.0,
+                help="this share of the points of every cloud, of the open part, of --n_uniform, of the end and "
+                     "hand-off slices and of the outer sphere is drawn with the angle theta uniform in (0, pi) "
+                     "instead of cos(theta) uniform: with cos(theta) uniform the points per unit of area of the "
+                     "meridian plane go as sin(theta) and the axis is hardly sampled at any radius (27 Dec 2026: "
+                     "points within 10 degrees of the axis / within 10 degrees of the equator 0.09; 0.44 with 0.5). "
+                     "The held points are drawn the same way. 0: the points of the runs before it, bit for bit")
+ap.add_argument("--held_full", action="store_true",
+                help="the held set of a window has the size and the distribution of a training draw (--n_int, "
+                     "--n_end, --n_ic, with --n_uniform and --n_plane), not --n_held interior points: a held loss as "
+                     "reliable as the training loss, for --stop_at_window / --stop_held. Drawn once per window with "
+                     "its own key and never trained on, as before")
+ap.add_argument("--stop_at_window", type=int, default=None,
+                help="the window rule of 27 Dec 2026: window K (and those before it) trains its --iters iterations; "
+                     "every later window ends at the first check (every --n_change) where its held loss is at or "
+                     "below the held loss window K ended with (with --keep_best its lowest), or at --iters. A run "
+                     "is as accurate as its worst window: below the first window's loss nothing is gained. The "
+                     "value is read from history.csv, so a --resume keeps it")
+ap.add_argument("--stop_held", type=float, default=None,
+                help="as --stop_at_window with the value given: every window ends at the first check with the held "
+                     "loss at or below it, or at --iters (for a run that continues another, --merge_from: the "
+                     "parent's first-window loss)")
 ap.add_argument("--inner_frac", type=float, default=0.125)
 ap.add_argument("--inner_sigma", type=float, default=0.05)
 ap.add_argument("--inner_hw", type=float, default=0.0, help="inner cloud: half-Gaussian of this width from the core edge")
@@ -532,7 +554,7 @@ def load_run(run_dir, window=-1):
     skip = {"help", "out", "resume", "eval_geom", "self_check", "merge_from", "merge_window", "merge_rs", "merge_tau",
             "fit_tpl", "fit_rs", "fit_n", "fit_only", "ckpt_every", "ew_algebra", "stage_base", "tiles",
             "two_stage", "stage_hidden", "stage_layers", "stage_iters", "stage_points", "stage_early", "stage_tries",
-            "stage_rule", "stall", "stage_stall", "iters_change"}             # how it was trained is not its ansatz (a correction is in its file)
+            "stage_rule", "stall", "stage_stall", "iters_change", "stop_at_window", "stop_held", "held_full"}             # how it was trained is not its ansatz (a correction is in its file)
     for act in ap._actions:
         if act.dest in skip or cfg.get(act.dest) is None:
             continue
@@ -1006,6 +1028,16 @@ def radii(key, n):
 MU_FIXED = None if a.theta_fixed is None else float(np.round(np.cos(np.deg2rad(a.theta_fixed)), 15))
 
 
+def th_share(key, mu):
+    """--th_uniform_frac: that share of the points gets theta uniform in (0, pi) (keys of their own: with 0 the
+    points are those without the flag)."""
+    if a.th_uniform_frac <= 0 or MU_FIXED is not None:
+        return mu
+    k1, k2 = jax.random.split(jax.random.fold_in(key, 79))
+    return jnp.where(jax.random.uniform(k1, mu.shape) < a.th_uniform_frac,
+                     jnp.cos(jnp.pi * jax.random.uniform(k2, mu.shape)), mu)
+
+
 def place(key, t, r, zh=None, th_uniform=False):
     """Points (t, x, 0, z) at distance r from the puncture, cos(theta) uniform; pulled back onto |x| <= R (--z_c).
     zh: the height of the upper puncture at each point's time (two holes; default d/2).
@@ -1014,6 +1046,7 @@ def place(key, t, r, zh=None, th_uniform=False):
         mu = jnp.cos(jnp.pi * jax.random.uniform(key, r.shape))
     else:
         mu = jax.random.uniform(key, r.shape, minval=-1.0, maxval=1.0) if MU_FIXED is None else jnp.full(r.shape, MU_FIXED)
+        mu = th_share(key, mu)
     if NH == 2:                                           # --d: every second point belongs to the second hole,
         zh = jnp.full(r.shape, 0.5 * a.d) if zh is None else zh
         zc = jnp.where(jnp.arange(r.shape[0]) % 2 == 0, zh, -zh)                    # so each cloud is split evenly
@@ -1057,6 +1090,7 @@ def draw(key, win, n_int, n_end, n_ic, Uic_fn, P=None, rs_ic=0.0, n_uni=0, n_pl=
     Qe = place(ka[1], jnp.full(re.shape, t1), re, zh(jnp.full(re.shape, t1)))
     tb = t0 + (t1 - t0) * jax.random.uniform(k[3], (max(n_end // 2, 8),))
     mub = jax.random.uniform(ka[2], tb.shape, minval=-1.0, maxval=1.0) if MU_FIXED is None else jnp.full(tb.shape, MU_FIXED)
+    mub = th_share(ka[2], mub)
     Qb = jnp.stack([tb, R * jnp.sqrt(1.0 - mub ** 2), jnp.zeros_like(tb), R * mub], axis=1)
     ric = radii(k[4], n_ic)
     if rs_ic > 0:                                          # --merge_from, first window: the clouds start at rs_ic
@@ -1948,6 +1982,16 @@ if a.n_uniform:
     SET.update(n_uniform=a.n_uniform)
 if a.n_plane:
     SET.update(n_plane=a.n_plane, plane_r0=a.plane_r0)
+if a.th_uniform_frac:
+    SET.update(th_uniform_frac=a.th_uniform_frac)
+if a.held_full:
+    SET.update(held_full=True)
+if a.stop_at_window is not None or a.stop_held is not None:
+    if a.stop_at_window is not None and a.stop_held is not None:
+        raise SystemExit("--stop_at_window and --stop_held: one of the two")
+    if a.two_stage or a.stage_base is not None:
+        raise SystemExit("--stop_at_window / --stop_held: for one-stage runs")
+    SET.update(stop_at_window=a.stop_at_window, stop_held=a.stop_held)
 if a.move:
     SET.update(move=True)
 if a.tpl_mu:
@@ -1990,7 +2034,12 @@ print(f"settings: {a.settings}" + (f" NON-STANDARD ({', '.join(NONSTD)})" if NON
       + f" | points per draw: interior {a.n_int}" + (f" + {a.n_uniform} uniform in the volume" if a.n_uniform else "")
       + (f" + {a.n_plane} uniform in r > {a.plane_r0:g} and in the angle" if a.n_plane else "")
       + f", end slice {a.n_end}, hand-off slice {a.n_ic}, outer sphere "
-        f"{max(a.n_end // 2, 8)} | held {a.n_held} | {a.iters} iterations per window, new draw every {a.n_change} | "
+        f"{max(a.n_end // 2, 8)}"
+      + (f" | {a.th_uniform_frac:g} of the points with the angle uniform" if a.th_uniform_frac else "")
+      + (" | held: the size of a training draw" if a.held_full else f" | held {a.n_held}")
+      + f" | {a.iters} iterations per window, new draw every {a.n_change}"
+      + (f", windows after window {a.stop_at_window} end at its held loss" if a.stop_at_window is not None else "")
+      + (f", every window ends at held loss {a.stop_held:.3e}" if a.stop_held is not None else "") + " | "
         f"{a.chunks} chunk(s) per batch | "
         + (f"two holes of mass {MASS:g} at z = +-{0.5 * a.d:g}" if NH == 2 else
            f"one hole at the origin continuing {os.path.basename(os.path.normpath(a.merge_from))} from t = {T0M:g} "
@@ -2097,6 +2146,41 @@ if a.tiles > 1:                                            # the loss and its gr
         return jnp.asarray(np.mean([o[0] for o in out])), jnp.asarray(np.mean([o[1] for o in out], axis=0))
     print(f"--tiles {a.tiles}: {TILES}", flush=True)
 parts_jit = jax.jit(parts)
+HELD_K = a.chunks if a.chunks > 1 else max(a.tiles, 1)     # --held_full: the held loss in the pieces the training uses
+if a.held_full and HELD_K > 1:
+    _parts_one = parts_jit
+    _parts_k = jax.jit(lambda P, win, b: {n: jnp.mean(v) for n, v in jax.lax.map(lambda bb: parts(P, win, bb), b).items()})
+
+    def parts_jit(P, win, held):                           # held: (HELD_K, n / HELD_K, ...) from held_draw
+        return _parts_k(P, win, held) if held[0].ndim == 3 else _parts_one(P, win, held)
+
+
+def held_draw(kh, win, Uic_fn, P, rs_ic):
+    """The held points of a window: --n_held interior ones (an eighth of it on the end slice, a quarter on the
+    hand-off slice), or with --held_full a draw of the training's size and distribution."""
+    if not a.held_full:
+        return draw(kh, win, a.n_held, a.n_held // 8, a.n_held // 4, Uic_fn, P, rs_ic)
+    held = draw(kh, win, a.n_int, a.n_end, a.n_ic, Uic_fn, P, rs_ic, n_uni=a.n_uniform, n_pl=a.n_plane)
+    if HELD_K > 1:
+        for x in held:
+            if x.shape[0] % HELD_K:
+                raise SystemExit(f"--held_full: a held array of {x.shape[0]} points is not divisible by {HELD_K}")
+        held = tuple(jnp.asarray(x).reshape((HELD_K, -1) + x.shape[1:]) for x in held)
+    return held
+
+
+def stop_target(k):
+    """--stop_at_window K / --stop_held: the held loss at which window k ends before its --iters, or None."""
+    if a.stop_held is not None:
+        return a.stop_held
+    if a.stop_at_window is None or k <= a.stop_at_window:
+        return None
+    hf = os.path.join(a.out, "history.csv")
+    h = [float(r_["held"]) for r_ in csv.DictReader(open(hf)) if int(r_["window"]) == a.stop_at_window] if os.path.exists(hf) else []
+    h = [x for x in h if np.isfinite(x)]
+    if not h:
+        raise SystemExit(f"--stop_at_window {a.stop_at_window}: history.csv has no rows of that window")
+    return min(h) if a.keep_best else h[-1]
 N2PTS = tuple(int(round(a.stage_points * n_)) for n_ in (a.n_int, a.n_end, a.n_ic))    # --two_stage: the second stage's points
 report_jit = report
 hist = os.path.join(a.out, "history.csv")
@@ -2188,7 +2272,12 @@ for k in range(k0, a.N_window):
             Pof = lambda v, FZ=FZ, unr=unr: dict(FZ, **unr(v))    # noqa: E731  all the parameters from the trained vector
             P = Pof(w)
             key, kh = jax.random.split(key)
-            held = draw(kh, win, a.n_held, a.n_held // 8, a.n_held // 4, Uic_fn, P, rs_ic)
+            held = held_draw(kh, win, Uic_fn, P, rs_ic)
+            tgt = stop_target(k)
+            if tgt is not None:
+                print(f"window {k}: ends at the first check with the held loss at or below {tgt:.6e}"
+                      + (f" (window {a.stop_at_window}'s)" if a.stop_held is None else " (--stop_held)")
+                      + f", or at {iters_ph} iterations", flush=True)
             hp = {n: float(v) for n, v in parts_jit(Pof(w), win, held).items()}
             LS, L0h = 1.0, sum(hp.values())                       # the factor on the loss the optimiser sees; the held loss at the start
             if st2:
@@ -2327,6 +2416,9 @@ for k in range(k0, a.N_window):
                               f"{TR[it - 1000][0]:.3e} against {TR[it - 3000][0]:.3e} at it {it - 3000} (--stall); the window "
                               "ends here", flush=True)
                         break
+                if tgt is not None and row["held"] <= tgt:
+                    print(f"  held {row['held']:.3e} at it {it}: at or below {tgt:.3e}; the window ends here", flush=True)
+                    break
                 if a.ckpt_every > 0 and it % a.ckpt_every == 0 and it < iters_ph:
                     ckpt_save(k, it, w, key, kb_h, kb_w, kb_it, Hq[0], row["seconds"], row["held"], ph, att, iters_ph)
             Hq[0] = None

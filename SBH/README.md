@@ -6325,6 +6325,57 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    (the user asked: yes, the held loss uses far fewer points - 2000 interior against 20000, 250 on the end slice
    against 5000, 125 on the outer sphere against 2500, 500 on the hand-off against 8000).
    Row 134's first hard window: 3.4e-10 at iteration 32000.
+21. **27 Dec 22:30 UTC (the user: "Why not stopping the training with the value of the training loss? Unless the
+   set of points are as relaiable? ... I guess the held, but with same ammount of point than when training";
+   "In the interior distribution plot there are still few points near the axis"; "We can continue with that
+   value [the cap 32000]"; "Why are we switching at t=4? Aren't we starting the runs at t=0 with the 2 holes?";
+   "We have to solve the problem to whether or not to fix the mass, I think we should not fix it. Are we doing
+   correctly?").** No run started or stopped. Three options built in `sing_ax.py` and checked on the mini:
+   (a) `--stop_at_window K`: THE WINDOW RULE. Window K (and those before it) trains its `--iters` iterations;
+   every later window ends at the first check (every `--n_change` = 250 iterations) where its held loss is at or
+   below the held loss window K ended with (with `--keep_best` its lowest), or at `--iters` (the cap; the user:
+   32000 for all). The value is read from `history.csv` at each window's start, so a `--resume` keeps it.
+   `--stop_held X`: the same with the value given (for a run that continues another one with `--merge_from`: the
+   parent's first-window loss). One-stage runs only; both are in `settings.json` (a resume with another value is
+   refused).
+   (b) `--held_full`: the held set of a window has the size and the distribution of a training draw (`--n_int`,
+   `--n_end`, `--n_ic`, with `--n_uniform` and `--n_plane`) instead of `--n_held` = 2000 interior points; drawn
+   once per window with its own key and never trained on, as before. With `--chunks` / `--tiles` above 1 the
+   held loss is evaluated in that many pieces. Why the held and not the training loss as the stopping measure:
+   the training loss is measured on the points the network was just fitted to for 250 iterations and reads low
+   when it over-fits a draw (the hard run with the mass trained, last window: training 1.9e-09, held 2e-07 to
+   1e-06); with as many points the held loss is as reliable and has no such bias.
+   (c) `--th_uniform_frac f`: the share f of the points of every cloud, of the open part, of `--n_uniform`, of
+   the end and hand-off slices and of the outer sphere is drawn with theta uniform in (0, pi) instead of
+   cos(theta) uniform (picked at random; keys of their own, so f = 0 gives the points of the earlier runs bit
+   for bit). The reason: the two extras of item 20 act at r > 4 only; inside, cos(theta) uniform leaves the axis
+   thin. Points within 10 degrees of the axis / within 10 degrees of the equator, at 1 < r < 3 and 4 < r < 8:
+   0.089 and 0.085 now; 0.088 and 0.315 with the two extras; 0.444 and 0.615 with the two extras and f = 0.5,
+   and 224 points per draw in the tube rho < 0.2 at 1 < |z| < 3 instead of 45. Plot
+   `plots/2026-12-27/point_distribution_angle.png` (`plot_ax_points.py --n_uniform 0,5000+p5000,h:5000+p5000
+   --show h:5000+p5000`; "h:" = half of the points with theta uniform). Since the loss is a mean over the
+   points, this also raises the weight of the axis in the loss. PROPOSED to the user, not decided.
+   Mini check (width 20, mini settings, `--n_uniform 500 --n_plane 500 --th_uniform_frac 0.5 --held_full
+   --stop_at_window 0 --iters 1000`, three windows after the switch): window 0 trained 1000 iterations (held
+   1.32e-04), windows 1 and 2 ended at iteration 250 (3.3e-05, 2.0e-05, both below); a resume with a fourth
+   window and a run with `--chunks 2 --stop_held 1e-3` (the held loss in two pieces) also passed.
+   (d) WHERE THE WORST WINDOWS ARE (the user's principle: a run is as accurate as its worst window). Best held
+   loss per window, 16000 iterations each: the two-hole stage (t = 0 to 4.25) 6.2e-10, 6.2e-10, 5.1e-10, 5.0e-10
+   in its first four windows, then 1.1e-09 to 3.7e-09 in the other thirteen; the switch window (t = 4 to 4.25)
+   3.5e-09, still falling when it stopped (end / three quarters 0.36); the single-hole windows after it 2e-10 to
+   5e-10. The runs DO start at t = 0 with two holes; the switch to the single-hole ansatz is at t = 4 because
+   the common horizon (there from t = 2.1) has grown and rounded off by then, and every test since branches
+   from that one two-hole run at t = 4 to save the first stage. So the rule gains little if it is applied to
+   the single-hole stage alone: the errors carried from t < 4.25 are ten times larger. ASKED: a full run from
+   t = 0 with the rule and the new points?
+   (e) THE TEMPLATE MASS, as it stands (the user thinks it should not be fixed). Soft windows: fixed at 1.02 or
+   trained, the horizon curve agrees within 1 % and Psi_4 is the same, while the trained value wanders (0.93 to
+   1.37 across runs): the solution does not determine it - template and network trade against each other and
+   the loss is nearly flat along that direction. Hard windows: trained, it ran away (1.63 at t = 9, 2.60 at
+   t = 11) and the run broke from t = 9; fixed, the run is jump-free to t = 8.5 so far (held / training 0.9 to
+   1.3) and passes t = 9 to 10 in the night of 27 to 28 Dec - the test of whether the trained mass was the
+   cause. If it is to be trained it needs something that ties it down (the mass from the previous window's
+   horizon area, measured not trained; or a penalty towards it). Not decided.
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core

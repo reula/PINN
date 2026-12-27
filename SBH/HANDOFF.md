@@ -1034,3 +1034,15 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    hard windows, template mass fixed, width 60, the new points, held set of the training size and distribution,
    first hard window 32000, later windows end at its loss with a cap of 32000), and the same for a soft run -
    which window is the first there. Do not start runs before the answer.
+96. (27 Dec, 22:30 UTC) README item 21. BUILT and mini-checked in `sing_ax.py`: `--stop_at_window K` /
+   `--stop_held X` (the window rule: later windows end at the first check with the held loss at or below window
+   K's final one, cap `--iters`), `--held_full` (held set = a training draw's size and distribution),
+   `--th_uniform_frac f` (share of all points with theta uniform: more points near the axis at every radius;
+   proposed, the user has not decided). Clementina's copy of the code is at d657fe4: `git pull` there before any
+   of `--n_plane`, `--th_uniform_frac`, `--held_full`, `--stop_*`. The user's answers: held loss as the stopping
+   measure with a held set of the training size; cap 32000; the template mass should NOT be fixed (asks whether
+   we do it right - README 21 (e): trained it is undetermined and ran away in hard windows; wait for row 132 past
+   t = 10). The worst windows of the chain are the two-hole stage and the switch (1e-09 to 4e-09). ASKED, WAITING
+   before any run: (1) a full run from t = 0 with the rule and the new points, or only the single-hole stage;
+   (2) `--th_uniform_frac 0.5` yes or no; (3) how the template mass is to be handled. Do not start runs before
+   the answer.
