@@ -96,6 +96,10 @@ ap.add_argument("--n_int", type=int, default=None)
 ap.add_argument("--n_end", type=int, default=None)
 ap.add_argument("--n_ic", type=int, default=None)
 ap.add_argument("--n_held", type=int, default=2000)
+ap.add_argument("--n_uniform", type=int, default=0,
+                help="this many MORE interior points per training draw, uniform in the volume of the ball r < R (and "
+                     "in the window's time), on top of --n_int's clouds: more points far out (2026-12-27; the held "
+                     "points keep the clouds' distribution, so held losses compare with runs without it)")
 ap.add_argument("--inner_frac", type=float, default=0.125)
 ap.add_argument("--inner_sigma", type=float, default=0.05)
 ap.add_argument("--inner_hw", type=float, default=0.0, help="inner cloud: half-Gaussian of this width from the core edge")
@@ -1017,10 +1021,12 @@ def place(key, t, r, zh=None):
     return jnp.concatenate([t[:, None], X], axis=1)
 
 
-def draw(key, win, n_int, n_end, n_ic, Uic_fn, P=None, rs_ic=0.0):
+def draw(key, win, n_int, n_end, n_ic, Uic_fn, P=None, rs_ic=0.0, n_uni=0):
     """(interior, end slice, outer sphere, hand-off slice, hand-off target). The keys of t and r are sing_1d.py's.
     --move: the clouds are placed about the centres of the current trajectory (P) at each point's time.
-    rs_ic: the hand-off radii are moved out by rs_ic - r_min (none inside rs_ic)."""
+    rs_ic: the hand-off radii are moved out by rs_ic - r_min (none inside rs_ic).
+    n_uni (--n_uniform): this many more interior points, uniform in the volume between r_min and R and in the
+    window's time, appended to the interior ones (keys of their own: the other points are those without it)."""
     t0, t1 = float(win[0]), float(win[1])
     k = jax.random.split(key, 6)
     ka = jax.random.split(k[5], 4)
@@ -1028,6 +1034,11 @@ def draw(key, win, n_int, n_end, n_ic, Uic_fn, P=None, rs_ic=0.0):
     zh = (lambda t: traj(P, win, t)[0]) if a.move else (lambda t: None)
     ti = t0 + (t1 - t0) * jax.random.uniform(k[0], ri.shape)
     Qi = place(ka[0], ti, ri, zh(ti))
+    if n_uni > 0:
+        ku = jax.random.split(jax.random.fold_in(key, 77), 3)
+        ru = (a.r_min ** 3 + (R ** 3 - a.r_min ** 3) * jax.random.uniform(ku[0], (n_uni,))) ** (1 / 3)
+        tu = t0 + (t1 - t0) * jax.random.uniform(ku[1], (n_uni,))
+        Qi = jnp.concatenate([Qi, place(ku[2], tu, ru, zh(tu))])
     Qe = place(ka[1], jnp.full(re.shape, t1), re, zh(jnp.full(re.shape, t1)))
     tb = t0 + (t1 - t0) * jax.random.uniform(k[3], (max(n_end // 2, 8),))
     mub = jax.random.uniform(ka[2], tb.shape, minval=-1.0, maxval=1.0) if MU_FIXED is None else jnp.full(tb.shape, MU_FIXED)
@@ -1918,6 +1929,8 @@ SET = dict(code="sing_ax", settings=a.settings, n_int=a.n_int, n_end=a.n_end, n_
            theta_fixed=a.theta_fixed, tpl_tdeg=a.tpl_tdeg)
 if NH == 2 or a.open_core:                                 # only when set, so runs made before the flags still resume
     SET.update(d=a.d, open_core=a.open_core)
+if a.n_uniform:
+    SET.update(n_uniform=a.n_uniform)
 if a.move:
     SET.update(move=True)
 if a.tpl_mu:
@@ -1957,7 +1970,8 @@ if a.stall:
 if a.stage_stall:
     SET.update(stage_stall=True)
 print(f"settings: {a.settings}" + (f" NON-STANDARD ({', '.join(NONSTD)})" if NONSTD else "")
-      + f" | points per draw: interior {a.n_int}, end slice {a.n_end}, hand-off slice {a.n_ic}, outer sphere "
+      + f" | points per draw: interior {a.n_int}" + (f" + {a.n_uniform} uniform in the volume" if a.n_uniform else "")
+      + f", end slice {a.n_end}, hand-off slice {a.n_ic}, outer sphere "
         f"{max(a.n_end // 2, 8)} | held {a.n_held} | {a.iters} iterations per window, new draw every {a.n_change} | "
         f"{a.chunks} chunk(s) per batch | "
         + (f"two holes of mass {MASS:g} at z = +-{0.5 * a.d:g}" if NH == 2 else
@@ -2203,7 +2217,7 @@ for k in range(k0, a.N_window):
                         TR[int(r_["iteration"]) - off] = (float(r_["train"]), int(float(r_.get("qn_reset") or 0)))
             while it < iters_ph:
                 key, kd = jax.random.split(key)
-                batch = draw(kd, win, *n_pts, Uic_fn, Pof(w), rs_ic)
+                batch = draw(kd, win, *n_pts, Uic_fn, Pof(w), rs_ic, n_uni=a.n_uniform)
                 batch = tiled(batch) if use_tiles else chunked(batch)
                 if os.environ.get("SING_AX_DUMP_HLO"):             # debug: the program of the loss gradient, then stop
                     open(os.environ["SING_AX_DUMP_HLO"], "w").write(vg_fn.lower(w, FZ, unr, win, batch).as_text())
