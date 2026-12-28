@@ -6498,6 +6498,19 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    (d) The single hole with width 80 (row 130) finished t = 11 (best held 1.4e-10 to 1.8e-10 in the last
    windows, 2.4e-10 in the last one with a held spike to 7e-08 at its end). With 35500 more points in the volume
    (row 133) it is in window 8 (t = 6): 3.9e-10, 3.4e-10, 2.2e-10, 1.5e-10, 8.1e-11 in windows 3 to 7.
+27. **28 Dec 14:00 UTC (the user: "yes, restart them on two tiles").** The two width-60 runs from t = 0 were
+   stopped just after a checkpoint (6 x 60 at iteration 16250 of window 2, 8 x 60 at 25250 of window 1) and
+   resumed with `--tiles 2` (jobs 1611094, 1611097). BOTH DIED WITH A SEGMENTATION FAULT right after "resumed
+   inside window ... inverse Hessian kept", before the first iteration row. What the logs of Clementina show:
+   one tile + matrix kept from a checkpoint: works (four earlier resumes); two tiles + matrix rebuilt: works
+   (the width-80 run on 28 Dec, whose checkpoint had no matrix; and every new window, which rebuilds it); two
+   tiles + matrix kept from a checkpoint: crash, 2 of 2. RULE: ON CLEMENTINA `--tiles 2` IS STARTED AT A WINDOW
+   BOUNDARY, never by resuming inside a window. Done instead: both runs resumed from the same checkpoints on one
+   tile (jobs 1611123, 1611127: nothing lost but the 250 iterations), and for each a two-tile job waits on hold
+   (1611124 with 1611125, 1611126 chained; 1611128 with 1611129, 1611130); a watcher on the mini
+   (scratch `switch_tiles.sh RUN WINDOW_FILE ONE_TILE_JOB HELD_JOB`, logs `switch_6x60.log`, `switch_8x60.log`)
+   cancels the one-tile job when the window in training has written its file and releases the two-tile job,
+   which starts the next window. If the watcher is not there the runs simply stay on one tile.
    (d) THE FIRST HARD WINDOW TRAINED THREE TIMES AS LONG (row 134) does not help later: 1.9e-10 in that window
    (1.7e-09 with 16000 iterations), but the windows after it are where the plain hard run is: 2.2e-10, 2.5e-10,
    2.6e-10, 2.1e-10, 3.4e-10, 3.1e-10, 4.2e-10, 3.3e-10, 3.5e-10, 4.1e-10 (t = 4.75 to 7) against 5.9e-10, 2.5e-10,

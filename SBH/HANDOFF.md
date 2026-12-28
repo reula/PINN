@@ -1086,3 +1086,9 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    `geom_any.sh` with TPL=..._t24_dt006 and `plot_ax_energy.py --relative`. Row 130 (width 80 single hole)
    finished: evaluate and grade against row 120 with the loss plot. STILL WAITING for the user's choice on the
    mass short runs (item 25 f).
+103. (28 Dec, 14:00 UTC) README item 27. On Clementina two tiles + a matrix kept from a checkpoint = segmentation
+   fault (2 of 2): start `--tiles 2` only at a window boundary. The two width-60 runs from t = 0 run on one tile
+   again (jobs 1611123 = 6 x 60, 1611127 = 8 x 60) to the end of their window; held two-tile jobs 1611124
+   (+1611125, 1611126) and 1611128 (+1611129, 1611130); the mini's watchers `switch_tiles.sh` do the switch
+   (they die with a reboot of the mini: then cancel the one-tile job by hand just after a window file appears,
+   set aside any ckpt.pkl of the new window, `scontrol release` the held job).
