@@ -6430,6 +6430,42 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    First numbers of the other two (21:40 UTC): 6 x 60 at iteration 6500 of window 0, held 1.1e-08, 0.46 s per
    iteration (a 32000-iteration window = 4.1 h), 21.0 GB; 6 x 80 at iteration 1750, held 1.2e-06, 0.71 s per
    iteration (6.3 h per window), 38.7 GB.
+25. **28 Dec 03:40 UTC (the user: "any news?").**
+   (a) THE FIRST WINDOW OF THE RUNS FROM t = 0 (new points: 45500 per draw, half with the angle uniform, held set
+   of the same size). New tool `tools/plot_ax_one_window.py OUT.png "NAME:RUN_DIR" ... [--window 0] [--from
+   2000]` (one window of several runs in one panel, held solid, training dotted). Plot
+   `plots/2026-12-28/first_window_runs_from_t0.png`. Held loss at 16000 / 20000 / 24000 / 28000 / 32000:
+   6 x 60: 1.02e-09 / 8.2e-10 / 6.3e-10 / 3.2e-10 / 2.86e-10 (best 2.82e-10; window 0 done in 6.3 h);
+   8 x 60: 8.4e-10 / 5.0e-10 / 2.7e-10 / 2.25e-10 / - (2.13e-10 at 29500, still falling slowly);
+   6 x 80: 9.2e-10 / 5.0e-10, then stopped (below);
+   6 x 60 with the OLD points (row 117, its own held set of 2000 points): 6.8e-10 / 6.1e-10 / 6.1e-10 / 6.2e-10 /
+   6.3e-10 (flat from 16000). So with the new points every network has a SHOULDER near 8e-10 to 9e-10 from
+   iteration 10000 to 18000 - 24000 and then a second fall by a factor 3 to 4: a cap of 16000 would have stopped on
+   the shoulder. The deeper network leaves the shoulder first (18000; 6 x 80: 18000; 6 x 60: 24000) and ends
+   lowest. Held and training loss agree throughout (the held set is as large as a draw). The new and the old
+   held losses are not the same measure (other points), so "2.8e-10 against 6.0e-10" is not yet "twice better":
+   that needs the geometric evaluation of the window.
+   (b) 6 x 80 FROM t = 0 RAN OUT OF MEMORY at iteration 21000 of window 0 (job 1610263, 00:45 UTC): the
+   optimiser reset its matrix (qn 190/60/1) and the reset needs two more copies of it (17.9 GiB) on top of the
+   38.7 GB in use; the tile's limit is 51.5 GB. The chained jobs ended at once on the FAILED file. RESTARTED
+   03:40 UTC from its checkpoint at iteration 21000 with `--tiles 2` (job 1610646 with 1610647, 1610648 chained):
+   the batch on the two tiles of the card, the same loss (the mean of the two halves), the matrix on the first.
+   (c) HARD WINDOWS WITH THE TEMPLATE MASS FIXED REACHED t = 11 WITHOUT BREAKING (row 132). Plots
+   `plots/2026-12-28/window_best_hard_windows_mass_fixed_to_t11.png`,
+   `plots/2026-12-28/held_vs_train_hard_windows_mass_fixed.png`. Best held per window: 1.9e-10 at t = 5.25, 2.8e-10
+   at 7, 5.3e-10 at 8.25, 1.2e-09 at 9 to 9.25, 7.6e-10 to 9.2e-10 at 9.5 to 10, 1.1e-09 to 1.3e-09 at 10.25 to 11;
+   held / training never above 2 over a window's second half (with the mass trained: above 2 from t = 9, held
+   2.6e-08 and 6.2e-08 in the last two windows). So the trained template mass WAS what broke the hard run. But
+   the mass-fixed hard run is not level either: its loss rises steadily, 6 times from t = 5.5 to 11, while the
+   soft run with the mass fixed stays at 1.1e-10 to 3e-10 (one window at 8.4e-10); spikes of the held loss
+   (to 1e-08 to 4e-08 at single checks) appear from t = 9.75. Its geometric evaluation at t = 11 is still to do.
+   (d) THE FIRST HARD WINDOW TRAINED THREE TIMES AS LONG (row 134) does not help later: 1.9e-10 in that window
+   (1.7e-09 with 16000 iterations), but the windows after it are where the plain hard run is: 2.2e-10, 2.5e-10,
+   2.6e-10, 2.1e-10, 3.4e-10, 3.1e-10, 4.2e-10, 3.3e-10, 3.5e-10, 4.1e-10 (t = 4.75 to 7) against 5.9e-10, 2.5e-10,
+   1.9e-10, 1.9e-10, 2.1e-10, 2.4e-10, 2.6e-10, 3.4e-10, 2.7e-10, 2.8e-10. The rise with time is not inherited
+   from the first hard window's error.
+   (e) The long soft run is at t = 36 (window 127 of 156), best held 1.2e-10 to 2.3e-10 per window. The single
+   hole with width 80 is in its last window (t = 11); the one with 35500 more points in the volume is in window 4.
 
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core

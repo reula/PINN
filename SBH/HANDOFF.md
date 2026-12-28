@@ -1066,3 +1066,9 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    iteration, 21 GB), 6 x 80 (row 136, 0.71 s, 38.7 GB), 8 x 60 (row 137). To grade when their first windows
    end (window 0 = 32000 iterations: about 4 h, 6.3 h): best held of window 0 against each other and against
    the old points' 6.0e-10; always with the loss plot.
+100. (28 Dec, 03:40 UTC) README item 25, TRIES row 138. Runs from t = 0, window 0: 6 x 60 2.82e-10 (done, window 1
+   running under the rule), 8 x 60 2.1e-10 at 29500, 6 x 80 out of memory at 21000 (matrix reset) and restarted
+   with `--tiles 2` (job 1610646 + 2 chained; check its first rows: speed, memory, same held loss 4.3e-10 at the
+   resume). `tools/plot_ax_one_window.py`. Hard windows with the mass fixed: done to t = 11, no break (the
+   trained mass was the cause), loss rising 1.9e-10 -> 1.3e-09; TO DO: its `--eval_geom` at t = 11 (Hawking
+   mass outside, horizon) against the soft mass-fixed run. Long soft run at t = 36 of 43.
