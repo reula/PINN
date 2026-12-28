@@ -13,6 +13,7 @@ black dashed, the same rays after a reflection at the outer sphere rho = --rout 
 are coordinate lines of unit speed: a guide for the eye, exact only far from the hole.
 """
 import sys
+import textwrap
 
 import matplotlib
 
@@ -58,8 +59,8 @@ for n, spec in enumerate(specs):
         a.set_xlim(R.min(), R.max())
         a.set_ylim(t[0], t[-1])
         a.set_xlabel("rho (equator)")
-        a.set_ylabel(f"{lab}\nt" if c == 0 else "t")
-        a.set_title(ti + " of the network's solution", fontsize=10)
+        a.set_ylabel("t")
+        a.set_title("\n".join(textwrap.wrap((f"{lab}: " if c == 0 else "") + ti + " of the network's solution", 62)), fontsize=10)
     for rr in (5.0, 10.0, 15.0, 19.0):
         j = int(np.argmin(np.abs(R - rr)))
         print(f"{lab}: rho = {R[j]:5.2f}: max |rho Psi_4| = {np.abs(R[j] * p4[:, j]).max():.2e}, max |rho Psi_0| = "

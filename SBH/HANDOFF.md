@@ -1102,3 +1102,9 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    outer Hawking mass by several times it. Row 134 finished (no gain). TO DO: evaluate and grade row 130 (width
    80 single hole) against row 120; row 133 as it advances; the runs from t = 0 window by window (add chained
    jobs when a chain runs short). STILL WAITING for the user's choice on the mass short runs (item 25 f).
+105. (28 Dec, 17:45 UTC) README item 29: all geometric plots of the long soft run to t = 43 remade
+   (`plots/2026-12-28/*_to_t43.png`; evaluation files `geom.npz`, `geom_whole.npz` in its eval_data folder).
+   The horizon rings with the mode's period and nearly its decay over four half periods; growing with time:
+   north / south asymmetry (2.5 % in proper length at t = 43), horizon-mass drift, outer Hawking mass, an
+   ingoing signal of 2.3 % from the outer sphere. Plot tools wrap the run's name; labels without "=".
+

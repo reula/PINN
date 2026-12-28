@@ -22,6 +22,7 @@ from the extremum to the next zero and to the next extremum (the mode: a quarter
 frequency and damping was tried and is not printed: on less than a period it has several answers.)
 """
 import sys
+import textwrap
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -114,7 +115,7 @@ for row, spec in enumerate(specs):
         ax[row, c].set_ylabel(yl)
         ax[row, c].grid(alpha=0.25)
         ax[row, c].axhline(0, color="k", lw=0.5)
-        ax[row, c].set_title(f"{lab}: {yl}" + (" against t" if c == 0 else " against u"), fontsize=10)
+        ax[row, c].set_title("\n".join(textwrap.wrap(f"{lab}: {yl}" + (" against t" if c == 0 else " against u"), 70)), fontsize=10)
     if "+" in files:                                       # which run drew which part (the user, 2026-12-21)
         for sty, name in (("-", "two holes"), ("--", "single hole (after the switch)")):
             ax[row, 0].plot([], [], color="k", lw=1.2, ls=sty, label=name)

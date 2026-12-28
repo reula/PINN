@@ -19,6 +19,7 @@ a two-hole file and its "+STAGE" must have the same grid).
 index (map_spec holds |S - 1|).
 """
 import sys
+import textwrap
 
 import matplotlib
 
@@ -93,7 +94,7 @@ for n, ((lab, (T, V, C, RM, z, rho)), row, vrow) in enumerate(zip(runs, pick, va
         a.set_ylim(-zm, zm)
         a.set_title(f"t = {T[j]:g}", fontsize=10)
         a.set_xlabel("x")
-        a.set_ylabel(f"{lab}\nz" if c == 0 else "z", fontsize=10 if c == 0 else 9)
+        a.set_ylabel("\n".join(textwrap.wrap(lab, 42)) + "\nz" if c == 0 else "z", fontsize=9)
     print(f"{lab}: times {[float(T[j]) for j in row]}")
 fig.colorbar(pm, ax=ax, shrink=0.8, pad=0.01, label=NAME + " of the network's solution")
 fig.savefig(out, dpi=120)

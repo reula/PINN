@@ -15,6 +15,7 @@ removed: what moves), log10 |H|. Dashed white lines: light rays rho = t - t0 fro
 its first time on (horizontal line). At a window seam (two rows at the same t) the later window is kept.
 """
 import sys
+import textwrap
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -102,7 +103,7 @@ for n, (lab, t, tsw, panels) in enumerate(runs):
         a.set_ylim(t[0], t[-1])
         a.set_xlabel(xl)
         a.set_ylabel("t")
-        a.set_title(ti if one_row else f"{lab}: {ti}", fontsize=9.5)
+        a.set_title("\n".join(textwrap.wrap(ti if one_row else f"{lab}: {ti}", 62)), fontsize=9.5)
     if one_row:
         ax[n, 0].set_ylabel(f"{lab}\nt", fontsize=11)
 fig.tight_layout()

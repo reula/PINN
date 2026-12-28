@@ -33,6 +33,7 @@ drawn as its own block (so a jump at a seam shows). On top:
 The colour scale of each panel is shared by all rows. Prints, per file and window, axis means of the panels shown.
 """
 import sys
+import textwrap
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -165,7 +166,7 @@ for r, (label, Gs) in enumerate(rows):
         ax.set_ylabel("t")
         name = ("log10 of the network's " + (LOG[pn][1] if pn in LOG else FLD[pn][1])) if (pn in LOG or pn in FLD) else (
             NET[pn][2] if pn in NET else "weight of the farther template, min(W_1, W_2)")
-        ax.set_title(f"{label}: {name}", fontsize=10)
+        ax.set_title("\n".join(textwrap.wrap(f"{label}: {name}", 85)), fontsize=10)
         fig.colorbar(pm, ax=ax, pad=0.01)
     for G in Gs:
         t = G["t"]

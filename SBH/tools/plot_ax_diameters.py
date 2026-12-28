@@ -21,6 +21,7 @@ Right: north against south, L_north / L_south - 1 and h(1) / h(-1) - 1 (zero for
 Prints the extrema of each curve after --tmin.
 """
 import sys
+import textwrap
 
 import matplotlib
 
@@ -65,11 +66,11 @@ if par is not None:                                       # the common horizon o
 ax[0].axhline(0, color="k", lw=0.6)
 if symlog:
     ax[0].set_yscale("symlog", linthresh=symlog)
-ax[0].set_title(f"{lab}: polar over equatorial size of the network's horizon, three measures", fontsize=10)
+ax[0].set_title("\n".join(textwrap.wrap(f"{lab}: polar over equatorial size of the network's horizon, three measures", 95)), fontsize=10)
 ax[1].plot(t[s], (pr[:, 0] / pr[:, 2] - 1)[s], "C3", label="proper lengths from the core's sphere: north / south - 1")
 ax[1].plot(t[s], (hN / hS - 1)[s], "C2", label="coordinate radii: north / south - 1")
 ax[1].axhline(0, color="k", lw=0.6)
-ax[1].set_title(f"{lab}: north against south (zero for the z-symmetric solution)", fontsize=10)
+ax[1].set_title("\n".join(textwrap.wrap(f"{lab}: north against south (zero for the z-symmetric solution)", 95)), fontsize=10)
 for a in ax:
     a.set_xlabel("t")
     a.grid(alpha=0.3)

@@ -6565,6 +6565,38 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    7.6e-10 to 1.3e-09 there): no gain. Width 80 + 35500 uniform (row 133, 71000 points per draw): window 9 (t = 6.25), windows 7, 8:
    8.1e-11.
    (e) The mass short runs: still waiting for the user's choice (item 25 f). Nothing built.
+29. **28 Dec 17:45 UTC (the user: "update all the geometric plots for this run").** The long soft single-hole run
+   (row 120, 6 layers x 60, mass trained, 35500 points per draw) to t = 43, all from `eval_data/<run>/geom.npz`
+   (`geom_any.sh` with TPL = the template table to 24, 4 times per window) and `geom_whole.npz` (EXTRA =
+   `--geom_map_r 20 --geom_map_h 0.125`, 2 times per window); the two-hole run to t = 4 in front where the
+   tool takes it. In `plots/2026-12-28/`: `single_hole_to_t43.png` (horizon mass, roundness, template mass,
+   Hawking masses), `psi4_single_hole_to_t43.png`, `diameters_single_hole_to_t43.png`,
+   `diameters_single_hole_from_t4_to_t43_symlog.png`, `horizons_two_holes_then_single_hole_to_t43.png`,
+   `energy_balance_single_hole_to_t43.png`, `energy_balance_relative_single_hole_to_t43.png`,
+   `zt_single_hole_to_t43.png` (constraints on the axis), `rays_single_hole_to_t43.png` (axis and equator
+   against time), `inout_single_hole_to_t43.png` (Psi_4 and Psi_0 on the equator), `spec_maps_`, `kret_maps_`,
+   `ham_maps_single_hole_to_t43.png` (r <= 8, t = 2 to 43), `spec_maps_whole_region_` and
+   `ham_maps_whole_region_single_hole_to_t43.png` (r <= 20), `window_best_single_hole_to_t43.png` (the loss).
+   Tools: the run's name is wrapped in the titles (`plot_ax_psi4.py`, `_diameters`, `_zt`, `_rays`, `_merger`,
+   `_inout`, `_spec_maps`); a LABEL must not contain "=" (the tools split there).
+   WHAT THEY SHOW. (a) The horizon rings at the mode's frequency and nearly its decay through four half
+   periods: C_polar / C_equator - 1 has extrema +3.72e-03 (t = 12.83), -3.58e-03 (20.50), +1.83e-03 (28.67),
+   -9.76e-04 (37.33) - spacing 7.67, 8.17, 8.67 (mode of M = 1.02: 8.58), ratios 0.96, 0.51, 0.53 (mode: 0.47;
+   the first extremum is still the merger's transient); the coordinate diameters: +1.70e-02 (13.92), -6.75e-03
+   (22.33), +3.82e-03 (30.17), -1.78e-03 (38.17), ratios 0.40, 0.57, 0.47. At t = 43: |C_p / C_e - 1| =
+   2.3e-04. (b) Psi_4, l = 2: r x amplitude 0.027 to 0.028 at every radius from 5 to 20; the mode fitted from
+   each pulse's extremum to t = 43 (2.3 periods at r = 3, 0.85 at r = 20) misses by 9 %, 6 %, 5 %, 5 %, 4 %, 3 %
+   of the amplitude at r = 3 ... 20; from the extremum to the next one 7.6 to 7.75 at r = 8 to 20 against the
+   mode's 8.58. (c) ERRORS THAT GROW WITH TIME: north against south - the proper length from the core to the
+   horizon differs by 1.3 % at t = 20 and about 2.5 % at t = 43 (coordinate radii 0.5 % and 0.9 %): the mirror
+   symmetry is being lost steadily; the horizon mass 1.019484 (8.75) -> 1.019131 (32) -> 1.019312 (43); the
+   trained template mass swings between 0.963 and 1.027 (1.0028 at 43); the Hawking mass at r = 12 to 20
+   (item 28 c). (d) Ingoing radiation on the equator: max |rho Psi_0| = 2.7e-04 at rho = 15 (t = 42.5) and
+   2.5e-04 at rho = 19 (t = 37.9) against |rho Psi_4| = 1.1e-02: an ingoing signal of 2.3 % of the outgoing
+   amplitude travels inwards from the outer sphere after the pulse has reached it. (e) |H| in the whole
+   region stays below about 3e-05 (rings that move out with the wave; largest between r = 3 and 10 at t = 12
+   to 20 and in a ring near r = 6 to 8 later); on the axis rms 5e-06 (chi H) and 1e-05 (chi M) in the last
+   windows.
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

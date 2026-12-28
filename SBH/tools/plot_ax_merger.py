@@ -12,6 +12,7 @@ collision (--merge_from): its horizon at four times (dash-dotted, warm colours) 
 mass on the right, so that the overlap in time shows whether the single hole took over the same horizon.
 """
 import sys
+import textwrap
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -53,7 +54,7 @@ for row, spec in enumerate(specs):
     ax.set_aspect("equal")
     ax.set_xlabel("z")
     ax.set_ylabel("rho")
-    ax.set_title(f"{label}: the network's apparent horizons (solid) and common horizon (dashed)", fontsize=10)
+    ax.set_title("\n".join(textwrap.wrap(f"{label}: the network's apparent horizons (solid) and common horizon (dashed)", 85)), fontsize=10)
     ax.set_ylim(-0.03, (1.75 if zs is not None else 1.45) * ax.get_ylim()[1])    # head room for the legend
     ax.legend(fontsize=8, ncol=5 if zs is not None else 6, loc="upper center")
     ax.grid(alpha=0.25)
@@ -73,7 +74,7 @@ for row, spec in enumerate(specs):
         ax.axhline(float(m_adm), color="tab:red", ls=":", lw=1.2, label=f"M_ADM = {float(m_adm):.4f}")
     ax.set_xlabel("t")
     ax.set_ylabel("irreducible mass of the network's horizons")
-    ax.set_title(f"{label}: horizon masses", fontsize=10)
+    ax.set_title("\n".join(textwrap.wrap(f"{label}: horizon masses", 62)), fontsize=10)
     ax.legend(fontsize=8)
     ax.grid(alpha=0.25)
     if has.any():
