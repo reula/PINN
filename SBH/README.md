@@ -6475,6 +6475,29 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    failures (the mass GREW in them: 2.60 hard, 1.50 soft width 80). Proposed, waiting: three short runs branching
    from the hard trained-mass run at t = 6 to t = 9 (grow-only; penalty towards the horizon mass; frozen at its
    t = 6 value). Nothing built or started.
+26. **28 Dec 13:40 UTC (the user: "how are we doing?").** Plots `plots/2026-12-28/window_best_runs_from_t0.png`
+   (best held per window, the three runs from t = 0 against the old points' runs) and
+   `plots/2026-12-28/second_window_runs_from_t0.png` (the loss inside window 1).
+   (a) THE RUNS FROM t = 0 (45500 points per draw each). Window 0 (32000 iterations, the rule's target) /
+   window 1 / window 2 in training:
+   6 x 60: 2.82e-10 / 6.0e-10 AT THE CAP of 32000 (flat from iteration 24000: it cannot reach the target) /
+   1.2e-09 at iteration 15250;
+   8 x 60: 2.05e-10 / 2.8e-10 at iteration 25000, still falling / -;
+   6 x 80 (two tiles): 3.21e-10 / 3.17e-10 - THE RULE ENDED THE WINDOW AT ITERATION 23000 / 4.4e-10 at 20000.
+   The old points with 16000 iterations: 6 x 60 6.2e-10, 6.2e-10, 5.1e-10; 6 x 80 7.0e-10, 9.4e-10, 7.9e-10 (their
+   own held sets). So width 60 with 6 layers is short of capacity from the second window on; the deeper and
+   the wider network hold near 3e-10. Speed: 6 x 60 0.71 then 0.97 s per iteration in windows 0, 1 (one tile);
+   8 x 60 0.75 then 1.27; 6 x 80 on two tiles 0.72 and 0.55. At these rates the 17 windows take about 5, 6 and
+   4 days. The continuation jobs of the two width-60 runs were replaced by ones with `--tiles 2` (6 x 60: jobs
+   1611094 - 1611096 after 1610253; 8 x 60: 1611097 - 1611099 after 1610279): from their next job on they use
+   both tiles of the card they already hold. The running jobs were left alone.
+   (b) The long soft run is at t = 41 of 43 (window 148 of 156), best held 7e-11 to 9e-11 per window in the
+   last ones; done about 17:30 UTC, then the evaluation and the energy balance.
+   (c) Hard windows, mass fixed, first hard window 48000 iterations (row 134): at t = 10.75, best held 1.3e-09
+   to 2.4e-09 from t = 9.5 on - ABOVE the plain hard run (7.6e-10 to 1.3e-09): no gain, rather a loss.
+   (d) The single hole with width 80 (row 130) finished t = 11 (best held 1.4e-10 to 1.8e-10 in the last
+   windows, 2.4e-10 in the last one with a held spike to 7e-08 at its end). With 35500 more points in the volume
+   (row 133) it is in window 8 (t = 6): 3.9e-10, 3.4e-10, 2.2e-10, 1.5e-10, 8.1e-11 in windows 3 to 7.
    (d) THE FIRST HARD WINDOW TRAINED THREE TIMES AS LONG (row 134) does not help later: 1.9e-10 in that window
    (1.7e-09 with 16000 iterations), but the windows after it are where the plain hard run is: 2.2e-10, 2.5e-10,
    2.6e-10, 2.1e-10, 3.4e-10, 3.1e-10, 4.2e-10, 3.3e-10, 3.5e-10, 4.1e-10 (t = 4.75 to 7) against 5.9e-10, 2.5e-10,

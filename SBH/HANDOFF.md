@@ -1079,3 +1079,10 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    from the hard trained-mass run at t = 6 (grow-only / penalty towards the horizon mass / frozen), or another
    set; the user had said: mass from the horizon at each window's start, or only allow it to grow, short runs
    from an intermediate time where the problems show.
+102. (28 Dec, 13:40 UTC) README item 26. Runs from t = 0: 6 x 60 hit the cap in window 1 (6.0e-10, target
+   2.82e-10); 6 x 80 ended window 1 by the rule at 23000 (3.17e-10); 8 x 60 at 2.8e-10 in window 1. Chains now:
+   6 x 60 job 1610253 then 1611094 - 1611096 (`--tiles 2`); 8 x 60 job 1610279 then 1611097 - 1611099
+   (`--tiles 2`); 6 x 80 job 1610646 then 1610647, 1610648. Long soft run ends about 17:30 UTC: then
+   `geom_any.sh` with TPL=..._t24_dt006 and `plot_ax_energy.py --relative`. Row 130 (width 80 single hole)
+   finished: evaluate and grade against row 120 with the loss plot. STILL WAITING for the user's choice on the
+   mass short runs (item 25 f).
