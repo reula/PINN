@@ -6597,6 +6597,21 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    region stays below about 3e-05 (rings that move out with the wave; largest between r = 3 and 10 at t = 12
    to 20 and in a ring near r = 6 to 8 later); on the axis rms 5e-06 (chi H) and 1e-05 (chi M) in the last
    windows.
+30. **28 Dec 18:00 UTC (the user: "Have you fitted the roundness with BH perturbations?").** Until now only the
+   extrema were compared with the mode (item 29 a). NEW TOOL `tools/plot_ax_roundness_qnm.py OUT.png
+   "LABEL=RUN/geom.npz" --mass M [--t0 16] [--scan 10,12,...]`: C_polar / C_equator - 1 of the network's horizon
+   fitted on t >= t0 (a) with the l = 2 fundamental mode of Schwarzschild of mass M (M omega = 0.37367 -
+   0.08896 i; amplitude and phase free) and (b) with one damped sinusoid, frequency and decay free too; the
+   fits are drawn over the fitted times only. Plot `plots/2026-12-28/roundness_qnm_single_hole_to_t43.png` (the
+   long soft run, row 120, M = the horizon mass 1.0195, fit from t = 16 = 1.6 periods). RESULT, start of the
+   fit / rms misfit of the fixed mode as a fraction of the largest value / free fit's M omega (real part, decay
+   against the mode's): t = 10: 0.20 / 0.391 - 0.044 i (+4.6 %, -51 %); 12: 0.15 / 0.378 - 0.051 i (+1.3 %,
+   -43 %); 14: 0.08 / 0.375 - 0.066 i (+0.4 %, -26 %); 16: 0.040 / 0.381 - 0.077 i (+1.9 %, -14 %); 18: 0.038 /
+   0.382 - 0.078 i (+2.3 %, -12.5 %); 20: 0.021 / 0.376 - 0.081 i (+0.7 %, -9.4 %); 24: 0.025 / 0.373 - 0.080 i
+   (-0.1 %, -9.6 %). So from t = 16 on the network's horizon rings at the mode's frequency to 2 % or better and
+   decays 9 to 14 % more slowly than the mode; before t = 14 it is not yet the mode (the merger's transient).
+   The misfit left (1.4e-04 with the mode fixed, 7.6e-05 with all free) is an oscillation of the residual
+   itself, not noise.
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

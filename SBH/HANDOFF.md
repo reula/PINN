@@ -1107,4 +1107,7 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    The horizon rings with the mode's period and nearly its decay over four half periods; growing with time:
    north / south asymmetry (2.5 % in proper length at t = 43), horizon-mass drift, outer Hawking mass, an
    ingoing signal of 2.3 % from the outer sphere. Plot tools wrap the run's name; labels without "=".
+106. (28 Dec, 18:00 UTC) README item 30: `tools/plot_ax_roundness_qnm.py` - the horizon's roundness fitted with
+   the l = 2 mode (long soft run, from t = 16: frequency within 2 % of the mode, decay 9 to 14 % slower, misfit
+   2 to 4 % of the amplitude).
 
