@@ -1110,4 +1110,8 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
 106. (28 Dec, 18:00 UTC) README item 30: `tools/plot_ax_roundness_qnm.py` - the horizon's roundness fitted with
    the l = 2 mode (long soft run, from t = 16: frequency within 2 % of the mode, decay 9 to 14 % slower, misfit
    2 to 4 % of the amplitude).
+107. (28 Dec, 18:20 UTC) README item 31: the mode fits use the network's coordinate time against the mode's
+   Killing-time frequency, no conversion; the gauge is stationary only to about 1 % after t = 20, and horizon
+   and Psi_4 ring at different complex frequencies in the same t (0.376 - 0.081 i against 0.36 - 0.095 i). OPEN,
+   offered to the user: a gauge-independent clock (horizon surface gravity; lapse on the Psi_4 spheres).
 

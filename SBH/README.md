@@ -6612,6 +6612,23 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    decays 9 to 14 % more slowly than the mode; before t = 14 it is not yet the mode (the merger's transient).
    The misfit left (1.4e-04 with the mode fixed, 7.6e-05 with all free) is an oscillation of the residual
    itself, not noise.
+31. **28 Dec 18:20 UTC (the user: "On the quasinormal mode fit have you used the same time for both? Different
+   gauges use different times").** NO CONVERSION WAS MADE: items 29, 30 fit in the network's coordinate time t
+   and take the mode's M omega as it is defined, in the Killing (Schwarzschild) time. The two agree only if the
+   network's gauge is stationary with d/dt the Killing vector normalised far away (then any stationary time
+   differs from t by a function of position: other phase, same frequency and decay). CHECKED from `geom.npz`:
+   the gauge is not stationary to better than about 1 % - lapse on the axis at z = 2: 0.574 (t = 12), 0.585
+   (16), 0.614 (20), 0.618 (24), 0.612 (28), 0.608 (32), 0.607 (36), 0.611 (40), 0.620 (43); mean coordinate
+   radius of the horizon 0.874 (12), 0.858 (16), 0.866 (20), 0.874 (24, 28), 0.871 (32, 36), 0.869 (40), 0.864
+   (43); the trained template mass (0.963 to 1.027) moves it. SECOND CHECK, the same fit (frequency and decay
+   free) on the outgoing wave, r Psi_4 (l = 2), in the same t: r = 3: 0.361 - 0.091 i and 0.365 - 0.092 i (from
+   retarded time 16, 20); r = 5: 0.360 - 0.096 i, 0.365 - 0.102 i; r = 8: 0.344 - 0.108 i, 0.352 - 0.096 i (from
+   12, 16; one period); the horizon: 0.381 - 0.077 i, 0.376 - 0.081 i (mode 0.374 - 0.089 i). In a stationary
+   gauge the two would ring at one complex frequency in t; they differ by 3 to 6 % in frequency and 15 to 25 %
+   in decay, with opposite signs against the mode. So the numbers of item 30 stand as "in coordinate time",
+   and the 9 to 14 % slower decay of the horizon cannot be told from a gauge effect. Not done: a clock that
+   does not depend on the gauge (at the horizon the Killing time from the surface gravity of the generator in
+   coordinate time, d v / d t = 4 M kappa_t; far away the lapse on the Psi_4 spheres).
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
