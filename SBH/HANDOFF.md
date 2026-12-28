@@ -1092,3 +1092,13 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    (+1611125, 1611126) and 1611128 (+1611129, 1611130); the mini's watchers `switch_tiles.sh` do the switch
    (they die with a reboot of the mini: then cancel the one-tile job by hand just after a window file appears,
    set aside any ckpt.pkl of the new window, `scontrol release` the held job).
+104. (28 Dec, 17:30 UTC) README item 28. ITEM 103's RULE WAS WRONG: the 8 x 60 run, switched to two tiles at a
+   window boundary, also died with a segmentation fault (job 1611128) - width 60 with the cluster point counts
+   cannot use two tiles at all (likely the 1250 rows per tile of the outer sphere; not tested), width 80 can.
+   Chains now, ALL ONE TILE for width 60: 6 x 60 job 1611123 (window 3) then 1611246, 1611247; 8 x 60 job 1611248
+   (window 2) then 1611249, 1611250; 6 x 80 two tiles 1610646 (window 2) then 1610647, 1610648. No watcher
+   `switch_tiles.sh` is running any more. Long soft run done to t = 43 and evaluated: E_rad through r = 12 / 16 /
+   20 = 1.10 / 1.08 / 1.00 (rising) of M_ADM - largest horizon mass; the horizon mass drifts by half of it, the
+   outer Hawking mass by several times it. Row 134 finished (no gain). TO DO: evaluate and grade row 130 (width
+   80 single hole) against row 120; row 133 as it advances; the runs from t = 0 window by window (add chained
+   jobs when a chain runs short). STILL WAITING for the user's choice on the mass short runs (item 25 f).

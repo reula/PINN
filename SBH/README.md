@@ -6470,6 +6470,13 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    longer (1.014978 at t = 7): it belongs to the hard windows, not to the mass or to the first window.
    The width-80 run from t = 0 resumed on two tiles (04:28 UTC): held 4.34e-10 at iteration 21250 as before the
    stop, 0.46 s per iteration (0.71 on one tile), peak memory 29.4 GB (38.7).
+   (d) THE FIRST HARD WINDOW TRAINED THREE TIMES AS LONG (row 134) does not help later: 1.9e-10 in that window
+   (1.7e-09 with 16000 iterations), but the windows after it are where the plain hard run is: 2.2e-10, 2.5e-10,
+   2.6e-10, 2.1e-10, 3.4e-10, 3.1e-10, 4.2e-10, 3.3e-10, 3.5e-10, 4.1e-10 (t = 4.75 to 7) against 5.9e-10, 2.5e-10,
+   1.9e-10, 1.9e-10, 2.1e-10, 2.4e-10, 2.6e-10, 3.4e-10, 2.7e-10, 2.8e-10. The rise with time is not inherited
+   from the first hard window's error.
+   (e) The long soft run is at t = 36 (window 127 of 156), best held 1.2e-10 to 2.3e-10 per window. The single
+   hole with width 80 is in its last window (t = 11); the one with 35500 more points in the volume is in window 4.
    (f) THE MASS QUESTION, put to the user (28 Dec): "from the horizon at each window's start" = 1.0195 against
    the fixed 1.02, i.e. the fixed-mass runs to 5e-04; "only allow it to grow" would not have stopped the
    failures (the mass GREW in them: 2.60 hard, 1.50 soft width 80). Proposed, waiting: three short runs branching
@@ -6511,14 +6518,53 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    (scratch `switch_tiles.sh RUN WINDOW_FILE ONE_TILE_JOB HELD_JOB`, logs `switch_6x60.log`, `switch_8x60.log`)
    cancels the one-tile job when the window in training has written its file and releases the two-tile job,
    which starts the next window. If the watcher is not there the runs simply stay on one tile.
-   (d) THE FIRST HARD WINDOW TRAINED THREE TIMES AS LONG (row 134) does not help later: 1.9e-10 in that window
-   (1.7e-09 with 16000 iterations), but the windows after it are where the plain hard run is: 2.2e-10, 2.5e-10,
-   2.6e-10, 2.1e-10, 3.4e-10, 3.1e-10, 4.2e-10, 3.3e-10, 3.5e-10, 4.1e-10 (t = 4.75 to 7) against 5.9e-10, 2.5e-10,
-   1.9e-10, 1.9e-10, 2.1e-10, 2.4e-10, 2.6e-10, 3.4e-10, 2.7e-10, 2.8e-10. The rise with time is not inherited
-   from the first hard window's error.
-   (e) The long soft run is at t = 36 (window 127 of 156), best held 1.2e-10 to 2.3e-10 per window. The single
-   hole with width 80 is in its last window (t = 11); the one with 35500 more points in the volume is in window 4.
 
+28. **28 Dec 17:30 UTC (the user: "how are we doing?").** Plots `plots/2026-12-28/second_window_runs_from_t0.png`,
+   `plots/2026-12-28/third_window_runs_from_t0.png` (the loss inside windows 1 and 2 of the runs from t = 0),
+   `plots/2026-12-28/energy_balance_relative_single_hole_to_t43.png`,
+   `plots/2026-12-28/window_best_single_hole_to_t43.png`.
+   (a) THE RUNS FROM t = 0 (45500 points per draw each), best held loss of windows 0 / 1 / 2:
+   6 x 60: 2.82e-10 / 6.0e-10 (cap) / 5.3e-10 at iteration 31500 (cap; 6.0e-10 at 28000, still falling slowly);
+   8 x 60: 2.05e-10 / 2.64e-10 at 29750 (cap; 2.8e-10 from 24000 on) / in training;
+   6 x 80 (two tiles): 3.21e-10 / 3.17e-10 (rule, 23000) / 3.36e-10 at 25750, in training.
+   Only the 6 x 80 run has met the rule; 8 x 60 keeps the lowest loss and loses least after the first window.
+   All three slow down late in a window (from about 0.5 s per iteration to 1.5 - 2 s: 6 x 80 from iteration
+   20000 of window 2, 8 x 60 from 10000 of window 1, 6 x 60 in the last 1000 of window 2); cause not found (the
+   nodes are shared with other users' jobs; the number of line-search evaluations is not logged).
+   (b) TWO TILES DO NOT WORK FOR THE WIDTH-60 RUNS AT ALL: the 8 x 60 run was switched to two tiles at the end of
+   window 1 as planned (watcher, 16:51 UTC; job 1611128) and DIED WITH A SEGMENTATION FAULT at the start of
+   window 2, right after "held before training" - with the matrix rebuilt. So item 27's rule (crash only with a
+   matrix kept from a checkpoint) was wrong: 3 of 3 two-tile starts of a width-60 run crashed, whatever the
+   matrix; the width-80 run with the same point counts runs on two tiles since 04:28 UTC and through two window
+   changes. Likely cause (not tested): with two tiles every point set is halved per tile, the outer sphere to
+   1250 rows, and on 24 Dec 1250 rows were found to have no matrix-product kernel in the Intel plugin (the
+   `--tiles` help text) - for width 60; width 80 uses other kernels. Done: the 6 x 60 watcher stopped before it
+   switched, its held two-tile jobs cancelled (1611124 - 1611126), one-tile continuations queued (1611246,
+   1611247 after the running 1611123); the 8 x 60 run resumed on one tile at the start of window 2 (job 1611248,
+   0.5 s per iteration, 26.35 GB; then 1611249, 1611250). Lost: 15 minutes of the 8 x 60 run. RULE NOW: the
+   width-60 runs with the cluster point counts stay on one tile.
+   (c) THE LONG SOFT RUN REACHED t = 43 (row 120; 156 windows, the last ones at 7e-11 to 8e-11) and was evaluated
+   (`geom_any.sh` with the template table to 24). The pulse leaves each sphere in steps about 8.5 apart (two per
+   period of the ringing). Energy radiated through the sphere in units of E_tot = M_ADM - the largest horizon
+   mass = 6.651e-04 (6.5e-04 of M_ADM), at t = 43: 1.61 (r = 3), 1.30 (5), 1.18 (8, level from t = 33), 1.10
+   (12, level from t = 38), 1.08 (16, levelling), 1.00 (20, still rising: the last step is crossing). So the
+   largest horizon mass + radiated energy - M_ADM = +10 % / +8 % of E_tot at r = 12 / 16 (+6.7e-05 / +5.1e-05 of
+   M_ADM), and it GROWS INWARDS (+18 %, +30 %, +61 % at r = 8, 5, 3): Psi_4 at a finite radius over-counts and
+   at r = 3, 5 E_rad never levels (offset of the news). The horizon mass itself wanders by more than that:
+   1.0194839 (largest, t = 8.75), 1.0194246 (16), 1.0192553 (24), 1.0191313 (32), 1.0191789 (36), 1.0192587
+   (40), 1.0193123 (43): down by 53 % of E_tot to t = 32 and half-way back by 43; with the horizon mass of the
+   same time the balance at r = 12 / 16 at t = 43 is -16 % / -18 % of E_tot. The Hawking mass of the outer
+   spheres is no measure at this level: at r = 12 / 16 / 20 it is 1.017363 / 1.016165 / 1.015350 at t = 16,
+   1.022112 / 1.024003 / 1.025659 at t = 32 and 1.021385 / 1.022325 / 1.022980 at t = 43 (M_ADM 1.020149): it
+   swings by -0.5 % to +0.5 % of the mass = -7 to +9 times E_tot, and at t = 43 it is ABOVE M_ADM by 1.2e-03 to
+   2.8e-03 with the radiation gone. In short: the energy radiated through r = 12 to 20 equals M_ADM - horizon
+   mass to about 10 % of the radiated energy (7e-05 of the mass); the horizon mass drifts by 50 % of it and the
+   outer mass by several times it.
+   (d) Hard windows, mass fixed, first hard window 48000 iterations (row 134): FINISHED t = 11; best held 1.2e-09
+   to 1.3e-09 at t = 8.75 to 9.5, 1.4e-09 to 2.5e-09 in the last six windows, t = 9.75 to 11 (plain hard run:
+   7.6e-10 to 1.3e-09 there): no gain. Width 80 + 35500 uniform (row 133, 71000 points per draw): window 9 (t = 6.25), windows 7, 8:
+   8.1e-11.
+   (e) The mass short runs: still waiting for the user's choice (item 25 f). Nothing built.
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
