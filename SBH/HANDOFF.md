@@ -1072,3 +1072,10 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    resume). `tools/plot_ax_one_window.py`. Hard windows with the mass fixed: done to t = 11, no break (the
    trained mass was the cause), loss rising 1.9e-10 -> 1.3e-09; TO DO: its `--eval_geom` at t = 11 (Hawking
    mass outside, horizon) against the soft mass-fixed run. Long soft run at t = 36 of 43.
+101. (28 Dec, 04:30 UTC) README item 25 (c, f). Hard windows with the mass fixed, evaluated to t = 11: horizon mass
+   constant to 1e-06 and the shape as the soft run, but the Hawking mass outside falls steadily (r = 20: 1.0066
+   at t = 11, soft 1.0162; M_ADM 1.0201) in every hard run. Width 80 from t = 0 resumed on two tiles (0.46 s
+   per iteration, 29.4 GB). ASKED, WAITING (build and start nothing before): the mass rule - three short runs
+   from the hard trained-mass run at t = 6 (grow-only / penalty towards the horizon mass / frozen), or another
+   set; the user had said: mass from the horizon at each window's start, or only allow it to grow, short runs
+   from an intermediate time where the problems show.

@@ -6459,6 +6459,22 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    the mass-fixed hard run is not level either: its loss rises steadily, 6 times from t = 5.5 to 11, while the
    soft run with the mass fixed stays at 1.1e-10 to 3e-10 (one window at 8.4e-10); spikes of the held loss
    (to 1e-08 to 4e-08 at single checks) appear from t = 9.75. Its geometric evaluation at t = 11 is still to do.
+   EVALUATED (28 Dec 04:15 UTC, `--eval_geom`, hard / soft, both with the mass fixed, 35500 points per draw):
+   the horizon is as good or better - mass 1.0194731, 1.0194743, 1.0194739 at t = 9, 10, 11 (constant to 1e-06;
+   soft 1.0194862, 1.0194763, 1.0194649, falling), C_p / C_e - 1 = +2.670e-03 against +2.660e-03 at t = 11 - but
+   THE OUTER REGION LOSES MASS STEADILY: Hawking mass at r = 12 / 16 / 20: 1.019642 / 1.017865 / 1.015271 (t = 7),
+   1.018612 / 1.014843 / 1.010639 (t = 9), 1.017141 / 1.011988 / 1.006619 (t = 11), against the soft run's
+   1.018474 / 1.017200 / 1.016220 at t = 11 (M_ADM 1.020149): at r = 20 short by 1.35e-02 = 20 times the radiated
+   energy, growing by about 2e-03 per unit of time, three times the soft run's own deficit. The same in the hard
+   run with the mass trained (1.008124 at r = 20, t = 10) and in the one with the first hard window trained
+   longer (1.014978 at t = 7): it belongs to the hard windows, not to the mass or to the first window.
+   The width-80 run from t = 0 resumed on two tiles (04:28 UTC): held 4.34e-10 at iteration 21250 as before the
+   stop, 0.46 s per iteration (0.71 on one tile), peak memory 29.4 GB (38.7).
+   (f) THE MASS QUESTION, put to the user (28 Dec): "from the horizon at each window's start" = 1.0195 against
+   the fixed 1.02, i.e. the fixed-mass runs to 5e-04; "only allow it to grow" would not have stopped the
+   failures (the mass GREW in them: 2.60 hard, 1.50 soft width 80). Proposed, waiting: three short runs branching
+   from the hard trained-mass run at t = 6 to t = 9 (grow-only; penalty towards the horizon mass; frozen at its
+   t = 6 value). Nothing built or started.
    (d) THE FIRST HARD WINDOW TRAINED THREE TIMES AS LONG (row 134) does not help later: 1.9e-10 in that window
    (1.7e-09 with 16000 iterations), but the windows after it are where the plain hard run is: 2.2e-10, 2.5e-10,
    2.6e-10, 2.1e-10, 3.4e-10, 3.1e-10, 4.2e-10, 3.3e-10, 3.5e-10, 4.1e-10 (t = 4.75 to 7) against 5.9e-10, 2.5e-10,
