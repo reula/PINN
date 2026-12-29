@@ -1154,3 +1154,6 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
 113. (29 Dec, 17:45 UTC) README item 37. DECIDED BY THE USER: the single-hole stage has the template mass FIXED at
    1.02 (no `--tpl_mu`). No mass short runs. The two-hole stage keeps its trained mass (not covered by the
    decision; it drifts 8 % down by t = 4 in the old baseline - a question for later); row 133 (trained) goes on.
+114. (29 Dec, 17:50 UTC) The user: "continue them" - all runs go on as they are (row 133 with its trained mass; the
+   two-hole runs from t = 0 with theirs). Added the missing chained job for 8 x 60: 1612276 after 1611250 (120 GB).
+   Row 133: job 1610210 reaches its 48 h at about 18:00 UTC, 1610211 (120 GB) takes over; 19 windows done.
