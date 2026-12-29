@@ -224,6 +224,21 @@ run changes (second-stage section, item 17).  The `[qn] block` line now ends wit
 `[step <median accepted step> min <smallest> ev <evaluations> scale <c>]`: steps far below 1 in
 every block mean an over-scaled H.  The optimiser exists twice, `<repo>/Jax/Crunch` (imported by a
 checkout) and `Stationary/Jax/Crunch` (the hub): change both.
+Over the whole -1/12 second stage (job 1202387, `plots/first_alpha_full_run.png`, made by
+`scripts/plot_loss_compare.py runs/<a>="legend" runs/<b>="legend" --out <png>`: loss against
+iteration of several runs, their ratio, fresh-sample medians) the option changes nothing: the same
+curve within 20% and the same solution within 10%.  It stays off.
+
+**A plateau stop returns the best state on the held sample** (repaired 2026-12-29).  From
+2026-10-02 the phase printed "restored the best field seen" and returned its LAST state (the
+assignment was lost in be0a904).  The second stages at S2 = -1/24 and -1/12 ran 39 and 35 blocks
+past their best with an inverse Hessian about 1e15 too large (no first trial accepted, steps of
+1e-15), and their end states are 1.6 to 2.5 times farther from the spectral reference in h and 6
+to 7 times in lambda than the states saved before the break.  Runs made before the repair that
+stopped on a plateau hold their last state; a log line "restored ... the last block's was" with a
+last block several times the best held loss marks the ones that matter (Paper/NOTES.md,
+second-stage section, item 18).  In a `[qn] block` line, `first 0` with `step` near 1e-15 is the
+mark of the break.
 
 `--axis-floor s` (2026-12-11; default 0) moves every collocation point whose angle from the
 symmetry axis has sin < s onto that cone (the axis follows `--weyl-rotate-deg`).  For runs with the

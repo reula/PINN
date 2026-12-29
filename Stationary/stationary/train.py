@@ -1669,7 +1669,14 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
     # field and the frozen one are the same, so this is a no-op there.  NOT at the iteration cap,
     # where the restoration is actively wrong: at ratio 200 it kept block 10 (training loss
     # 1.49e-05) over the cap's 7.45e-06.
+    # THE ASSIGNMENT WAS MISSING from be0a904 (2026-10-02) to 2026-12-29: that commit added the
+    # `stopped_on_plateau` condition and dropped `x = best_x` with the line it replaced, so every
+    # plateau stop since printed the line below and returned the LAST field.  Harmless where a
+    # run just stops improving; not where it gets worse before the window notices (the second
+    # stages at S2 = -1/24 and -1/12 ran 39 and 35 blocks past their best: NOTES, second-stage
+    # section, item 18).  tests/test_qn_stall.py holds it now.
     if best_x is not None and (stopped_on_plateau or stopped_on_stall):
+        x = best_x
         if verbose:
             print(f"[qn] restored the best field seen (fixed-sample loss {best_f:.6e}); "
                   f"the last block's was {f:.6e}", flush=True)

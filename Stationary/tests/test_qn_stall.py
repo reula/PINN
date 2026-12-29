@@ -144,3 +144,38 @@ def test_a_negative_plateau_min_iters_disables_the_stop(tmp_path, monkeypatch):
     to_the_cap = _plateau_run(tmp_path / "b", monkeypatch, min_iters=-1)
     assert len(to_the_cap) == 10, \
         f"a negative --plateau-min-iters must run all 10 planned blocks, ran {len(to_the_cap)}"
+
+
+def test_a_plateau_stop_returns_the_best_field_and_not_the_last(tmp_path, monkeypatch):
+    """The plateau stop prints "restored the best field seen": the phase must return that field.
+
+    From be0a904 (2026-10-02) to 2026-12-29 the message was printed and the assignment was gone,
+    so the phase returned its last field.  Block 1 here is a real quasi-Newton block (the held
+    loss falls: a new best); every later block hands back a field pushed away from it with a
+    reported loss that keeps falling (no stall), so no later block is a new best on the held
+    sample and the plateau rule stops the phase.
+    """
+    real, _where = T._crunch_minimize(linesearch="armijo", impl="legacy")
+    seen = {"n": 0, "best": None, "last": None, "f": None}
+
+    def fake_minimize(fun, x0, args=(), method=None, options=None):
+        seen["n"] += 1
+        if seen["n"] == 1:
+            r = real(fun, x0, args=args, method=method, options=options)
+            seen["best"], seen["f"] = np.asarray(r.x), float(r.fun)
+            return r
+        x = jnp.asarray(seen["best"]) + 0.3 * seen["n"]
+        seen["last"], seen["f"] = np.asarray(x), seen["f"] * 0.999
+        return types.SimpleNamespace(x=x, fun=seen["f"], nit=5, status=3, hess_inv=None)
+
+    monkeypatch.setattr(T, "_crunch_minimize", lambda *a, **k: (fake_minimize, "test-fake"))
+    cfg = parse_args(TINY + ["--outdir", str(tmp_path / "run"), "--steps", "0",
+                            "--lbfgs-steps", "100", "--qn-block", "10",
+                            "--plateau-patience", "3", "--plateau-min-iters", "0"])
+    state = T.train(cfg, verbose=False)[0]
+    x = np.asarray(jax.flatten_util.ravel_pytree(state)[0])
+    assert 1 < seen["n"] < 10, f"the plateau rule did not stop the phase ({seen['n']} blocks)"
+    assert not np.allclose(seen["best"], seen["last"])
+    assert np.allclose(x, seen["best"]), \
+        "a plateau stop returned a field that is not the best one on the held sample"
+

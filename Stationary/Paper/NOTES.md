@@ -3085,6 +3085,92 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
    - *Decision*: the option stays off; no paper run changes.  A full-length -1/12 second stage
      with the option (the only difference) against `ab_none_st2_rar` would settle whether it
      gains later in the run.
+   - *The whole run (2026-12-29, job 1202387, `ab_none_st2_rar_first_alpha`; the paper run's
+     command with `--qn-first-alpha`, and `--no-qn-reject-increase` because that rule entered
+     the code after the paper run; 32768 + 2048 + 2048 points per draw).*  Figure
+     `plots/first_alpha_full_run.png` (`scripts/plot_loss_compare.py`, new: loss against
+     iteration of several runs, their ratio, and the fresh-sample medians).
+     | state | loss on the block's sample | loss on 5 fresh samples, median (range) | rms dh | rms dlambda |
+     |---|---|---|---|---|
+     | paper run, iteration 21000 | 3.64e-17 | 3.5e-17 (2.7e-17 .. 3.1e-16) | 1.72e-10 | 6.0e-12 |
+     | with the option, iteration 21000 | 3.39e-17 | 3.2e-17 (2.4e-17 .. 3.3e-17) | 1.57e-10 | 5.4e-12 |
+     | paper run, end (24500) | 1.76e-16 | 1.21e-16 (1.12e-16 .. 1.33e-16) | 4.32e-10 | 4.26e-11 |
+     | with the option, end (24800) | 1.10e-16 | 8.4e-17 (7.7e-17 .. 8.7e-17) | 2.73e-10 | 3.26e-11 |
+
+     Distances to the spectral reference `specref_nonlinear_big_l20` (l <= 20, the one the
+     paper grades -1/12 against).  The ratio of the two losses (with / without) at equal
+     iteration: 0.99 .. 1.02 up to iteration 1000, median 0.89 (0.81 .. 1.02) from 1100 to
+     5000, 0.90 (0.79 .. 1.10) to 10000, 1.08 (0.91 .. 1.21) to 21000.  Block 1 with the
+     option: 40 first trials of 100 accepted, median step 0.44, smallest 1.9e-2, 253
+     evaluations (without: 10 first trials, smallest step 3.9e-10); from block 3 on the two
+     runs accept about the same number of first trials.  6151 s against 6259 s.
+     **Reading: the option costs nothing and gains nothing at -1/12**: the two runs are the
+     same curve within 20% for 21000 iterations and the same solution within 10%.  The fault
+     is repaired here by the run itself within the first two blocks.  At -1/24
+     (`ms_s2h_st2_rar`) its mark lasts longer, blocks 1 to 9 without one first trial accepted
+     and 0.6 to 5% gained per block, about 1000 iterations of 16500; not measured there with
+     the option.  The option stays off.  What the comparison did show is item 18.
+18. **A plateau stop returned the last state, not the best one (found 2026-12-29 from the two
+   curves of item 17; in the code since 2026-10-02).**
+   - *What the curves show.*  Both -1/12 runs reach their lowest loss near iteration 21000 and
+     then rise for 3500 iterations until the plateau rule stops them.  In the paper run
+     block 210 skips one update and from block 211 to the end no block accepts a single first
+     trial; with the option (whose block line prints the steps) block 214 accepts a step of
+     5.1e-16 and from block 215 on the median accepted step is 1e-15 .. 3e-14 and a block costs
+     2300 .. 2700 evaluations instead of 220: the inverse Hessian is about 1e15 too large, and
+     with "never restart" and a self-scaling that only enlarges it stays so.  Each block still
+     gains 3 to 70% on its own sample, but the loss on fresh samples rises 2.6 to 3.5 times
+     and the distance to the spectral reference 1.7 to 2.5 times in h and 6 to 7 times in
+     lambda (table of item 17): those steps fit the block's sample.  Which update enlarges
+     the matrix is not identified (a pair at rounding level is the candidate: the step of
+     5.1e-16).  The option of item 17 does not prevent it.
+   - *The same at -1/24* (`ms_s2h_st2_rar`, job 1194702, same points per draw): lowest loss
+     1.83e-17 at block 126, no first trial accepted from block 127 on, end at 16500 with
+     5.03e-17.  The state saved at iteration 12000 against the end, graded against
+     `specref_nonlinear_l14`: dh 1.15e-10 against 1.88e-10, dlambda 4.8e-12 against 2.66e-11;
+     fresh-sample loss 2.1e-17 (1.9e-17 .. 3.8e-16) against 3.8e-17 (3.7e-17 .. 3.9e-17).
+     Not at -1/6 (2 blocks of 263 without a first trial; lowest loss 6 blocks before the end)
+     and not at -1/4 (none; it ends at the iteration cap, at its lowest loss).
+   - *Why the bad state was kept.*  The window rule (best held loss of the last 40 blocks
+     against the best before them) needs 40 blocks to notice, by construction, and the run is
+     then meant to go back: the log of every one of these runs ends with "restored the best
+     field seen (fixed-sample loss 2.72e-17); the last block's was 1.76e-16".  It did not.
+     Commit be0a904 (2026-10-02, "restore the best field only on a plateau stop") replaced
+     `if best_x is not None: x = best_x` by the new condition and lost the assignment; since
+     then the line is printed and the last state returned.  The cluster's logs hold it 76
+     times.  Where a run merely stops improving the two states are the same to a few per cent;
+     where the last block is far above the best held loss they are not (the two are different
+     samples, the last block's with `--rar-frac` reads about 1.5 times higher, so only large
+     ratios mean something):
+     | run | best held loss | last block | ratio |
+     |---|---|---|---|
+     | `mn_b1_r100_st2_rar` (the stage of item 7b, already discarded) | 2.1e-15 | 4.2e-12 | 2000 |
+     | `mn_b1_r100_st2_rar_v2` | 7.5e-15 | 7.8e-14 | 10 |
+     | `ab_none_st2_rar` (S2 = -1/12, paper table) | 2.7e-17 | 1.8e-16 | 6.5 |
+     | `wr_close4_st2_rar` | 1.8e-17 | 6.9e-17 | 3.9 |
+     | `ms_s2h_st2_rar` (S2 = -1/24, paper table) | 1.5e-17 | 5.0e-17 | 3.3 |
+     | `kerr_a06_wgt_st2_rar` | 1.3e-15 | 2.7e-15 | 2.1 |
+     | `mn_b1_r100_src_st2_rar` | 3.0e-15 | 5.4e-15 | 1.8 |
+     | `kerr_a06_r100_st2_rar` | 1.9e-13 | 3.3e-13 | 1.7 |
+     | `ms_s2d_st2_rar` (S2 = -1/6, paper table) | 7.1e-15 | 1.1e-14 | 1.6 |
+     All of these are second stages, 32768 + 2048 + 2048 points per draw except where the name
+     says otherwise.  Of the first trainings only the hard-amplitude ones of October stand
+     out: `ms_s2_030_b40_w1`, `_w2`, `_w3` (4.9, 2.5, 2.7), `ms_s2_030_w3` (2.7) and
+     `ms_s2_025_w3` (1.5); no first stage of the paper table does.
+   - *The repair.*  `x = best_x` is back in `ssbroyden_phase`; `tests/test_qn_stall.py::
+     test_a_plateau_stop_returns_the_best_field_and_not_the_last` fails without it (a real
+     first block, then blocks that walk away with a falling reported loss) and passes with
+     it; the 45 quasi-Newton tests pass.
+   - *What it means for the paper.*  The second-stage rows at -1/24 and -1/12 of the table
+     are the degraded end states: 1.9e-10 / 2.7e-11 and 4.3e-10 / 4.3e-11 in h / lambda, where
+     the states the recipe meant to keep are near 1.2e-10 / 5e-12 and 1.7e-10 / 6e-12 (the
+     states saved last before the break, at 12000 and 21000; the best states themselves
+     were not saved).  By the error law the spectral references' own errors at their
+     fresh-sample losses (1e-21 and 9e-19) are far below these at -1/24 and about 5e-11 / 3e-12
+     at -1/12, so the lambda distance at -1/12 is then within a factor 2 of what its reference
+     resolves.  Nothing in the paper is changed yet: the rows need the runs redone with the
+     repaired code (the same commands; 84 and 105 minutes on one A30), which is the author's
+     decision.
 
 ## Harmonic vector fields and their symmetrized derivative (2026-12-29, author's question; `scripts/check_vector_harmonics.py`)
 
