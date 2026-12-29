@@ -6620,7 +6620,7 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    the gauge is not stationary to better than about 1 % - lapse on the axis at z = 2: 0.574 (t = 12), 0.585
    (16), 0.614 (20), 0.618 (24), 0.612 (28), 0.608 (32), 0.607 (36), 0.611 (40), 0.620 (43); mean coordinate
    radius of the horizon 0.874 (12), 0.858 (16), 0.866 (20), 0.874 (24, 28), 0.871 (32, 36), 0.869 (40), 0.864
-   (43); the trained template mass (0.963 to 1.027) moves it. SECOND CHECK, the same fit (frequency and decay
+   (43); the trained template mass (0.963 to 1.027) moves it [WRONG: the fixed-mass run has the same gauge, item 35]. SECOND CHECK, the same fit (frequency and decay
    free) on the outgoing wave, r Psi_4 (l = 2), in the same t: r = 3: 0.361 - 0.091 i and 0.365 - 0.092 i (from
    retarded time 16, 20); r = 5: 0.360 - 0.096 i, 0.365 - 0.102 i; r = 8: 0.344 - 0.108 i, 0.352 - 0.096 i (from
    12, 16; one period); the horizon: 0.381 - 0.077 i, 0.376 - 0.081 i (mode 0.374 - 0.089 i). In a stationary
@@ -6722,6 +6722,78 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    8.17, 8.66 apart in t and 7.20, 8.23, 8.61 in Killing time (the mode's half period: 8.58) - the first
    spacing is farther from the mode in Killing time, so the first extremum is not yet the mode. Not done: the same clocks for the two-hole stage (no Killing horizon
    there), and the mode fit of the wave with l = 2 overtone or a tail added.
+34. **29 Dec 17:00 UTC, the runs from t = 0 again (the user: "can you update the report on this runs?").**
+   Plots: `plots/2026-12-29/window_best_runs_from_t0_1700.png` (with the old baseline, row 112: old points, 35500
+   per draw, 16000 iterations, its own held set of 2000 points - not the same measure),
+   `plots/2026-12-29/window3_runs_from_t0_1700.png`, `window4_runs_from_t0_1700.png`,
+   `window5_runs_from_t0_1700.png` (the loss inside the fourth, fifth, sixth window). Best held per window:
+
+   | run from t = 0 | points per draw | t = 0.25 | 0.5 | 0.75 | 1.0 | 1.25 | 1.5 | 1.75 |
+   |---|---|---|---|---|---|---|---|---|
+   | 6 layers x 60 (row 135) | 45500 | 2.82e-10 | 6.0e-10 | 5.2e-10 | 5.3e-10 | 1.08e-09 | 1.43e-09 | in training (9.4e-09 at 8750) |
+   | 8 layers x 60 (row 137) | 45500 | 2.05e-10 | 2.64e-10 | 2.31e-10 | 2.73e-10 | 7.1e-10 at 14250, in training | | |
+   | 6 layers x 80 (row 136) | 45500 | 3.21e-10 | 3.17e-10 | 3.27e-10 | 3.40e-10 at 30000, in training | | | |
+   | old baseline, 6 layers x 60 (row 112) | 35500 | 6.2e-10 | 6.2e-10 | 5.1e-10 | 5.0e-10 | 1.09e-09 | 1.50e-09 | 2.8e-09 |
+
+   (a) FROM THE SECOND WINDOW ON THE NEW 6 x 60 RUN IS THE OLD BASELINE, window by window to 5 %: the new points
+   and the doubled cap gained the first window only (a factor 2.2). The network's size sets the loss there. The
+   old baseline went on to 2.8e-09 at t = 1.75 and stayed at 1.3e-09 to 3.7e-09 to t = 4.25; the same is to be
+   expected of this run. It is kept going (a run the user asked for) but it will tell nothing new.
+   (b) THE FIFTH WINDOW (t = 1 to 1.25) IS HARDER FOR EVERY NETWORK: 6 x 60 loses a factor 2 there (as the old
+   baseline did), and 8 x 60 at iteration 15500 is at 7.5e-10 against 3.6e-10 at the same iteration of its
+   fourth window, flattening since iteration 13000. The term that grows is the end slice (8 x 60: 1.3e-10 to
+   4.7e-10 of the held loss; 6 x 60: 2.1e-10 to 6.2e-10). In the fifth and sixth window of 6 x 60 the held AND the
+   training loss rise again after their minimum (iteration 24000 and 28000; 1.08e-09 to 1.29e-09, 1.43e-09 to
+   1.75e-09): 4000 to 8000 iterations per window bought nothing (the best network is the one kept).
+   (c) GEOMETRY of the finished windows (`geom.npz` of the three runs, made on the mini with the new helper
+   `geom_two.sh`; 2 minutes each): the three runs and the old baseline AGREE far better than their losses differ.
+   Irreducible mass of each hole 0.58336 to 0.58337 at every time (constant to 1e-05, the two holes equal to
+   5e-06); proper distance between the horizons at t = 0.25 / 0.5 / 0.75 / 1.0: 3.7308 / 3.4920 / 3.2634 / 3.0423
+   to 3.0424, the four runs within 1.5e-04; at t = 1.5 (6 x 60 and old baseline) 2.61524 and 2.61528. The
+   punctures' coordinate z differs more (t = 1: 0.74035 new 6 x 60, 0.74065 old baseline, 0.74243 8 x 60) - a
+   coordinate, not a distance. The Hawking mass on r = 16 grows in all four from 1.02014 to 1.0207 - 1.0209 by
+   t = 1 (ADM 1.02015): +6e-04 to +8e-04, the largest in the old baseline.
+   (d) Cost: 7.1 h per window (6 x 60, one tile), 9.5 h (8 x 60, one tile), about 7 h (6 x 80, two tiles): t = 4.25
+   in about 3.3 days (6 x 60), 5 days (8 x 60: its chain of 24 + 96 h is one job short, to be added), 4 days
+   (6 x 80). Host memory at 17:00 UTC: 6 x 60 28.9 GB after 27 h; 8 x 60 32 GB after 24 h; 6 x 80 47.9 GB after
+   3.6 h (most of it taken at the resume), limit now 160 GB.
+35. **29 Dec 17:10 UTC, THE MASS TRAINING AGAIN (the user: "let us go back to the problem of the mass training we
+   had").** New tool `tools/plot_ax_template_mass.py OUT.png [--madm M] [--zoom LABEL] "LABEL=EVAL_DIR" ...`
+   (trajectory.csv and geom.npz of each run); plot `plots/2026-12-29/template_mass_single_hole_runs.png`. How it
+   is trained (`mu_of`): in each window mu = mu0 + mud0 (t - t0) + 0.01 (q1 x^2 + q2 x^3), q1, q2 free, mu0 AND
+   THE RATE mud0 taken over from the previous window's end; no bound, no penalty. All single holes from t = 4:
+
+   | run | points per draw | template mass at t = 6 | 8 | 11 | horizon mass at t = 6 | 8 | 11 | best held at t = 8 | 11 |
+   |---|---|---|---|---|---|---|---|---|---|
+   | soft windows, 6 x 60, mass trained (row 120) | 35500 | 1.0190 | 1.0270 | 0.9788 (then 0.963 at 14.25, 1.028 at 21.75, 0.994 at 25.75, 1.021 at 37.5, 1.003 at 43) | 1.01936 | 1.01948 | 1.01947 | 1.1e-10 | 2.4e-10 |
+   | soft windows, 6 x 60, mass fixed at 1.02 | 35500 | 1.02 | 1.02 | 1.02 | 1.01935 | 1.01949 | 1.01946 | 1.7e-10 | 2.8e-10 |
+   | hard windows, 6 x 60, mass trained | 35500 | 1.1019 | 1.3874 | 2.5995 | 1.01936 | 1.01946 | none found | 5.9e-10 | 6.2e-08 |
+   | hard windows, 6 x 60, mass fixed at 1.02 (row 132) | 35500 | 1.02 | 1.02 | 1.02 | 1.01936 | 1.01947 | 1.01947 | 4.4e-10 | 1.3e-09 |
+   | soft windows, 6 x 80, mass trained (row 130) | 35500 | 1.0567 | 1.2561 | 1.33 at t = 8.5 (fetched to there) | 1.01936 | 1.01947 | - | 1.5e-10 | - |
+   | soft windows, 6 x 80, mass trained (row 133, in training) | 71000 | 1.0196 | 1.0702 | 1.10 at t = 8.75 | not evaluated | | | 9.6e-11 | - |
+   | soft windows, 6 x 60, core 0.7, mass trained | 35500 | 1.0165 | 0.9892 | 0.9291 | 1.01934 | 1.01947 | 1.01948 | - | - |
+
+   (a) THE HORIZON MASS IS THE SAME TO 1e-05 IN EVERY RUN, whatever its template mass does (0.93 to 1.02 at t = 11 where a
+   horizon is found; the hard trained run, with 1.39 at t = 8, still has 1.01946 there). (b) THE DIRECT TEST, the new clocks
+   (`--clock_only`) of the soft 6 x 60 run with the mass trained against the one with the mass fixed, t = 5 to
+   11: surface gravity of the horizon 4 M kappa 0.7595 / 0.7595 (t = 5), 0.7333 / 0.7334 (8), 0.8808 / 0.8815
+   (11); clock rate at r = 3: 1.0460 / 1.0460 (8), 0.9719 / 0.9721 (11); coordinate radius of the horizon 0.9240 /
+   0.9240 (8), 0.8837 / 0.8837 (11) - while the template masses are 1.027 / 1.02 (8) and 0.979 / 1.02 (11). THE
+   TWO RUNS ARE THE SAME SOLUTION IN THE SAME GAUGE; the network takes up the whole difference of the
+   templates. So the template mass is not a quantity the equations determine: it is a redundant parameter of
+   the ansatz, and its trained value says nothing about the hole. (This corrects item 31 and my reply of 28
+   Dec: the wandering mass does NOT move the gauge; in the long run the clocks' drift after t = 24 correlates
+   with the mass only weakly, -0.4 to -0.7 near the hole, none farther out.) (c) WHAT TRAINING IT BUYS: the
+   held loss of the soft 6 x 60 run is 1.3 to 1.9 times lower with the mass trained (1.1e-10 against 1.7e-10 at
+   t = 8). WHAT IT COSTS: nothing holds the parameter, and the rate it has at a window's end is handed to the
+   next window, so once it moves it keeps moving - up without limit in the hard run (the loss follows: 6.2e-08
+   at t = 11, no horizon found) and in both width-80 runs, down in the core-0.7 run, to and fro by 3 % in the
+   soft 6 x 60 run. With hard windows the fixed mass is the better run at every time (4.4e-10 against 5.9e-10
+   at t = 8) and does not break. (d) THE USER'S TWO RULES against this: "from the horizon at each window's
+   start" = 1.0194 to 1.0195 from t = 6 on (1.0168 at t = 4, 1.0189 at t = 5): the fixed-mass run to 5e-04,
+   already run and sound; "only allow it to grow" stops the downward wanderings but not the three runaways,
+   which go up. (e) OPEN, put to the user: fix the mass in the single-hole stage (no new code), or keep it
+   trained with the handed-over rate removed and a bound of a per cent or two (new code, short test runs).
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

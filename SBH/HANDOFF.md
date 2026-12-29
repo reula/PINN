@@ -1131,3 +1131,17 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    0.5 % / 1 % at most: the horizon's slower decay (10 %) and the wave's faster decay and lower frequency
    (growing with the radius) are NOT a gauge effect. Before t = 20 the coordinate clock at the horizon runs 7 to
    20 % slow.
+110. (29 Dec, 17:00 UTC) README item 34: runs from t = 0, windows 0 to 5: 6 x 60 2.8e-10, 6.0e-10, 5.2e-10,
+   5.3e-10, 1.08e-09, 1.43e-09 = THE OLD BASELINE (row 112) from the second window on, to 5 %; 8 x 60 2.05e-10,
+   2.64e-10, 2.31e-10, 2.73e-10, fifth window 7.1e-10 at 14250 (flattening: the window t = 1 to 1.25 is harder
+   for every network, end-slice term); 6 x 80 3.2e-10, 3.2e-10, 3.3e-10, 3.4e-10 at 30000. Geometry of the
+   finished windows agrees between all runs to 1e-05 (hole masses) and 1.5e-04 (proper distance). Helper
+   `~/.local/share/sbh_helpers/geom_two.sh RUN` (env HID, LAYERS) evaluates a two-hole run from t = 0. TO DO: one
+   more chained job for 8 x 60 (after 1611250).
+111. (29 Dec, 17:10 UTC) README item 35, THE MASS: the soft run with the mass trained and the one with the mass
+   fixed are the same solution in the same gauge (horizon mass to 1e-05, surface gravity, clocks, horizon
+   radius to 1e-04 to 7e-04) although their template masses differ by up to 4 %: the template mass is a redundant
+   parameter. Trained it lowers the soft loss 1.3 to 1.9 times but nothing holds it and its rate is handed from
+   window to window: runaway in hard windows (2.6, breaks) and width 80 (1.33, 1.10 so far). Item 31's "the mass
+   moves the gauge" was wrong. `tools/plot_ax_template_mass.py`. WAITING for the user: fixed mass for the
+   single-hole stage, or trained without the handed-over rate and with a bound (short tests).
