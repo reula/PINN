@@ -6828,6 +6828,14 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    overtone does to it (lower frequency, three times the decay), not a wrong mode in the network: the network's
    wave is the two Schwarzschild modes to 1 to 3 % of its amplitude from the pulse on. Caveat: any second
    decaying term takes up part of a transient; the test with meaning is that the SAME pair fits every sphere.
+37. **29 Dec 17:45 UTC, DECIDED (the user: "fix the mass at 1.02").** The single-hole stage runs with the
+   template mass fixed: the single-hole baseline flags WITHOUT `--tpl_mu`, `--mu_init 1.02`. This closes the
+   mass question of items 25 f and 35; the short runs with other mass rules are not made. It holds for the
+   single-hole stage of the full runs from t = 0 when their two-hole stages reach t = 4, and for every new
+   single-hole run. Not covered: the two-hole stage, where the template mass is trained too (old baseline: 0.5000
+   at t = 0.25, 0.5011 at 1.5, 0.4597 at t = 4, i.e. -8 %; the runs from t = 0 keep it trained), and the single
+   hole in flight (row 133, width 80, 71000 points per draw, mass trained: 1.10 at t = 8.75), which goes on as
+   it is.
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

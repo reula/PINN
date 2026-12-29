@@ -1151,3 +1151,6 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    fundamental + first overtone with fixed frequencies fits every sphere to 1 to 3 % even from the main pulse:
    the deviation is the overtone. To do if the user wants it: the two-mode fit in the tool, in Killing time,
    also for the horizon's roundness.
+113. (29 Dec, 17:45 UTC) README item 37. DECIDED BY THE USER: the single-hole stage has the template mass FIXED at
+   1.02 (no `--tpl_mu`). No mass short runs. The two-hole stage keeps its trained mass (not covered by the
+   decision; it drifts 8 % down by t = 4 in the old baseline - a question for later); row 133 (trained) goes on.
