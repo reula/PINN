@@ -1386,7 +1386,8 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
                      "alphamin": 1e-15, "max_iter": int(getattr(cfg, "qn_ls_max", 100)),
                      "scale_invariant": bool(getattr(cfg, "qn_scale_invariant", True)),
                      "rescale_carried": bool(getattr(cfg, "qn_rescale_carried", False))
-                                        or ident_c is not None}
+                                        or ident_c is not None,
+                     "first_alpha": bool(getattr(cfg, "qn_first_alpha", False))}
             r = minimize(lambda w, _b=batch, _w=weights: fun(w, _b, _w),
                          lambda w, _b=batch, _w=weights: fun_vg(w, _b, _w), x, mopts)
             # No status in the merged result: its loop leaves early only when |g| <= gtol, and its
@@ -1395,7 +1396,8 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
             # and the H rule below test.  0 = converged, 1 = the block's iterations ran out.
             res = types.SimpleNamespace(x=r.x, fun=r.fun, nit=r.nit,
                                         status=0 if int(r.nit) < block else 1,
-                                        hess_inv=r.hess_inv, stats=r.stats)
+                                        hess_inv=r.hess_inv, stats=r.stats,
+                                        nfev=int(getattr(r, "nfev", 0)), njev=int(getattr(r, "njev", 0)))
             if not (np.isfinite(float(r.fun)) and bool(jnp.all(jnp.isfinite(r.x)))):
                 # A NON-FINITE BLOCK IS REJECTED, not kept.  The strong-Wolfe search may expand a
                 # step up to alphamax (1e3) and, where the network overflows, a NaN loss passes
@@ -1480,6 +1482,7 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
         total += int(res.nit)
         status = int(res.status)
         qstats = getattr(res, "stats", None)      # merged Crunch's per-call counters (`res` is reused below)
+        qn_evals = int(getattr(res, "nfev", 0)) + int(getattr(res, "njev", 0))   # loss and loss+gradient calls
         # A FAILED BLOCK'S HESSIAN IS NOT INFORMATION.  Crunch returns the state unchanged on a
         # failed line search and hands back a hess_inv with it; accepting that estimate is how
         # pq_c100_vac turned ONE bad block into 120.  Every later block then started from the
@@ -1577,6 +1580,13 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
                   + f"  (status {status})"
                   + (f"  [upd {qstats['n_update']} skip {qstats['n_skip']} "
                      f"first {qstats['n_first']}]" if qstats else "")
+                  # the accepted steps (median, smallest) and the evaluations they cost: steps far
+                  # below 1 in every block mean an over-scaled H; `scale` is the factor H got at
+                  # the block's first pair (shown when it is not 1)
+                  + (f"  [step {qstats['alpha_med']:.1e} min {qstats['alpha_min']:.1e}"
+                     f" ev {qn_evals}"
+                     + (f" scale {qstats['first_scale']:.1e}" if qstats.get('first_scale', 1.0) != 1.0 else "")
+                     + "]" if qstats and "alpha_med" in qstats else "")
                   # the fraction this block gained on its own sample, and what the rule did with it
                   + (f"  [gain {gain:.1e}{'' if lowered else ', restart'}]"
                      if merged and cfg.qn_like_for_like else "")
@@ -2081,6 +2091,10 @@ def parse_args(argv=None):
                    help="merged Crunch: relative curvature guards and rescaled update (default 1)")
     p.add_argument("--qn-rescale-carried", action="store_true", dest="qn_rescale_carried",
                    help="merged Crunch: rescale a carried H by y.s/y.H.y at each block's first pair")
+    p.add_argument("--qn-first-alpha", action="store_true", dest="qn_first_alpha",
+                   help="merged Crunch: the first update after H is rescaled (identity -> c I, "
+                        "carried -> c H) gets the step in units of the rescaled matrix; without "
+                        "it the self-scaling multiplies H by about c once more")
     p.add_argument("--shard-coll", action="store_true", dest="shard_coll",
                    help="split the interior collocation points over every visible GPU")
     p.add_argument("--qn-ls-max", type=int, default=None, dest="qn_ls_max",
@@ -2780,6 +2794,8 @@ def parse_args(argv=None):
         cfg.qn_scale_invariant = bool(a.qn_scale_invariant)
     if a.qn_rescale_carried:
         cfg.qn_rescale_carried = True
+    if a.qn_first_alpha:
+        cfg.qn_first_alpha = True
     if a.qn_ls_max is not None:
         cfg.qn_ls_max = a.qn_ls_max
     if a.shard_coll:

@@ -55,6 +55,7 @@ UPDATE_METHODS = ("bfgs", "ssbroyden", "ssbroyden2", "score")
 RESCALE_CARRIED = True   # options["rescale_carried"] (BH, PINN_LESSONS 17.4)
 SCALE_INVARIANT = True   # options["scale_invariant"] (Boson, PINN_LESSONS 18)
 REUSE_FIRST_TRIAL = True # options["reuse_first_trial"] (Boson, Armijo only)
+FIRST_ALPHA = True       # options["first_alpha"] (found in SBH's second stage, 2026-12-25)
 
 
 # ---------------------------------------------------------------------------
@@ -483,6 +484,20 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
         reuse_first_trial – (Armijo only) evaluate the alpha = 1 trial with
                         fun_val_grad; if it passes Armijo, reuse its loss and
                         gradient (saves one forward pass). Default False.
+        first_alpha   – if True, the first update after a rescaling of H
+                        (initial_scale: I -> c I; rescale_carried: H -> c H)
+                        is given the step in units of the RESCALED matrix,
+                        alpha / c.  The step was taken with the matrix before
+                        the rescaling, s = -alpha H_old g, and SSBroyden reads
+                        s.B.s = -alpha s.g, which holds for the rescaled
+                        matrix only with alpha / c.  Without it b = s.B.s / y.s
+                        comes out c times too large and the self-scaling
+                        (tau = min(1, y.s / s.B.s), which only enlarges H)
+                        multiplies H by about c once more: harmless for
+                        c ~ 1, a far too large inverse Hessian for c >> 1
+                        (second stages, where c ~ 1 / eps^2).  Same option
+                        and same lines as SBH's copy (its commit c0a564a).
+                        Default False (the historical behaviour).
         collect_stats – if True (default), fill ``stats`` (costs two scalar
                         device syncs per iteration). False skips them unless
                         SCORE needs the decrement.
@@ -491,7 +506,11 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
     n_iter, n_update (curvature pairs used), n_skip (pairs rejected by the
     y.s > 0 guard), n_first (iterations whose first line-search trial was
     accepted), lam_med (median quasi-Newton decrement sqrt(-g.p)), curv_med
-    (median raw y.s/s.s) and, for 'score', mu_mean (mean shift).
+    (median raw y.s/s.s), first_scale (the factor H was multiplied by at the
+    first pair: y.s/y.y for the identity, y.s/y.H.y for a carried matrix;
+    1 if neither), alpha_first (the accepted step of that iteration),
+    alpha_med and alpha_min (median and smallest accepted step: far below 1
+    throughout means an over-scaled H) and, for 'score', mu_mean (mean shift).
     """
     if options is None:
         options = {}
@@ -509,6 +528,7 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
     rescale_carried = bool(options.get('rescale_carried', False))
     scale_invariant = bool(options.get('scale_invariant', False))
     reuse_first   = bool(options.get('reuse_first_trial', False))
+    first_alpha   = bool(options.get('first_alpha', False))
     collect_stats = bool(options.get('collect_stats', True))
     score_eta     = float(options.get('score_eta',     0.1))
     score_mu_min  = float(options.get('score_mu_min',  1e-8))
@@ -602,7 +622,8 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
     n_update = n_skip = n_first = 0
     n_full = n_reset = 0
     h_scale = 1.0
-    lam_hist, curv_hist, mu_hist = [], [], []
+    first_scale, alpha_first = 1.0, float('nan')
+    lam_hist, curv_hist, mu_hist, alpha_hist = [], [], [], []
 
     for it in range(maxiter):
         if float(jnp.linalg.norm(g)) <= gtol:
@@ -616,6 +637,9 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
         y = g_new - g
         ys = float(jnp.dot(y, s))
         ss = float(jnp.dot(s, s)) if (collect_stats or use_score) else float('nan')
+        alpha_hist.append(float(alpha))
+        if it == 0:
+            alpha_first = float(alpha)
         if collect_stats:
             lam_hist.append(lam)
             if ss > 0.0:
@@ -640,6 +664,7 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
             thr = eps * sc if sc > 0.0 else math.inf
         else:
             sc, thr = 1.0, eps
+        alpha_upd = alpha                # the step in units of the matrix the update is applied to
         if it == 0 and ys <= thr:
             # H (e.g. carried over as initial_H from a previous, differently
             # -sampled call) fails the curvature condition on its very first
@@ -659,6 +684,9 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
                 yy = float(jnp.dot(y_upd, y_upd))
                 if yy > (0.0 if scale_invariant else eps):
                     H = (ys_upd / yy) * H
+                    first_scale = ys_upd / yy
+                    if first_alpha:
+                        alpha_upd = alpha * yy / ys_upd
             elif it == 0 and rescale_carried:
                 # Carried-over H (e.g. after a resample): restore its scale
                 # to the new point set's curvature, y.s / y.H.y.
@@ -666,6 +694,9 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
                 if yHy > (0.0 if scale_invariant else eps) and ys_upd > thr:
                     h_scale = ys_upd / yHy
                     H = h_scale * H
+                    first_scale = h_scale
+                    if first_alpha:
+                        alpha_upd = alpha / h_scale
             if ys_upd > thr:
                 n_update += 1
             else:
@@ -674,11 +705,11 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
                 if ys_upd > thr:
                     c = 1.0 / sc
                     if update_method in ('ssbroyden2', 'ssbroyden', 'score'):
-                        H = c * _ssbroyden_update(H * sc, s, c * y_upd, c * g, alpha)
+                        H = c * _ssbroyden_update(H * sc, s, c * y_upd, c * g, alpha_upd)
                     else:
                         H = c * _bfgs_update(H * sc, s, c * y_upd)
             elif update_method in ('ssbroyden2', 'ssbroyden', 'score'):
-                H = _ssbroyden_update(H, s, y_upd, g, alpha)
+                H = _ssbroyden_update(H, s, y_upd, g, alpha_upd)
             else:
                 H = _bfgs_update(H, s, y_upd)
         x, g, f = x_new, g_new, f_new
@@ -689,7 +720,10 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
 
     stats = {"n_iter": nit, "n_update": n_update, "n_skip": n_skip, "n_first": n_first,
              "lam_med": _median(lam_hist), "curv_med": _median(curv_hist),
-             "h_scale": h_scale, "n_reset": n_reset}
+             "h_scale": h_scale, "n_reset": n_reset,
+             "first_scale": float(first_scale), "alpha_first": alpha_first,
+             "alpha_med": _median(alpha_hist),
+             "alpha_min": min(alpha_hist) if alpha_hist else float('nan')}
     if use_score:
         stats["mu_mean"] = float(sum(mu_hist) / len(mu_hist)) if mu_hist else float('nan')
 

@@ -3041,3 +3041,47 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
    reference (item 14e.15); a sentence says that at -1/6 the reference's loss on fresh samples
    is no lower than the second stage's, so that distance estimates the error of either (item
    14e.11).
+17. **The first quasi-Newton update after the identity is rescaled (2026-12-25; found in SBH's
+   second stage, checked here at the SBH session's request).**  In
+   `Crunch/Optimizers/minimize_backtracking.py` the first pair rescales the matrix (identity ->
+   c I, c = y.s / y.y, option `initial_scale`; carried H -> c H, c = y.s / y.H.y, option
+   `rescale_carried`), but the SSBroyden update that follows was given the step length alpha of
+   the matrix BEFORE the rescaling.  It reads s.B.s = -alpha s.g, which for the rescaled matrix
+   holds with alpha / c, so b = s.B.s / y.s came out c times too large and the self-scaling
+   (tau = min(1, y.s / s.B.s), which only enlarges H) multiplied H by about c once more.  For
+   c ~ 1 nothing happens; in a second stage the parameters act through eps and c ~ 1 / eps^2.
+   - *Two copies.*  The file exists twice, identical: `<repo>/Jax/Crunch` (the one a checkout
+     imports: the log's "from .../PINN/Jax") and `Stationary/Jax/Crunch` (the hub, which
+     carries only `Stationary/`).  Both got the same change.
+   - *The change.*  Option `first_alpha` (default off = the historical behaviour; the same lines
+     as SBH's commit c0a564a): the first update gets alpha / c.  `train.py --qn-first-alpha`
+     (`cfg.qn_first_alpha`).  New per-call statistics `first_scale` (c), `alpha_first`,
+     `alpha_med`, `alpha_min`; the `[qn] block` line now ends with `[step <median> min
+     <smallest> ev <loss and gradient calls> scale <c, when not 1>]`.
+   - *On a quadratic* (40 unknowns, condition 1e3, parameters acting through eps; 40 iterations
+     from I with `initial_scale`, Wolfe; `tests/test_qn_merged.py`, two new tests): with the
+     option the run is the same at every eps (c = 31, 3.1e5, 3.1e11 for eps = 1e-2, 1e-4,
+     1e-7): median accepted step 1, 23 - 26 first trials accepted, 2e-7 .. 4e-7 above the
+     minimum, 83 - 87 evaluations.  Without it: median step 7e-2, 3e-6, 1e-18; one first trial
+     accepted; 124, 171, 352 evaluations; 2e-12 above the minimum at eps = 1e-2 (there the
+     over-scaled H happened to do better than the right one), 1e-2 at 1e-4, and the run leaves
+     the minimum altogether at 1e-7.
+   - *On the -1/12 second stage* (`ab_none_st2_rar`'s settings exactly: plain identity,
+     never restart, width 40, 32768 + 2048 + 2048 points per draw, redraw every 100 with
+     `--rar-frac 0.5`; first 300 iterations on the mini; runs `ab_none_st2_rar_fa_off_probe`,
+     `ab_none_st2_rar_fa_on_probe`, only the flag differs).  Without the option the probe
+     reproduces the paper run's first block (loss 2.0029e-11 after 100 iterations; the cluster
+     run 2.0035e-11), and the factor is c = 4.6e4: the fault IS in the paper's second stages.
+     Its mark in block 1: median accepted step 0.24, smallest 3.9e-10, 10 first trials of 100
+     accepted (SBH's faulty runs: every step 1e-6 .. 1e-5, 0 or 1 of 250).  Loss after 100,
+     200, 300 iterations: 2.0029e-11, 1.9855e-11, 1.9679e-11 without, 2.0096e-11, 1.9917e-11,
+     1.9797e-11 with the option (1873 s and 1989 s).  So over the first 300 iterations the
+     option gains nothing here (0.6% higher, within what a different path gives).  The block
+     lines of the probes (step statistics with the option) were in a scratch directory that
+     was cleared before they were copied; the losses above are from the runs' `history.json`.
+   - *Not measured*: the whole run (24500 iterations in the paper run; the first blocks gain 1%
+     each in both variants and the descent starts later), and the recipe's present start
+     (`--qn-identity-scale loss`, where the factor is y.s / y.H.y of the first pair).
+   - *Decision*: the option stays off; no paper run changes.  A full-length -1/12 second stage
+     with the option (the only difference) against `ab_none_st2_rar` would settle whether it
+     gains later in the run.

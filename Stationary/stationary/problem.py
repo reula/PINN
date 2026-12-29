@@ -562,6 +562,9 @@ class Config:
     qn_scale_invariant: bool = True
     # merged only: rescale a carried (non-identity) H by y.s / y.H.y at a block's first pair
     qn_rescale_carried: bool = False
+    # merged only: the first update after H is rescaled (identity -> c I, carried -> c H) gets the
+    # step in units of the rescaled matrix (Crunch option first_alpha; NOTES, second-stage section)
+    qn_first_alpha: bool = False
     # merged only: line-search trials per iteration (Armijo halvings or Wolfe evaluations; SBH 100)
     qn_ls_max: int = 100
     # Spread the interior collocation points over every visible device (2026-10-21): make_batch puts

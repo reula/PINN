@@ -215,6 +215,15 @@ the start of a second stage, where |g|^2 ~ 1e-30 is below the rounding of the lo
 is invisible to the line search.  Since 2026-12-11 the recipe uses it in every run, first
 trainings and stages alike, with the same restart rule (Paper/NOTES.md, second-stage section,
 item 12).
+`--qn-first-alpha` (2026-12-25; default off) gives the first SSBroyden update after the identity
+(or a carried H) is rescaled the step length in units of the rescaled matrix; without it the
+self-scaling multiplies H once more by the rescaling factor c (4.6e4 at the start of the -1/12
+second stage).  Found in SBH's second stage, where it cost half the iterations.  Here the first
+300 iterations of the -1/12 second stage are the same with and without it, so it is off and no
+run changes (second-stage section, item 17).  The `[qn] block` line now ends with
+`[step <median accepted step> min <smallest> ev <evaluations> scale <c>]`: steps far below 1 in
+every block mean an over-scaled H.  The optimiser exists twice, `<repo>/Jax/Crunch` (imported by a
+checkout) and `Stationary/Jax/Crunch` (the hub): change both.
 
 `--axis-floor s` (2026-12-11; default 0) moves every collocation point whose angle from the
 symmetry axis has sin < s onto that cone (the axis follows `--weyl-rotate-deg`).  For runs with the

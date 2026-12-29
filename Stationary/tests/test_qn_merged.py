@@ -305,3 +305,62 @@ def test_the_real_optimizer_descends_from_the_scaled_identity(tmp_path):
     import json
     hist = json.load(open(tmp_path / "run" / "history.json"))
     assert hist[-1]["loss"] < 0.5 * hist[0]["loss"]
+
+
+def _merged_crunch():
+    """The module train.py runs (found by its own search), or skip."""
+    import sys
+    try:
+        T._crunch_minimize(linesearch="wolfe", impl="merged")
+    except Exception as exc:                      # no Crunch on this machine
+        pytest.skip(f"no merged Crunch: {exc}")
+    mod = sys.modules["Crunch.Optimizers.minimize_backtracking"]
+    if not getattr(mod, "FIRST_ALPHA", False):
+        pytest.skip("this Crunch has no first_alpha")
+    return mod
+
+
+def _eps_quadratic(eps, n=40):
+    """A convex quadratic whose parameters act through a factor eps, as a second stage's do."""
+    rng = np.random.default_rng(0)
+    Q = np.linalg.qr(rng.standard_normal((n, n)))[0]
+    A = jnp.asarray(Q @ np.diag(np.logspace(0, 3, n)) @ Q.T)
+    b = jnp.asarray(rng.standard_normal(n))
+    f = jax.jit(lambda x: 0.5 * (eps * x) @ A @ (eps * x) - b @ (eps * x))
+    return f, jax.jit(jax.value_and_grad(f)), float(f(jnp.linalg.solve(A, b) / eps)), n
+
+
+@pytest.mark.parametrize("eps", [1e-2, 1e-4, 1e-7])
+def test_first_alpha_gives_the_first_update_the_step_of_the_rescaled_matrix(eps):
+    """The fault found in SBH's second stage (2026-12-25).  At the first pair the identity becomes
+    c I, c = y.s / y.y, but the update was told the step length of the OLD matrix, so SSBroyden's
+    s.B.s came out c times too large and its self-scaling enlarged H by about c once more.  With
+    parameters that act through eps, c ~ 1 / eps^2: every later step is then accepted at a tiny
+    fraction of the proposed one.  With first_alpha the run does not depend on eps."""
+    Crunch = _merged_crunch()
+    f, fg, fmin, n = _eps_quadratic(eps)
+    opts = {"maxiter": 40, "gtol": 0.0, "initial_H": jnp.eye(n), "update_method": "ssbroyden2",
+            "initial_scale": True, "line_search": "wolfe", "alphamin": 1e-15, "max_iter": 100,
+            "scale_invariant": True}
+    old = Crunch.minimize(f, fg, jnp.zeros(n), dict(opts))
+    new = Crunch.minimize(f, fg, jnp.zeros(n), dict(opts, first_alpha=True))
+    assert old.stats["first_scale"] == pytest.approx(new.stats["first_scale"])   # the same first pair
+    assert new.stats["first_scale"] > 10.0                                       # c >> 1: the case at issue
+    assert new.stats["alpha_med"] == 1.0 and new.stats["n_first"] > 20           # full steps
+    assert old.stats["alpha_med"] < 0.1 and old.stats["n_first"] <= 2            # the fault
+    # the fixed run is the same at every eps (2e-7 .. 4e-7 above the minimum after 40 iterations);
+    # the faulty one is not: 2e-12 at eps = 1e-2 (c = 31, where the over-scaled H happens to help
+    # on this quadratic), 1e-2 at 1e-4, and it leaves the minimum altogether at 1e-7
+    assert float(new.fun) - fmin < 1e-5
+    assert new.nfev + new.njev < old.nfev + old.njev
+
+
+def test_first_alpha_changes_nothing_when_the_matrix_is_not_rescaled():
+    Crunch = _merged_crunch()
+    f, fg, _, n = _eps_quadratic(1e-2)
+    opts = {"maxiter": 15, "gtol": 0.0, "initial_H": 3.0 * jnp.eye(n), "update_method": "ssbroyden2",
+            "initial_scale": False, "line_search": "wolfe", "max_iter": 100, "scale_invariant": True}
+    a = Crunch.minimize(f, fg, jnp.zeros(n), dict(opts))
+    b = Crunch.minimize(f, fg, jnp.zeros(n), dict(opts, first_alpha=True))
+    assert a.stats["first_scale"] == 1.0 and float(a.fun) == float(b.fun)
+    assert bool(jnp.all(a.x == b.x))
