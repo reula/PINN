@@ -3085,3 +3085,36 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
    - *Decision*: the option stays off; no paper run changes.  A full-length -1/12 second stage
      with the option (the only difference) against `ab_none_st2_rar` would settle whether it
      gains later in the run.
+
+## Harmonic vector fields and their symmetrized derivative (2026-12-29, author's question; `scripts/check_vector_harmonics.py`)
+
+Flat background, Cartesian components.  Each component is a scalar harmonic function, so
+V_i = S_{iL} x^L or S_{iL} x^L / r^(2l+1) with S symmetric trace-free in L = j_1..j_l only:
+3(2l+1) solutions per l.  S = A_{iL} + eps_{im(j_1} B_{j_2..j_l)m} + [delta_{i(j_1} C_{j_2..j_l)} -
+traces], with A, B, C STF of ranks l+1, l, l-1.  With psi_n the solid harmonic of an STF tensor of
+rank n, chi_n = psi_n / r^(2n+1), and d_(i V_j) = (d_i V_j + d_j V_i)/2:
+
+| family | V | d_(i V_j) | trace | goes like |
+|---|---|---|---|---|
+| growing A | grad psi_{l+1} | d_i d_j psi_{l+1} | 0 | r^(l-1) |
+| growing B | x × grad psi_l | x_a eps_{ab(i} d_{j)} d_b psi_l | 0 | r^(l-1) |
+| growing C | x psi_{l-1} - r^2 grad psi_{l-1}/(2l-1) | delta_ij psi + (2l-3)/(2l-1) x_(i d_j) psi - r^2 d_i d_j psi/(2l-1) | l(2l+1)/(2l-1) psi_{l-1} | r^(l-1) |
+| decaying C (l >= 1) | grad chi_{l-1} | d_i d_j chi_{l-1} | 0 | r^-(l+2) |
+| decaying B (l >= 1) | x × grad chi_l | x_a eps_{ab(i} d_{j)} d_b chi_l | 0 | r^-(l+2) |
+| decaying A | A_{iL} x^L / r^(2l+1) = (2l+3)/(l+1) [x chi_{l+1} + r^2 grad chi_{l+1}/(2l+3)] | l A_{ijL-1} x^{L-1}/r^(2l+1) - (2l+1) x_(i A_{j)L} x^L / r^(2l+3) | -(2l+1) A_{iL} x^i x^L / r^(2l+3) | r^-(l+2) |
+
+1. Zero (Killing): the constants (l = 0, three translations) and growing B at l = 1 (three
+   rotations).
+2. The identity: growing C at l = 1, V = C x, d_(i V_j) = C delta_ij exactly (the dilation).
+3. A constant that is not the identity: growing A at l = 1, V_i = 2 A_ij x^j, d_(i V_j) = 2 A_ij
+   (a constant shear, five parameters).  Items 1 - 3 at l = 1 are the nine V_i = M_ij x^j.
+4. Growing: every growing family with l >= 2, like r^(l-1).
+5. Decaying: every decaying family, like r^-(l+2); the slowest is V = A / r (l = 0),
+   d_(i V_j) = -x_(i A_j) / r^3.
+6. Vanishing on the inner sphere: V_i = S_{iL} x^L (1 - (rho_in / r)^(2l+1)) for any S, since the
+   growing and the decaying solution of the same S have the same Cartesian tensor.  Their
+   asymptotic behaviour is that of the growing member: translations (l = 0; d_(i V_j) =
+   rho_in x_(i A_j)/r^3), and at l = 1 rotations (d_(i V_j) = O(r^-3), no longer zero), the
+   dilation (-> C delta_ij) and the shears (-> a constant).
+Checked for l = 1..4 with random tensors by automatic differentiation: Laplacian 1e-13 or below,
+closed forms to 1e-14, traces and powers of r as in the table.
