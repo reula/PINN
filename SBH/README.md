@@ -6629,6 +6629,99 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    and the 9 to 14 % slower decay of the horizon cannot be told from a gauge effect. Not done: a clock that
    does not depend on the gauge (at the horizon the Killing time from the surface gravity of the generator in
    coordinate time, d v / d t = 4 M kappa_t; far away the lapse on the Psi_4 spheres).
+32. **29 Dec 13:30 UTC, state of the runs (the user: "How are the other runs doing?").** (a) THE WIDTH-80 RUN
+   FROM t = 0 (row 136, two tiles) WAS KILLED on 28 Dec 22:31 UTC by the node for its HOST memory: 66.7 GB
+   against the 64 GB of `jobs/clementina/sing_ax.sbatch`, after 19 hours, in the fourth window at iteration
+   16500 (the two chained jobs stopped at the FAILED marker). Host memory grows with the hours in every run (at
+   the same moment: 6 x 60, one tile, 26.5 GB after 23 h; 8 x 60, one tile, 32 GB after 20 h; single hole width
+   80 with 71000 points, 50.6 GB after 43.5 h; the long soft run ended at 36.5 GB after 21 h); the cause is not
+   found. Resumed from its checkpoint (iteration 16000 of the fourth window) on 29 Dec 13:20 UTC with
+   `sbatch --mem=160G` (jobs 1611854, then 1611855, 1611856); it stood for 15 hours, unnoticed because the mini
+   rebooted in the night and the watcher died with it. The queued continuations of the other runs were raised
+   to 120 GB (`scontrol update JobId=... MinMemoryNode=122880`); the running jobs keep 64 GB (8 x 60 would reach
+   it only if its growth doubles). (b) Best held loss per window, 45500 points per draw each
+   (`plots/2026-12-29/window_best_runs_from_t0.png`; fourth and fifth window against the iteration:
+   `plots/2026-12-29/window3_runs_from_t0.png`, `plots/2026-12-29/window4_runs_from_t0.png`):
+
+   | run from t = 0 | points per draw | t = 0.25 | 0.5 | 0.75 | 1.0 | 1.25 | 1.5 |
+   |---|---|---|---|---|---|---|---|
+   | 6 layers x 60 (row 135) | 45500 | 2.82e-10 | 6.0e-10 | 5.2e-10 | 5.3e-10 | 1.08e-09 | 1.5e-09 at iteration 26500, in training |
+   | 8 layers x 60 (row 137) | 45500 | 2.05e-10 | 2.64e-10 | 2.31e-10 | 2.73e-10 | in training (iteration 3750) | |
+   | 6 layers x 80 (row 136) | 45500 | 3.21e-10 | 3.17e-10 (rule, 23000) | 3.27e-10 | 6.3e-10 at iteration 16500, resumed | | |
+
+   Every window but one ran to the cap of 32000 iterations. 8 x 60 holds its first window's loss through t = 1
+   (within 1.3 times); 6 x 60 loses a factor two at once and another factor two in the fifth window (t = 1 to
+   1.25), where its held loss rises again after iteration 24000 (1.08e-09 to 1.29e-09). (c) Single hole, width 80,
+   71000 points per draw (row 133): at t = 8.5 (window 17), 7.7e-11 to 1.1e-10 in windows 7 to 16. (d) The
+   mini's reboot emptied the scratch folder: the helpers `cx.sh`, `geom_any.sh`, `watch_cx_runs.sh` now live in
+   `~/.local/share/sbh_helpers/` (outside the repository); the watcher runs again.
+33. **29 Dec 13:40 UTC, THE RING-DOWN FITS IN KILLING TIME (the user: "add the clocks or use proper time along
+   horizon and outer surface. Then redo the fit").** New in `sing_ax.py --eval_geom`: two measures of
+   d(Killing time)/dt that do not assume a stationary gauge (keys `hor_kappa`, `hor_vn`, `hor_gtt`, `hor_w`,
+   `sph_gtt`, `sph_area`; `--clock_only` computes them and the horizons alone, 15 s for the 156 windows on the
+   mini), and the tool `tools/plot_ax_qnm_clock.py OUT.png "LABEL=RUN/geom.npz" --clocks RUN/clocks.npz --mass M
+   [--t0 16,20] [--plot_t0 20] [--plot_r 5]`. (a) HORIZON. It is a null surface: there is no proper time along
+   it. Its clock is the Killing parameter v of its generators: the generator with l^t = 1 is l = d/dt + (alpha
+   s^i - beta^i) d_i = alpha (n + s) (s the unit normal of the horizon in the slice), with non-affinity kappa =
+   l(ln alpha) + s^i d_i alpha - alpha K_ij s^i s^j, while the Killing generator has 1 / (4 M); with l = f d/dv,
+   df/dt = f (kappa - f / 4 M_irr), integrated forward (every solution tends to the same one like exp(-kappa t);
+   integrated also from half and from twice the start value, the three agree to 2.5 % at t = 20, 1 % at 24,
+   0.4 % at 28). Checks: kappa is constant over the horizon to 1.2 % from t = 16 and to 0.3 % from t = 24 (rms
+   over the area); alpha - beta.s (zero for a horizon at rest in the coordinates) stays below 8e-3 after
+   t = 16, which also fixes the sign convention of the shift. (b) SPHERES. The observer at rest in the coordinates on a Psi_4
+   sphere has proper time sqrt(-g_tt) dt, -g_tt = alpha^2 - beta_i beta^i (the sphere's mean), and sits at the
+   areal radius R(t) (from the sphere's area); in Schwarzschild -g_tt = F (dT/dt)^2 - (dR/dt)^2 / F, F = 1 -
+   2 M / R, which gives dT/dt, and the wave's phase is in u = T - r_*(R). (c) RATES d(Killing time)/dt of the
+   long soft run (row 120):
+
+   | t | horizon | r = 3 | r = 5 | r = 8 | r = 12 | r = 16 | r = 20 |
+   |---|---|---|---|---|---|---|---|
+   | 8 | 0.78 (0.53 to 1.01) | 1.046 | 1.071 | 1.067 | 1.047 | 1.035 | 1.028 |
+   | 12 | 0.81 (0.67 to 0.91) | 0.962 | 0.994 | 1.027 | 1.043 | 1.036 | 1.028 |
+   | 16 | 0.93 (0.85 to 0.97) | 0.969 | 0.975 | 0.989 | 1.013 | 1.029 | 1.028 |
+   | 20 | 1.006 (0.973 to 1.024) | 0.999 | 0.991 | 0.986 | 0.991 | 1.005 | 1.019 |
+   | 24 | 1.012 (0.999 to 1.018) | 1.010 | 1.004 | 0.998 | 0.992 | 0.992 | 1.000 |
+   | 28 | 0.997 | 1.003 | 1.004 | 1.003 | 0.999 | 0.995 | 0.995 |
+   | 32 | 0.993 | 0.998 | 0.999 | 1.000 | 1.002 | 1.003 | 1.001 |
+   | 36 | 0.995 | 0.996 | 0.997 | 1.000 | 1.004 | 1.006 | 1.004 |
+   | 40 | 0.998 | 1.001 | 1.004 | 1.005 | 1.005 | 1.004 | 1.004 |
+   | 43 | 1.013 | 1.013 | 1.011 | 1.007 | 1.004 | 1.003 | 1.002 |
+
+   (in brackets: start value halved to doubled). A GAUGE WAVE leaves the hole after the merger and crosses the
+   spheres one after the other (r = 3 at t = 9 to 14, r = 20 at t = 19 to 24): before it the coordinate clock
+   runs 3 to 7 % slow against Killing time, during it up to 4 % fast, and behind it the two agree to 0.5 %
+   (t = 24 to 40); at the end (t = 40 to 43) all clocks drift together by 1 %, the horizon's and the r = 3
+   sphere's by the same 1.3 % although they are measured in unrelated ways. (d) THE FITS, the same samples
+   against t and against the quantity's own Killing time (frequency and decay free; M = 1.0195; mode 0.3737 -
+   0.0890 i), plot `plots/2026-12-29/qnm_killing_time_single_hole_to_t43.png`:
+
+   | quantity | fit from t = | periods | M omega in coordinate time | M omega in Killing time | against the mode (frequency, decay) |
+   |---|---|---|---|---|---|
+   | horizon roundness | 16 | 1.58 | 0.3808 - 0.0765 i | 0.3811 - 0.0773 i | +2.0 %, -13 % |
+   | horizon roundness | 20 | 1.34 | 0.3763 - 0.0806 i | 0.3770 - 0.0804 i | +0.9 %, -10 % |
+   | horizon roundness | 24 | 1.11 | 0.3732 - 0.0804 i | 0.3744 - 0.0804 i | +0.2 %, -10 % |
+   | r Psi_4 (l = 2), r = 3 | 19 | 1.40 | 0.3646 - 0.0871 i | 0.3637 - 0.0863 i | -2.7 %, -3 % |
+   | r Psi_4 (l = 2), r = 3 | 23 | 1.17 | 0.3666 - 0.0951 i | 0.3662 - 0.0952 i | -2.0 %, +7 % |
+   | r Psi_4 (l = 2), r = 3 | 27 | 0.93 | 0.3766 - 0.0938 i | 0.3784 - 0.0942 i | +1.3 %, +6 % |
+   | r Psi_4 (l = 2), r = 5 | 21 | 1.28 | 0.3586 - 0.0978 i | 0.3581 - 0.0973 i | -4.2 %, +9 % |
+   | r Psi_4 (l = 2), r = 5 | 25 | 1.05 | 0.3633 - 0.1009 i | 0.3632 - 0.1011 i | -2.8 %, +14 % |
+   | r Psi_4 (l = 2), r = 5 | 29 | 0.82 | 0.3681 - 0.1015 i | 0.3694 - 0.1019 i | -1.1 %, +15 % |
+   | r Psi_4 (l = 2), r = 8 | 24 | 1.11 | 0.3484 - 0.1053 i | 0.3484 - 0.1050 i | -6.8 %, +18 % |
+   | r Psi_4 (l = 2), r = 8 | 28 | 0.88 | 0.3568 - 0.1034 i | 0.3571 - 0.1031 i | -4.4 %, +16 % |
+   | r Psi_4 (l = 2), r = 12 | 28 | 0.88 | 0.3413 - 0.1105 i | 0.3407 - 0.1103 i | -8.8 %, +24 % |
+
+   RESULT: THE CLOCK IS NOT THE EXPLANATION. Over the fitted times the Killing clocks run within 1.5 % of the
+   coordinate clock, to both sides, and the fitted M omega moves by at most 0.5 % in frequency and 1 % in decay.
+   What item 31 found stands in Killing time: the horizon rings at the mode's frequency (0.2 to 2 %) and decays
+   10 to 13 % more slowly; the wave decays faster than the mode and at a lower frequency, and more so the
+   farther out it is read (r = 3: 2 %, 6 %; r = 12: 9 %, 24 %), where also less of it is left to fit (0.9 of a
+   period at r = 8 and 12; none at r = 16, 20). A pure mode has ONE complex frequency at every radius, so the
+   spread is the network's error (or what a fit over one period can do), not the gauge. The fits of items 29, 30
+   before t = 20 at the horizon are in a time that runs 7 to 20 % slower than Killing time (rate 0.81 at t = 12,
+   0.93 at 16, known there to 10 % only): the extrema of the roundness at t = 12.83, 20.50, 28.67, 37.33 are 7.67,
+   8.17, 8.66 apart in t and 7.20, 8.23, 8.61 in Killing time (the mode's half period: 8.58) - the first
+   spacing is farther from the mode in Killing time, so the first extremum is not yet the mode. Not done: the same clocks for the two-hole stage (no Killing horizon
+   there), and the mode fit of the wave with l = 2 overtone or a tail added.
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

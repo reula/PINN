@@ -1114,4 +1114,20 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    Killing-time frequency, no conversion; the gauge is stationary only to about 1 % after t = 20, and horizon
    and Psi_4 ring at different complex frequencies in the same t (0.376 - 0.081 i against 0.36 - 0.095 i). OPEN,
    offered to the user: a gauge-independent clock (horizon surface gravity; lapse on the Psi_4 spheres).
-
+108. (29 Dec, 13:30 UTC) README item 32. THE MINI REBOOTED in the night of 28 to 29 Dec: the scratch folder was
+   emptied and the watcher died. Helpers rebuilt in `~/.local/share/sbh_helpers/` (`cx.sh`, `geom_any.sh` with
+   NOFETCH=1 for runs already fetched, `watch_cx_runs.sh` running again, log beside it). The 6 x 80 run from
+   t = 0 had been killed for HOST memory (66.7 GB > 64 GB after 19 h, 28 Dec 22:31 UTC); resumed with
+   `sbatch --mem=160G` (1611854, then 1611855, 1611856); queued continuations of the others raised to 120 GB.
+   Host memory grows with the hours in every run (cause not found): look at `sstat -j JOB.batch
+   --format=MaxRSS` when a job nears 48 h. Best held, windows 0 to 5: 6 x 60: 2.8e-10, 6.0e-10, 5.2e-10,
+   5.3e-10, 1.08e-09, 1.5e-09 (training); 8 x 60: 2.05e-10, 2.64e-10, 2.31e-10, 2.73e-10; 6 x 80: 3.21e-10,
+   3.17e-10, 3.27e-10, fourth in training. STILL WAITING for the user's choice on the mass short runs.
+109. (29 Dec, 13:40 UTC) README item 33: the clocks. `sing_ax.py --eval_geom ... --clock_only` (15 s for the
+   long run) writes the horizon generator's surface gravity and -g_tt and the area on the Psi_4 spheres;
+   `tools/plot_ax_qnm_clock.py` turns them into d(Killing time)/dt and fits horizon roundness and r Psi_4 in
+   that time. RESULT: behind the gauge wave that leaves the hole after the merger (t = 24 to 40) the Killing
+   clocks agree with the coordinate time to 0.5 % (1.5 % over the fitted times), and the fitted M omega moves by
+   0.5 % / 1 % at most: the horizon's slower decay (10 %) and the wave's faster decay and lower frequency
+   (growing with the radius) are NOT a gauge effect. Before t = 20 the coordinate clock at the horizon runs 7 to
+   20 % slow.

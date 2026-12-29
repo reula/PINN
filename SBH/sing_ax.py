@@ -318,6 +318,10 @@ ap.add_argument("--geom_nt", type=int, default=6, help="--eval_geom: times per w
 ap.add_argument("--psi4_r", default="3,5,8,12,16,20",
                 help="--eval_geom: radii (about the origin) of the spheres on which Psi_4 and its modes are extracted")
 ap.add_argument("--psi4_only", action="store_true", help="--eval_geom: Psi_4 alone (no horizons, maps or axis data)")
+ap.add_argument("--clock_only", action="store_true",
+                help="--eval_geom: the horizons and the two clocks alone (hor_kappa, hor_vn, hor_gtt, hor_w, sph_gtt, "
+                     "sph_area: see hor_clock, sph_clock), at the same times as a full evaluation; minutes instead of "
+                     "hours. tools/plot_ax_qnm_clock.py reads it beside the full file")
 ap.add_argument("--ray_z", type=float, default=8.0, help="--eval_geom: rays at every time: the axis |z| <= ray_z ...")
 ap.add_argument("--ray_r", type=float, default=20.0, help="--eval_geom: ... and the equator rho <= ray_r (Kretschmann, "
                 "speciality index, Hamiltonian constraint on both, Psi_4 on the equator; z-t / rho-t diagrams)")
@@ -1637,6 +1641,57 @@ if a.eval_geom:
         return v, 2.0 * np.pi * np.einsum("rk,k,lk->rl", v, PSI_W, PSI_Y)
 
 
+    # ---- the two clocks (2026-12-29, the user: "Different gauges use different times") ----------------------
+    # A mode's frequency is defined in the Killing time of the final hole; the network's coordinate time t is that
+    # time only if its gauge is stationary with d/dt the Killing vector of unit norm far away. Two measures of
+    # d(Killing time)/dt that do not assume it:
+    def hor_clock(P, win, t, c, coef):
+        """On the surface r = h(cos theta) about c, at the quadrature angles TH_Q: (kappa, vn, -g_tt, w).
+        l = d/dt + V^i d/dx^i, V = alpha s - beta, is the outgoing null normal alpha (n + s) of the surface (s its unit
+        normal in the slice), the one with l^t = 1: its parameter is t. kappa is its non-affinity,
+            l^a nabla_a l^b = kappa l^b,   kappa = l(ln alpha) + s^i d_i alpha - alpha K_ij s^i s^j
+        (K_ij = -nabla_i n_j). On a Killing horizon the generator d/dv of Killing time v (unit norm far away) has
+        kappa = 1 / (4 M); with l = f d/dv, kappa = f / (4 M) + d ln f / dt, so f = dv/dt follows from kappa
+        (proper time does not exist on the horizon: it is null). vn = alpha - beta^i s_i: the proper speed, per unit
+        t, at which l crosses the coordinate surface r = h (zero where the horizon is at rest in the coordinates and
+        null); -g_tt = alpha^2 - beta_i beta^i (zero where d/dt is null); w: the area element (weights W_Q included)."""
+        def lap(tt, Y):
+            return fields_raw(P, win, jnp.concatenate([jnp.stack([tt]), Y]))[AL]
+
+        def one(th):
+            X, Xt = jax.jvp(lambda q: surf_point(c, coef, q), (th,), (1.0,))
+
+            def F(Y):
+                xi = Y - c
+                r = jnp.sqrt(jnp.sum(xi ** 2))
+                return r - leg(xi[2] / r, coef)
+            g, Kij = phys(P, win, t, X)
+            dF = jax.grad(F)(X)
+            up = jnp.linalg.solve(g, dF)
+            s = up / jnp.sqrt(dF @ up)
+            U = fields_raw(P, win, jnp.concatenate([jnp.stack([t]), X]))
+            al, be = U[AL], U[BETA]
+            dal, dtal = jax.grad(lap, argnums=1)(t, X), jax.grad(lap, argnums=0)(t, X)
+            V = al * s - be
+            kap = (dtal + V @ dal) / al + s @ dal - al * (s @ Kij @ s)
+            return kap, al - be @ g @ s, al ** 2 - be @ g @ be, jnp.sqrt(Xt @ g @ Xt) * jnp.sqrt(g[1, 1]) * (X[0] - c[0])
+        kap, vn, gtt, w = jax.vmap(one)(TH_Q)
+        return kap, vn, gtt, 2.0 * jnp.pi * W_Q * w
+    hor_clock_jit = jax.jit(hor_clock)
+
+    def sph_clock(P, win, t):
+        """-g_tt = alpha^2 - beta_i beta^i at the nodes of the Psi_4 spheres (nr, 32): the square of the proper time
+        per unit t of the observer at rest in the coordinates. In Schwarzschild, for an observer at areal radius
+        R(t): -g_tt = F (dT/dt)^2 - (dR/dt)^2 / F, F = 1 - 2 M / R, T the Killing time; with the spheres' areas
+        (sph_area) this gives dT/dt and the retarded time u = T - r_*(R)."""
+        def one(X):
+            U = fields_raw(P, win, jnp.concatenate([jnp.stack([t]), X]))
+            return U[AL] ** 2 - U[BETA] @ phys(P, win, t, X)[0] @ U[BETA]
+        return jax.lax.map(one, PSI_X).reshape(PSI_R.size, PSI_MU.size)
+    sph_clock_jit = jax.jit(sph_clock)
+    sph_area_jit = jax.jit(lambda P, win, t: jax.vmap(
+        lambda r: surface(P, win, t, jnp.zeros(3), jnp.zeros(NL).at[0].set(r))[0])(jnp.asarray(PSI_R)))
+
     # the maps' grid (cell-centred): sing_ax.py's grid by default, wider and/or coarser with --geom_map_r / --geom_map_h
     M_NR = 4 * int(round(a.geom_map_r / a.geom_map_h / 4.0))   # a multiple of 4: the points divide into 16 chunks
     M_NZ = 2 * M_NR
@@ -1728,7 +1783,8 @@ if a.eval_geom:
                              "map_t", "map_kret", "map_spec", "map_eb", "map_ham", "kret_hole", "area_hole",
                              "centres_t", "map_centres", "axis_q", "axis_chiH", "axis_chiM", "axis_q0",
                              "axis_chiH0", "axis_chiM0", "axis_fields", "axis_fields0", "psi4", "psi4_modes",
-                             "ray_axis", "ray_eq", "ray_psi4", "ray_psi0")}
+                             "ray_axis", "ray_eq", "ray_psi4", "ray_psi0",
+                             "hor_kappa", "hor_vn", "hor_gtt", "hor_w", "sph_gtt", "sph_area")}
     AX_F = np.array([AL, CHI, ns["KHAT_IDX"], BETA.start + 2])    # the fields kept on the axis: alpha, chi, Khat, beta^z
     AX_Z = np.linspace(-a.geom_axis_z, a.geom_axis_z, 601)   # the z axis (rho = 0): constraints at every time (z-t maps)
     last = [None] * NH
@@ -1743,6 +1799,37 @@ if a.eval_geom:
         Pk, wk = (jax.tree_util.tree_map(jnp.asarray, S["params"]) if f is None else acc_attach(a.out, S)), tuple(jnp.asarray(v) for v in S["win"])
         for t in (np.zeros(1) if f is None else np.linspace(float(wk[0]), float(wk[1]), a.geom_nt)):
             tt = jnp.asarray(float(t))
+            out["sph_gtt"].append(np.asarray(sph_clock_jit(Pk, wk, tt)))
+            out["sph_area"].append(np.asarray(sph_area_jit(Pk, wk, tt)))
+            if a.clock_only:                                  # the horizons and the clocks alone
+                cn = cens_np(Pk, wk, t) if NH == 2 else np.asarray(CENS)
+                row = {k_: [] for k_ in ("coef", "newton", "area", "m_irr", "c_polar", "c_equator", "rms_exp",
+                                         "hor_kappa", "hor_vn", "hor_gtt", "hor_w")}
+                for h in range(NH):
+                    ch = jnp.asarray(cn[h])
+                    rh = 1.2 * (MU_INIT / MASS if MERGE else 1.0)
+                    coef, nres = find_horizon(Pk, wk, tt, ch, last[h], r_hi=rh, outermost=MERGE)
+                    if coef is None and last[h] is not None:
+                        coef, nres = find_horizon(Pk, wk, tt, ch, None, r_hi=rh, outermost=MERGE)
+                    last[h] = coef
+                    vals = ([np.full(NL, np.nan), np.nan] + [np.nan] * 5 if coef is None else
+                            [np.asarray(coef), nres] + [float(v) for v in surface_jit(Pk, wk, tt, ch, coef)])
+                    for k_, v in zip(("coef", "newton", "area", "m_irr", "c_polar", "c_equator", "rms_exp"), vals):
+                        row[k_].append(v)
+                    hc = [np.full(NQ, np.nan)] * 4 if coef is None else [np.asarray(v) for v in hor_clock_jit(Pk, wk, tt, ch, coef)]
+                    for k_, v in zip(("hor_kappa", "hor_vn", "hor_gtt", "hor_w"), hc):
+                        row[k_].append(v)
+                out["t"].append(t)
+                out["window"].append(S["window"])
+                for k_, v in row.items():
+                    out[k_].append(np.array(v))
+                kq = [np.sum(row["hor_kappa"][h] * row["hor_w"][h]) / np.sum(row["hor_w"][h]) for h in range(NH)]
+                print(f"  window {S['window']} t = {t:6.3f}: " + "; ".join(
+                    f"hole {h + 1}: M_irr {row['m_irr'][h]:.7f}, 4 M_irr kappa {4 * row['m_irr'][h] * kq[h]:.5f}, mean "
+                    f"alpha - beta.s {np.sum(row['hor_vn'][h] * row['hor_w'][h]) / np.sum(row['hor_w'][h]):+.2e}"
+                    for h in range(NH)) + "; sqrt(-g_tt) on the spheres: " + ", ".join(
+                        f"{r:g}: {np.sqrt(np.sum(PSI_W * out['sph_gtt'][-1][j]) / 2):.5f}" for j, r in enumerate(PSI_R)), flush=True)
+                continue
             pv, pm = psi4_modes(Pk, wk, tt)
             out["psi4"].append(pv)
             out["psi4_modes"].append(pm)
@@ -1757,7 +1844,8 @@ if a.eval_geom:
                     f"{r:g}: {r * pm[j, 0].real:+.3e}{r * pm[j, 0].imag:+.1e}i" for j, r in enumerate(PSI_R)), flush=True)
                 continue
             row = {k_: [] for k_ in ("coef", "newton", "area", "m_irr", "c_polar", "c_equator", "rms_exp", "hawk_hole",
-                                     "kret_hor", "kret_hole", "area_hole", "prop_rad")}
+                                     "kret_hor", "kret_hole", "area_hole", "prop_rad",
+                                     "hor_kappa", "hor_vn", "hor_gtt", "hor_w")}
             cn = cens_np(Pk, wk, t) if NH == 2 else np.asarray(CENS)      # the centres at this time (--move)
             zc = float(cn[0][2])
             for h in range(NH):
@@ -1774,6 +1862,9 @@ if a.eval_geom:
                 for k_, v in zip(("coef", "newton", "area", "m_irr", "c_polar", "c_equator", "rms_exp"), vals):
                     row[k_].append(v)
                 row["hawk_hole"].append(np.asarray(spheres_jit(Pk, wk, tt, ch, jnp.asarray(R_HOLE))))
+                hc = [np.full(NQ, np.nan)] * 4 if coef is None else [np.asarray(v) for v in hor_clock_jit(Pk, wk, tt, ch, coef)]
+                for k_, v in zip(("hor_kappa", "hor_vn", "hor_gtt", "hor_w"), hc):
+                    row[k_].append(v)
                 row["kret_hor"].append(np.full(NQ, np.nan) if coef is None else np.asarray(hor_curv_jit(Pk, wk, tt, ch, coef)))
                 row["prop_rad"].append(np.full(3, np.nan) if coef is None else np.asarray(radial_jit(Pk, wk, tt, ch, coef)))
                 Xe = cn[h][None] + R_HOLE[:, None] * np.array([1.0, 0.0, 0.0])[None]    # equator of each sphere
