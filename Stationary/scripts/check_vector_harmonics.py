@@ -58,3 +58,46 @@ for l in (1, 2, 3, 4):
         # decay rate of the symmetrized derivative along a ray
         rate = float(jnp.log(jnp.linalg.norm(sym(V)(2 * x0)) / jnp.linalg.norm(S)) / jnp.log(2.0)) if float(jnp.linalg.norm(S)) > 1e-12 else float("nan")
         print(f"   {name}: |lap V| {float(jnp.linalg.norm(lap(V)(x0))):.1e}  |sym dV - formula| {float(jnp.linalg.norm(S - formula)):.1e}  |sym dV| {float(jnp.linalg.norm(S)):.2e}  trace {float(jnp.trace(S)):+.2e}  power of r {rate:+.2f}")
+
+
+# ---- the tangential part of the radial derivative of d_(i V_j) on the sphere r = a
+def Q(V, x):
+    """P [x.grad (d_(i V_j))] P at x, P the projector tangent to the sphere through x."""
+    dS = jax.jacfwd(sym(V))(x)                       # [i, j, k] = d_k d_(i V_j)
+    T = jnp.einsum("ijk,k->ij", dS, x)
+    n = x / jnp.linalg.norm(x); P = jnp.eye(3) - jnp.outer(n, n)
+    return P @ T @ P
+
+a = 1.7
+pts = [a * v / np.linalg.norm(v) for v in rng.standard_normal((6, 3))]
+worst = lambda V: max(float(jnp.linalg.norm(Q(V, jnp.asarray(p)))) for p in pts)
+r2 = lambda x: jnp.dot(x, x)
+print(f"\n|P x.grad(d_(i V_j)) P| on the sphere r = {a} (largest over six points)")
+b = jnp.asarray(rng.standard_normal(3)); M = jnp.asarray(rng.standard_normal((3, 3)))
+rows = [("translation, b", lambda x: b + 0.0 * x), ("any linear field, M x", lambda x: M @ x),
+        ("b / r", lambda x: b / jnp.sqrt(r2(x))), ("(x × b) / r^3", lambda x: jnp.cross(x, b) / r2(x) ** 1.5),
+        ("x / r^3 (gradient of 1/r)", lambda x: x / r2(x) ** 1.5),
+        ("zero on the sphere: b (1 - a/r)", lambda x: b * (1 - a / jnp.sqrt(r2(x)))),
+        ("zero on the sphere: (x × b)(1 - a^3/r^3)", lambda x: jnp.cross(x, b) * (1 - a**3 / r2(x) ** 1.5)),
+        ("zero on the sphere: x (1 - a^3/r^3)  (dilation)", lambda x: x * (1 - a**3 / r2(x) ** 1.5)),
+        ("zero on the sphere: shear A x (1 - a^3/r^3)", lambda x: jax.grad(P2)(x) * (1 - a**3 / r2(x) ** 1.5))]
+P2 = stf(2)
+for j in (1, 2, 3, 4):
+    p = stf(j)
+    gp = jax.grad(p)
+    chi = lambda x, p=p, j=j: p(x) / r2(x) ** ((2 * j + 1) / 2)
+    rows.append((f"j = {j}: grad psi_j [1 + (j-2)/(j+1) (a/r)^(2j-1)]",
+                 lambda x, gp=gp, j=j: gp(x) * (1 + (j - 2) / (j + 1) * (a * a / r2(x)) ** ((2 * j - 1) / 2))))
+    rows.append((f"j = {j}: x psi_j - r^2 grad psi_j/(2j+1) - j a^(2j+3)/((2j+1)(j+3)) grad chi_j",
+                 lambda x, p=p, gp=gp, chi=chi, j=j: x * p(x) - r2(x) * gp(x) / (2 * j + 1)
+                 - j * a ** (2 * j + 3) / ((2 * j + 1) * (j + 3)) * jax.grad(chi)(x)))
+    rows.append((f"j = {j}: (x × grad psi_j) [1 + (j-1)/(j+2) (a/r)^(2j+1)]",
+                 lambda x, gp=gp, j=j: jnp.cross(x, gp(x)) * (1 + (j - 1) / (j + 2) * (a * a / r2(x)) ** ((2 * j + 1) / 2))))
+    for l in (j,):                                   # zero on the sphere, every part of S of this degree
+        for nm, Vg in (("A", jax.grad(stf(l + 1))), ("B", lambda x, q=stf(l): jnp.cross(x, jax.grad(q)(x))),
+                       ("C", lambda x, q=stf(l - 1), l=l: x * q(x) - r2(x) * jax.grad(q)(x) / (2 * l - 1))):
+            rows.append((f"zero on the sphere, l = {l}, part {nm}",
+                         lambda x, Vg=Vg, l=l: Vg(x) * (1 - (a * a / r2(x)) ** ((2 * l + 1) / 2))))
+for name, V in rows:
+    size = max(float(jnp.linalg.norm(jnp.einsum("ijk,k->ij", jax.jacfwd(sym(V))(jnp.asarray(p)), jnp.asarray(p)))) for p in pts)
+    print(f"   {name:78s} {worst(V):.1e}   (unprojected {size:.1e};  |lap V| {float(jnp.linalg.norm(lap(V)(jnp.asarray(pts[0])))):.0e})")

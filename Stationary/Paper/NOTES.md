@@ -3118,3 +3118,33 @@ rank n, chi_n = psi_n / r^(2n+1), and d_(i V_j) = (d_i V_j + d_j V_i)/2:
    dilation (-> C delta_ij) and the shears (-> a constant).
 Checked for l = 1..4 with random tensors by automatic differentiation: Laplacian 1e-13 or below,
 closed forms to 1e-14, traces and powers of r as in the table.
+
+**The tangential part of the radial derivative on a sphere** (2026-12-29, author's question).
+Q_jl = P [x^i d_i d_(j V_l)] P on r = a, P the projector tangent to the sphere.  P is constant
+along a ray and each family is homogeneous, so Q = (l - 1) P dV P for a growing family and
+-(l + 2) P dV P for a decaying one.  With Y the harmonic of order j, Z_ab = D_<a D_b> Y and
+X_ab = D_(a eps_b)^c D_c Y on the unit sphere, P d_(i V_j) P is
+
+| family (harmonic order j) | P d_(i V_j) P |
+|---|---|
+| growing A, grad psi_j | r^(j-2) [Z - j(j-1)/2 Y gamma] |
+| decaying A, grad psi_j / (j r^(2j-1)) | r^-(j+1) [Z - j(j-1)/2 Y gamma] / j |
+| growing C, x psi_j - r^2 grad psi_j/(2j+1) | -r^j [Z - (j+1)(j+2)/2 Y gamma] / (2j+1) |
+| decaying C, grad chi_j | r^-(j+3) [Z - (j+1)(j+2)/2 Y gamma] |
+| growing B, x × grad psi_j | r^(j-1) X |
+| decaying B, x × grad chi_j | r^-(j+2) X |
+
+1. Single families with Q = 0: the constants, every linear field M x (d V is constant), b / r and
+   (x × b) / r^3 (their d_(i V_j) has a factor x in every term).
+2. Fields that vanish on the sphere, S_{iL} x^L (1 - (a/r)^(2l+1)): P dV P = 0 there for all of
+   them, and Q = (2l + 1) P dV_growing P.  Q = 0 only for b (1 - a/r) and (x × b)(1 - a^3/r^3):
+   the three translations and three rotations.  The dilation gives Q = 3 C gamma, the shears and
+   every l >= 2 a non-zero Q (the two tensor structures of the table are independent for j >= 2,
+   and parts of different l with the same j cannot cancel).
+3. All harmonic vectors outside the sphere with Q = 0: for each harmonic of order j >= 2 three
+   combinations, grad psi_j [1 + (j-2)/(j+1) (a/r)^(2j-1)],
+   x psi_j - r^2 grad psi_j/(2j+1) - j a^(2j+3)/((2j+1)(j+3)) grad chi_j and
+   (x × grad psi_j)[1 + (j-1)/(j+2) (a/r)^(2j+1)]; for j = 1 five (b, b/r, x × b, (x × b)/r^3 and
+   the second combination); for j = 0 the dilation.
+Checked on six points of the sphere r = 1.7 for j = 1..4 (second part of the script): the listed
+ones vanish to 1e-13, the others are of order one.
