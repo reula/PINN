@@ -6883,6 +6883,43 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    0.79, 0.44 against 0.88, 0.40, 0.18): there the second term also takes up something that is not the
    overtone. So: horizon consistent with Schwarzschild's two modes at the per cent level; wave consistent at
    r = 3 and 5 away from the pulse, 4 to 7 % low in frequency farther out, where also less of it is left.
+39. **29 Dec 18:40 UTC, THE SECOND OVERTONE (the user: "can we add a second overtone?").** `tools/plot_ax_qnm_clock.py
+   ... --two_modes OUT3.png --overtones 2`: fundamental + first + second overtone (M omega = 0.30105 - 0.47828 i),
+   three frequencies fixed, six amplitudes, in each quantity's Killing time; the fundamental refitted beside the two
+   fixed overtones (eight numbers). Plot `plots/2026-12-29/qnm_three_modes_single_hole_to_t43.png` (long soft run,
+   row 120; the last panel keeps only the refits with at least 1.1 periods and errors below 5 % in frequency and
+   25 % in decay). Misfit = rms of network minus fit over the largest fitted value:
+
+   | quantity | fit from t = | periods | fundamental alone | + first overtone | + second overtone | amplitudes at the start, first / second overtone over fundamental | fundamental refitted beside both overtones, against the mode (frequency, decay) |
+   |---|---|---|---|---|---|---|---|
+   | horizon roundness | 12.83 (first extremum) | 1.73 | 0.096 | 0.013 | 0.010 | 0.70 / 0.61 | -0.7 +- 1.2 %, -2.7 +- 5.0 % |
+   | horizon roundness | 16 | 1.57 | 0.038 | 0.013 | 0.011 | 0.27 / 0.25 | +0.2 +- 1.7 %, -9 +- 6 % |
+   | r Psi_4, r = 3 | 8.0 (main pulse) | 2.02 | 0.057 | 0.014 | 0.003 | 2.33 / 2.33 | +0.2 +- 1.0 %, -3.0 +- 6.0 % |
+   | r Psi_4, r = 3 | 12.67 (midway) | 1.76 | 0.098 | 0.016 | 0.008 | 1.08 / 0.47 | +3.6 +- 0.7 %, +7.2 +- 2.4 % |
+   | r Psi_4, r = 5 | 10.92 (main pulse) | 1.86 | 0.046 | 0.018 | 0.004 | 2.23 / 1.77 | -1.1 +- 0.7 %, +3.6 +- 4.1 % |
+   | r Psi_4, r = 5 | 15.25 (midway) | 1.61 | 0.090 | 0.012 | 0.009 | 1.22 / 0.60 | +1.2 +- 1.2 %, +9.9 +- 3.7 % |
+   | r Psi_4, r = 8 | 14.92 (main pulse) | 1.63 | 0.044 | 0.024 | 0.010 | 2.27 / 1.57 | -5.0 +- 2.0 %, +6 +- 12 % |
+   | r Psi_4, r = 12 | 19.75 (main pulse) | 1.35 | 0.047 | 0.026 | 0.009 | 2.27 / 1.93 | -3.8 +- 2.7 %, +31 +- 30 % |
+   | r Psi_4, r = 16 | 24.25 (main pulse) | 1.09 | 0.045 | 0.026 | 0.008 | 2.11 / 1.54 | not constrained |
+   | r Psi_4, r = 20 | 28.42 (main pulse) | 0.85 | 0.040 | 0.028 | 0.004 | 2.43 / 1.98 | not constrained |
+
+   (The later starts - trough, horizon from t = 20 - are printed by the tool; there the overtones have died
+   and eight numbers are not constrained: e.g. horizon from t = 20, decay -51 +- 10 %.) RESULT. (a) FROM THE MAIN
+   PULSE ITSELF THE WAVE IS THE THREE SCHWARZSCHILD MODES: misfit 0.3 to 0.4 % of the amplitude at r = 3 and 5 over
+   two periods (two modes: 1.4 to 1.8 %; one free sinusoid: 1.2 to 2.0 %), 0.4 to 1.0 % at r = 8 to 20. (b) The
+   refitted fundamental at r = 3 and 5 from the main pulse is the mode: +0.2 +- 1.0 % and -1.1 +- 0.7 % in
+   frequency, -3 +- 6 % and +4 +- 4 % in decay - item 38's deficit there (6 to 9 % low) was the missing second
+   overtone. At r = 8 and 12 it stays 4 to 5 % low (two sigmas) with the decay not constrained; at r = 16, 20
+   nothing is constrained (one period or less for eight numbers). (c) The same excitation on every sphere: at the
+   main pulse the first overtone is 2.1 to 2.4 times the fundamental on all six spheres, the second 1.5 to 2.3
+   times. (d) At r = 3 the first overtone's share then falls as it must: 2.33, 1.08, 0.41 at the main pulse,
+   midway, trough against 2.33, 1.00, 0.43 from exp(-(0.274 - 0.089) du / M); the second: 2.33, 0.47 against 2.33,
+   0.39. At r = 5 less well (2.23, 1.22, 0.71 against 2.23, 1.02, 0.46), at r = 8 and 12 not (2.27, 2.58; 2.27,
+   2.41). (e) The horizon gains little from the third mode (1.3 % to 1.0 %; refit -0.7 +- 1.2 %, -2.7 +- 5.0 %): its
+   fit starts 5 units after the wave's main pulse leaves r = 3, when the second overtone is gone. CAVEAT: six
+   amplitudes on two periods of a smooth curve fit much; the tests with meaning are (b), (c), (d). They hold at
+   r = 3 and 5 and fail gradually outward, as every other measure of this run does (energy balance, ingoing
+   signal).
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

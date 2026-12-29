@@ -1162,3 +1162,8 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    first extremum, refitted fundamental = Schwarzschild's to 1 % / 3 %, overtone share decays as predicted - the
    slower decay of items 30 - 33 was the overtone. WAVE: the same at r = 3, 5 away from the main pulse (frequency
    to 2 %); r = 8, 12 stay 4 to 7 % low; from the main pulse two modes are not enough; r = 16, 20 too short.
+116. (29 Dec, 18:40 UTC) README item 39: `--overtones 2`. With the second overtone the wave is fitted FROM THE MAIN
+   PULSE to 0.3 - 0.4 % (r = 3, 5) and 0.4 - 1.0 % (r = 8 - 20) with all three frequencies fixed; refitted
+   fundamental at r = 3, 5 = the mode (+0.2 +- 1.0 %, -1.1 +- 0.7 %); overtone / fundamental 2.1 - 2.4 and 1.5 - 2.3
+   on every sphere at the pulse; the first overtone's share decays as predicted at r = 3. r = 8, 12: fundamental
+   4 - 5 % low; r = 16, 20 not constrained. Horizon: third mode adds little.
