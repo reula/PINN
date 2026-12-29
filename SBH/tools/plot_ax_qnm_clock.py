@@ -4,6 +4,7 @@ gauges use different times." - "add the clocks or use proper time along horizon 
 
     python tools/plot_ax_qnm_clock.py OUT.png "LABEL=RUN/geom.npz" --clocks RUN/clocks.npz --mass M
            [--t0 16,20] [--plot_t0 20] [--plot_r 5] [--waves OUT2.png [--waves_delay D]]
+           [--two_modes OUT3.png [--hor_t0 12.83,16,20]]
 
 geom.npz: the full evaluation of `sing_ax.py --eval_geom` (t, c_polar, c_equator, psi4_modes, psi4_r); clocks.npz:
 the same run and times with `--clock_only` (m_irr, hor_kappa, hor_w, sph_gtt, sph_area); a full evaluation made
@@ -35,6 +36,12 @@ retarded time, fitted from the trough that follows the main pulse (+ D) to the e
 phase fitted and (where at least half a period is left) the free fit, and under each panel network minus fit as a
 fraction of the largest value. Printed for every sphere: the misfits, the free fit's M omega with its error, and
 the free fit with the start moved by -1 and by +1.
+--two_modes OUT3.png [--hor_t0 12.83,16,20]: the fundamental mode PLUS ITS FIRST OVERTONE (M omega = 0.34671 -
+0.27392 i), both frequencies fixed, four amplitudes fitted, in each quantity's Killing time: the horizon's
+roundness from each time of --hor_t0, r Psi_4 (l = 2) on every sphere from its main pulse, from midway and from
+the trough after it. Figure: the earliest start of each quantity - network, fundamental alone, the pair, the
+overtone's part, residuals under each panel - and a last panel with the FUNDAMENTAL REFITTED (frequency and decay
+free) beside the fixed overtone, with one-sigma error bars, against the mode. Printed: the table of all starts.
 """
 import sys
 import textwrap
@@ -210,6 +217,115 @@ if "--waves" in args:
                   fontsize=11, y=0.925)
     figw.savefig(wout, dpi=105, bbox_inches="tight")
     print("wrote", wout)
+
+# ---- --two_modes: the fundamental mode and its first overtone, both frequencies fixed ----
+W1R, W1I = 0.34671 / M, 0.27392 / M                        # l = 2, n = 1 of Schwarzschild
+
+
+def basis2(x, wr, wi):
+    """columns: the mode (wr, wi) and the first overtone, cosine and sine each, all from x[0]"""
+    return np.concatenate([basis(x, wr, wi), basis(x, W1R, W1I)], axis=1)
+
+
+def fit_two(x, y):
+    """y(x) fitted from x[0] -> dict: m1 = misfit of the fundamental alone, m2 = of fundamental + overtone (both fixed,
+    four amplitudes), c2 its coefficients, a0, a1 = the two modes' amplitudes at x[0]; and with the FUNDAMENTAL'S
+    frequency and decay free beside the fixed overtone (six numbers): wr, wi, their one-sigma errors, misfit m3."""
+    amax = np.abs(y).max()
+    c1 = np.linalg.lstsq(basis(x, WR, WI), y, rcond=None)[0]
+    A = basis2(x, WR, WI)
+    c2 = np.linalg.lstsq(A, y, rcond=None)[0]
+    res = lambda p: y - basis2(x, *p) @ np.linalg.lstsq(basis2(x, *p), y, rcond=None)[0]
+    best = min((least_squares(res, [a_, b_]) for a_ in (0.9 * WR, WR, 1.1 * WR) for b_ in (0.7 * WI, WI, 1.3 * WI)),
+               key=lambda o: o.cost)
+    c3 = np.linalg.lstsq(basis2(x, *best.x), y, rcond=None)[0]
+    p0 = np.r_[best.x, c3]
+    model = lambda p: basis2(x, p[0], p[1]) @ p[2:]
+    J = np.stack([(model(p0 + h) - model(p0 - h)) / (2 * np.linalg.norm(h))
+                  for h in np.diag(1e-6 * np.maximum(np.abs(p0), 1e-6))], axis=1)
+    r = y - model(p0)
+    rho = np.array([np.sum(r[:-j] * r[j:]) for j in range(1, len(r) // 2)]) / np.sum(r * r)
+    tau = 1 + 2 * np.sum(rho[:np.argmax(rho <= 0) if np.any(rho <= 0) else len(rho)])
+    cov = np.sum(r * r) / max(len(r) - 6, 1) * tau * np.linalg.pinv(J.T @ J)
+    rms = lambda v: np.sqrt(np.mean(v ** 2)) / amax
+    return dict(m1=rms(y - basis(x, WR, WI) @ c1), m2=rms(y - A @ c2), c1=c1, c2=c2, a0=np.hypot(*c2[:2]), a1=np.hypot(*c2[2:]),
+                wr=best.x[0], wi=best.x[1], ewr=np.sqrt(cov[0, 0]), ewi=np.sqrt(cov[1, 1]), m3=rms(r))
+
+
+if "--two_modes" in args:
+    tout = opt("--two_modes", None)
+    hstarts = [float(v_) for v_ in opt("--hor_t0", "12.83,16,20").split(",")]
+    print("--two_modes: fundamental (M omega = 0.37367 - 0.08896 i) + first overtone (0.34671 - 0.27392 i), both fixed, "
+          "in each quantity's Killing time")
+    print("  quantity | fit from t = (what) | periods | misfit: fundamental alone / + overtone / one sinusoid all free | "
+          "overtone / fundamental amplitude at the start | fundamental refitted beside the fixed overtone: M omega (one sigma), "
+          "against the mode | its misfit")
+    cases = []                                             # (quantity index, list of (what, i0))
+    y0 = quant[0][1]
+    cases.append((0, [(f"t = {h:g}", int(np.argmin(np.abs(t - h)))) for h in hstarts]))
+    for j, r in enumerate(PR):
+        y = quant[j + 1][1]
+        ip = int(np.argmax(np.where(t >= 6, y, -np.inf)))
+        itr = ip + int(np.argmin(y[ip:]))
+        cases.append((j + 1, [("main pulse", ip), ("midway", (ip + itr) // 2), ("trough", itr)]))
+    figt = plt.figure(figsize=(25, 13))
+    gs = figt.add_gridspec(5, 4, height_ratios=[3, 1.2, 0.55, 3, 1.2], hspace=0.12, wspace=0.24)
+    summary = []
+    for n_, (q, lst) in enumerate(cases):
+        name, y, clk, r = quant[q]
+        for m_, (what, i0) in enumerate(lst):
+            s = np.arange(len(t)) >= i0
+            left = (clk[-1] - clk[i0]) / PERIOD
+            F2 = fit_two(clk[s], y[s])
+            one = fit(clk[s], y[s])[1]
+            print(f"  {name} | {t[i0]:.2f} ({what}) | {left:.2f} | {F2['m1']:.3f} / {F2['m2']:.3f} / {one[3]:.3f} | "
+                  f"{F2['a1'] / F2['a0']:.2f} | ({F2['wr'] * M:.4f} +- {F2['ewr'] * M:.4f}) - ({F2['wi'] * M:.4f} +- {F2['ewi'] * M:.4f}) i, "
+                  f"{100 * (F2['wr'] / WR - 1):+.1f} +- {100 * F2['ewr'] / WR:.1f} %, {100 * (F2['wi'] / WI - 1):+.1f} +- "
+                  f"{100 * F2['ewi'] / WI:.1f} % | {F2['m3']:.3f}")
+            summary.append((q, name, F2, left, m_))
+            if m_ == 0:                                     # drawn: the earliest start
+                x = clk - clk[i0] + t[i0]
+                a0 = figt.add_subplot(gs[3 * (n_ // 4), n_ % 4])
+                a1 = figt.add_subplot(gs[3 * (n_ // 4) + 1, n_ % 4], sharex=a0)
+                a0.tick_params(labelbottom=False)
+                a0.plot(x, y, "k", lw=1.6, label="network")
+                a0.plot(x[s], basis(clk[s], WR, WI) @ F2["c1"], ":", color="C3", lw=1.8,
+                        label=f"fundamental alone: misfit {F2['m1']:.3f}")
+                a0.plot(x[s], basis2(clk[s], WR, WI) @ F2["c2"], "--", color="C0", lw=1.4,
+                        label=f"fundamental + first overtone: misfit {F2['m2']:.3f}")
+                a0.plot(x[s], basis(clk[s], W1R, W1I) @ F2["c2"][2:], "-", color="C2", lw=0.9, label="the overtone's part of that fit")
+                a1.plot(x[s], (y[s] - basis(clk[s], WR, WI) @ F2["c1"]) / np.abs(y[s]).max(), color="C3", lw=1.2)
+                a1.plot(x[s], (y[s] - basis2(clk[s], WR, WI) @ F2["c2"]) / np.abs(y[s]).max(), color="C0", lw=1.2)
+                for a_ in (a0, a1):
+                    a_.axhline(0, color="k", lw=0.5)
+                    a_.grid(alpha=0.3)
+                a0.axvline(x[i0], color="gray", lw=0.8, ls="--")
+                lim = np.abs(y[s]).max()
+                a0.set(xlim=(x[max(i0 - 40, 0)], x[-1]), ylim=(-1.25 * lim, 1.9 * lim), ylabel=name,
+                       title=f"{name.split(',')[0] if q == 0 else 'r = %g' % r}: fitted from t = {t[i0]:.1f} ({what}), {left:.2f} periods")
+                a0.legend(fontsize=8, loc="upper right")
+                a1.set(xlabel="Killing time of the quantity (equal to t at the fit's start)", ylabel="(network - fit)\n/ largest value")
+    a_ = figt.add_subplot(gs[3:, 3])                       # the fundamental refitted beside the fixed overtone
+    cq = ["k"] + [f"C{j}" for j in range(len(PR))]
+    for q, name, F2, left, m_ in summary:                  # only fits with at least 1.1 periods: the others are not constrained
+        if left < 1.1:
+            continue
+        a_.errorbar(F2["wr"] * M, F2["wi"] * M, xerr=F2["ewr"] * M, yerr=F2["ewi"] * M, fmt="o" if q == 0 else ["o", "s", "^"][m_],
+                    color=cq[q], mfc=cq[q] if m_ == 0 else "none", capsize=3,
+                    label=name if m_ == 0 else None)
+    a_.plot([], [], "o", color="gray", label="sphere: fit from the main pulse")
+    a_.plot([], [], "s", color="gray", mfc="none", label="sphere: from midway to the trough")
+    a_.plot([], [], "^", color="gray", mfc="none", label="sphere: from the trough")
+    a_.plot([], [], "o", color="k", mfc="none", label="horizon: later starts (hollow)")
+    a_.plot(0.37367, 0.08896, "*", color="C3", ms=20, label="Schwarzschild l = 2 fundamental mode")
+    a_.set(xlabel="M omega, real part", ylabel="- M omega, imaginary part (decay)",
+           title="fundamental refitted (frequency, decay free) beside the fixed\novertone, one sigma; fits with at least 1.1 periods")
+    a_.legend(fontsize=7, loc="upper right")
+    a_.grid(alpha=0.3)
+    figt.suptitle("\n".join(textwrap.wrap(lab + f" - fundamental l = 2 mode plus first overtone of M = {M:g}, frequencies fixed, four amplitudes fitted", 190)),
+                  fontsize=11, y=0.925)
+    figt.savefig(tout, dpi=100, bbox_inches="tight")
+    print("wrote", tout)
 
 # ---- the figure ----
 fig, ax = plt.subplots(2, 2, figsize=(17, 11))

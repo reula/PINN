@@ -6836,6 +6836,53 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    at t = 0.25, 0.5011 at 1.5, 0.4597 at t = 4, i.e. -8 %; the runs from t = 0 keep it trained), and the single
    hole in flight (row 133, width 80, 71000 points per draw, mass trained: 1.10 at t = 8.75), which goes on as
    it is.
+38. **29 Dec 18:10 UTC, THE FIT WITH TWO MODES (the user: "Continue with the fit with two modes and show plots
+   and table").** `tools/plot_ax_qnm_clock.py ... --two_modes OUT3.png [--hor_t0 12.83,16,20]`: the l = 2
+   fundamental mode (M omega = 0.37367 - 0.08896 i) plus its first overtone (0.34671 - 0.27392 i), both
+   frequencies fixed, four amplitudes fitted, in each quantity's Killing time; and, as the test of the mode, the
+   FUNDAMENTAL REFITTED (frequency and decay free, six numbers) beside the fixed overtone, with one-sigma errors.
+   Plot `plots/2026-12-29/qnm_two_modes_single_hole_to_t43.png` (long soft run, row 120, M = 1.0195; panels: the
+   earliest start of each quantity with the overtone's part drawn alone and the residuals below; last panel: the
+   refitted fundamental of every fit with at least 1.1 periods against the mode).
+
+   | quantity | fit from t = | periods | misfit: fundamental alone | + overtone | one sinusoid, all free | overtone / fundamental amplitude at the start | fundamental refitted beside the overtone, against the mode (frequency, decay) |
+   |---|---|---|---|---|---|---|---|
+   | horizon roundness | 12.83 (first extremum) | 1.73 | 0.096 | 0.013 | 0.055 | 0.57 | +1.2 +- 0.8 %, +1.0 +- 2.6 % |
+   | horizon roundness | 16 | 1.57 | 0.038 | 0.013 | 0.017 | 0.32 | +0.9 +- 0.9 %, +1.8 +- 5.0 % |
+   | horizon roundness | 20 | 1.34 | 0.021 | 0.011 | 0.011 | 0.14 | -0.8 +- 1.4 %, -6.6 +- 5.2 % |
+   | r Psi_4, r = 3 | 8.0 (main pulse) | 2.02 | 0.057 | 0.014 | 0.020 | 1.23 | -6.4 +- 1.7 %, -6.2 +- 6.8 % |
+   | r Psi_4, r = 3 | 12.67 (midway) | 1.76 | 0.098 | 0.016 | 0.032 | 0.71 | -0.9 +- 1.9 %, -9.9 +- 8.5 % |
+   | r Psi_4, r = 3 | 17.33 (trough) | 1.50 | 0.027 | 0.008 | 0.016 | 0.40 | +1.7 +- 0.5 %, +9.8 +- 2.5 % |
+   | r Psi_4, r = 5 | 10.92 (main pulse) | 1.86 | 0.046 | 0.018 | 0.012 | 0.88 | -8.6 +- 1.8 %, +12.7 +- 5.8 % |
+   | r Psi_4, r = 5 | 15.25 (midway) | 1.61 | 0.090 | 0.012 | 0.021 | 0.79 | -2.1 +- 0.9 %, 0.0 +- 3.8 % |
+   | r Psi_4, r = 5 | 19.67 (trough) | 1.36 | 0.034 | 0.010 | 0.013 | 0.44 | -0.1 +- 0.9 %, +11.4 +- 4.1 % |
+   | r Psi_4, r = 8 | 14.92 (main pulse) | 1.63 | 0.044 | 0.024 | 0.012 | 0.75 | -9.9 +- 1.7 %, +24 +- 5 % |
+   | r Psi_4, r = 8 | 18.67 (midway) | 1.42 | 0.091 | 0.024 | 0.022 | 0.98 | -6.0 +- 1.7 %, +7 +- 7 % |
+   | r Psi_4, r = 8 | 22.42 (trough) | 1.20 | 0.056 | 0.015 | 0.017 | 0.59 | -3.7 +- 2.1 %, +8 +- 10 % |
+   | r Psi_4, r = 12 | 19.75 (main pulse) | 1.35 | 0.047 | 0.026 | 0.014 | 0.75 | -12.1 +- 2.2 %, +31 +- 6 % |
+   | r Psi_4, r = 12 | 23.58 (midway) | 1.13 | 0.091 | 0.020 | 0.015 | 0.85 | -6.7 +- 2.4 %, +11 +- 14 % |
+   | r Psi_4, r = 12 | 27.42 (trough) | 0.91 | 0.052 | 0.012 | 0.016 | 0.65 | -5.0 +- 3.6 %, -35 +- 34 % |
+   | r Psi_4, r = 16 | 24.25 (main pulse) | 1.09 | 0.045 | 0.026 | 0.013 | 0.66 | not constrained (-20 %, +22 %) |
+   | r Psi_4, r = 20 | 28.42 (main pulse) | 0.85 | 0.040 | 0.028 | 0.021 | 0.36 | not constrained (-19 %, +31 %) |
+
+   (r = 16, 20 from midway and from the trough: 0.9 to 0.4 of a period, six numbers not constrained; printed by
+   the tool, not kept here.) RESULT. (a) THE HORIZON IS THE TWO MODES. From its first extremum on (1.7 periods)
+   the pair leaves 1.3 % where the fundamental alone leaves 9.6 %; the fundamental refitted beside the overtone
+   comes out at the Schwarzschild value, +1.2 +- 0.8 % in frequency and +1.0 +- 2.6 % in decay (from t = 16:
+   +0.9 +- 0.9 %, +1.8 +- 5.0 %); and the overtone's share falls with the start as the theory says, 0.57, 0.32,
+   0.14 against exp(-(0.274 - 0.089) dv / M) = 0.57, 0.34, 0.16. The "10 to 13 % slower decay" of items 30 to 33
+   was the overtone in a one-sinusoid fit, not the network. (Before t = 20 the horizon's Killing clock is known
+   to 3 to 10 % only; the fit from t = 20, where it is known to 2.5 %, gives -0.8 +- 1.4 %, -6.6 +- 5.2 %.)
+   (b) THE WAVE AT r = 3 AND 5, away from the main pulse (midway and trough): the pair leaves 0.8 to 1.6 %, the
+   refitted fundamental has the mode's frequency to 2 % (+1.7 +- 0.5, -0.9 +- 1.9, -0.1 +- 0.9, -2.1 +- 0.9 %)
+   and its decay within 10 to 11 % with errors of 2.5 to 8.5 %. (c) NOT the two modes: every fit FROM THE MAIN
+   PULSE (refitted fundamental 6 to 12 % low, the one free sinusoid fits better than the pair at r >= 5: 0.012
+   against 0.018 to 0.026) - the pulse itself holds more than two modes; and the wave at r = 8 and 12, where the
+   refitted fundamental stays 4 to 7 % low (two to three sigmas) at every start. In the wave the second term's
+   share does not fall as an overtone's would (r = 3: 1.23, 0.71, 0.40 against 1.23, 0.53, 0.23; r = 5: 0.88,
+   0.79, 0.44 against 0.88, 0.40, 0.18): there the second term also takes up something that is not the
+   overtone. So: horizon consistent with Schwarzschild's two modes at the per cent level; wave consistent at
+   r = 3 and 5 away from the pulse, 4 to 7 % low in frequency farther out, where also less of it is left.
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

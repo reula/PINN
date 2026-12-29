@@ -1157,3 +1157,8 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
 114. (29 Dec, 17:50 UTC) The user: "continue them" - all runs go on as they are (row 133 with its trained mass; the
    two-hole runs from t = 0 with theirs). Added the missing chained job for 8 x 60: 1612276 after 1611250 (120 GB).
    Row 133: job 1610210 reaches its 48 h at about 18:00 UTC, 1610211 (120 GB) takes over; 19 windows done.
+115. (29 Dec, 18:10 UTC) README item 38: `plot_ax_qnm_clock.py --two_modes` (fundamental + first overtone fixed,
+   in Killing time; fundamental refitted beside the overtone with errors). HORIZON: two modes to 1.3 % from its
+   first extremum, refitted fundamental = Schwarzschild's to 1 % / 3 %, overtone share decays as predicted - the
+   slower decay of items 30 - 33 was the overtone. WAVE: the same at r = 3, 5 away from the main pulse (frequency
+   to 2 %); r = 8, 12 stay 4 to 7 % low; from the main pulse two modes are not enough; r = 16, 20 too short.
