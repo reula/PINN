@@ -6794,6 +6794,40 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    already run and sound; "only allow it to grow" stops the downward wanderings but not the three runaways,
    which go up. (e) OPEN, put to the user: fix the mass in the single-hole stage (no new code), or keep it
    trained with the handed-over rate removed and a bound of a per cent or two (new code, short test runs).
+36. **29 Dec 17:30 UTC, the wave fits on every sphere and their errors (the user: "The outgoing wave fitting is
+   pretty much very well aligned with the data. Is it so? What will be the fitting error? Can you put the plot
+   for r=12 too? And for r=20?").** `tools/plot_ax_qnm_clock.py ... --waves OUT2.png [--waves_delay D]`: one
+   panel per sphere, r Psi_4 (l = 2) in the sphere's Killing retarded time, fitted from the trough that follows
+   the main pulse to t = 43 (the same phase of the wave on every sphere), and under each panel network minus
+   fit as a fraction of the largest fitted value; the table of fits now prints one-sigma errors of the free fit
+   (`free_errors`: least-squares covariance widened by the residual's correlation length, since the residual
+   is a smooth curve and not noise). Plot `plots/2026-12-29/qnm_waves_all_radii_single_hole_to_t43.png` (long
+   soft run, row 120):
+
+   | r | main pulse at t = | fit from (trough) | periods left | misfit, mode fixed | misfit, all free | free M omega, one sigma | against the mode | free fit with the start -1 / +1 |
+   |---|---|---|---|---|---|---|---|---|
+   | 3 | 8.0 | 17.3 | 1.50 | 0.027 | 0.016 | (0.359 +- 0.003) - (0.091 +- 0.002) i | -3.9 %, +2.0 % | 0.354 - 0.093 i / 0.363 - 0.088 i |
+   | 5 | 10.9 | 19.7 | 1.36 | 0.034 | 0.013 | (0.354 +- 0.003) - (0.101 +- 0.002) i | -5.1 %, +13 % | 0.351 - 0.102 i / 0.357 - 0.098 i |
+   | 8 | 14.9 | 22.4 | 1.20 | 0.056 | 0.017 | (0.344 +- 0.004) - (0.107 +- 0.003) i | -7.8 %, +21 % | 0.340 - 0.109 i / 0.348 - 0.106 i |
+   | 12 | 19.8 | 27.4 | 0.91 | 0.052 | 0.016 | (0.339 +- 0.006) - (0.111 +- 0.004) i | -9.2 %, +25 % | 0.340 - 0.111 i / 0.342 - 0.109 i |
+   | 16 | 24.3 | 31.8 | 0.65 | 0.055 | 0.010 | (0.318 +- 0.007) - (0.107 +- 0.003) i | -15 %, +20 % | 0.330 - 0.108 i / 0.304 - 0.109 i |
+   | 20 | 28.4 | 36.1 | 0.41 | 0.043 | (0.002) | not constrained: 0.354 - 0.137 i | | not drawn |
+
+   (misfit = rms of network minus fit over the largest fitted value). (a) To the eye the fixed mode lies on the
+   network's wave on every sphere; in numbers it leaves 3 to 6 % of the amplitude, and what it leaves is not
+   noise: -13 to -22 % at the fit's first point and an oscillation of +-5 % after it, the same shape on every
+   sphere. (b) The free fit leaves 1 to 2 % and its M omega is 4 to 9 % below the mode's frequency with a decay
+   up to 25 % faster, the more the farther out (r = 3 to 12), by 5 to 6 formal sigmas; moving the start by one
+   unit of time moves it by about one sigma. At r = 16 (0.65 of a period) the start moves it by two sigmas: not
+   to be trusted; at r = 20 (0.41) a free fit is not constrained and is not drawn. (c) TRIAL (in coordinate time,
+   not in the tool yet): the fundamental mode PLUS ITS FIRST OVERTONE (M omega = 0.3467 - 0.2739 i), both
+   frequencies fixed, four amplitudes free - as many numbers as the free fit: misfit from the trough 0.008 (r = 3),
+   0.010 (5), 0.016 (8), 0.012 (12), 0.013 (16), i.e. as good as or better than the free fit; and FROM THE MAIN
+   PULSE ITSELF (two periods at r = 3) 0.014, 0.017, 0.024, 0.026, 0.026, 0.027 (r = 20), where the fundamental
+   alone leaves 0.04 to 0.06. So the lower frequency and faster decay of the one-sinusoid fit are what a first
+   overtone does to it (lower frequency, three times the decay), not a wrong mode in the network: the network's
+   wave is the two Schwarzschild modes to 1 to 3 % of its amplitude from the pulse on. Caveat: any second
+   decaying term takes up part of a transient; the test with meaning is that the SAME pair fits every sphere.
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

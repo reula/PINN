@@ -1145,3 +1145,9 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    window to window: runaway in hard windows (2.6, breaks) and width 80 (1.33, 1.10 so far). Item 31's "the mass
    moves the gauge" was wrong. `tools/plot_ax_template_mass.py`. WAITING for the user: fixed mass for the
    single-hole stage, or trained without the handed-over rate and with a bound (short tests).
+112. (29 Dec, 17:30 UTC) README item 36: `plot_ax_qnm_clock.py --waves` (all six spheres, fits from the trough
+   after the main pulse, residual panels, one-sigma errors). Fixed mode: 3 to 6 % misfit, systematic; free fit
+   4 to 9 % low in frequency, up to 25 % fast in decay, growing outward (r = 16, 20 too short). TRIAL: the
+   fundamental + first overtone with fixed frequencies fits every sphere to 1 to 3 % even from the main pulse:
+   the deviation is the overtone. To do if the user wants it: the two-mode fit in the tool, in Killing time,
+   also for the horizon's roundness.

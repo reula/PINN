@@ -3,7 +3,7 @@ coordinate time (2026-12-29; the user: "On the quasinormal mode fit have you use
 gauges use different times." - "add the clocks or use proper time along horizon and outer surface. Then redo the fit.").
 
     python tools/plot_ax_qnm_clock.py OUT.png "LABEL=RUN/geom.npz" --clocks RUN/clocks.npz --mass M
-           [--t0 16,20] [--plot_t0 20] [--plot_r 5]
+           [--t0 16,20] [--plot_t0 20] [--plot_r 5] [--waves OUT2.png [--waves_delay D]]
 
 geom.npz: the full evaluation of `sing_ax.py --eval_geom` (t, c_polar, c_equator, psi4_modes, psi4_r); clocks.npz:
 the same run and times with `--clock_only` (m_irr, hor_kappa, hor_w, sph_gtt, sph_area); a full evaluation made
@@ -28,7 +28,13 @@ against its clock. Fixed: the mode with amplitude and phase free; free: frequenc
 Panels: (1) the clocks' rates against t; (2) the horizon's roundness against its Killing time with the two fits from
 --plot_t0; (3) r Psi_4 (l = 2) at --plot_r against its Killing retarded time, same; (4) the fitted M omega of every
 quantity in the complex plane, in coordinate time (hollow) and in Killing time (filled), and the mode (star).
-Printed: the clocks' rates and the table of all fits.
+Printed: the clocks' rates and the table of all fits, with the one-sigma errors of the free fit (free_errors: the
+least-squares covariance, widened by the residual's correlation length).
+--waves OUT2.png [--waves_delay D]: a second figure, one panel per sphere: r Psi_4 (l = 2) in the sphere's Killing
+retarded time, fitted from the trough that follows the main pulse (+ D) to the end, the mode with amplitude and
+phase fitted and (where at least half a period is left) the free fit, and under each panel network minus fit as a
+fraction of the largest value. Printed for every sphere: the misfits, the free fit's M omega with its error, and
+the free fit with the start moved by -1 and by +1.
 """
 import sys
 import textwrap
@@ -119,6 +125,23 @@ def fit(x, y):
     return (cfix, np.sqrt(np.mean((y - A @ cfix) ** 2)) / amax), (best.x[0], best.x[1], cfree, np.sqrt(np.mean(best.fun ** 2)) / amax)
 
 
+def free_errors(x, y, wr, wi):
+    """One-sigma errors of (wr, wi) of the free fit: the least-squares covariance sigma^2 (J^T J)^-1 of the four
+    parameters, sigma^2 the residual's variance, multiplied by the residual's integrated correlation length in
+    samples (the residual is a smooth curve, not noise: neighbouring samples are not independent)."""
+    c = np.linalg.lstsq(basis(x, wr, wi), y, rcond=None)[0]
+    p0 = np.array([wr, wi, c[0], c[1]])
+    model = lambda p: basis(x, p[0], p[1]) @ p[2:]
+    J = np.stack([(model(p0 + h) - model(p0 - h)) / (2 * np.linalg.norm(h))
+                  for h in np.diag(1e-6 * np.maximum(np.abs(p0), 1e-6))], axis=1)
+    r = y - model(p0)
+    rho = np.array([np.sum(r[:-j] * r[j:]) for j in range(1, len(r) // 2)]) / np.sum(r * r)
+    stop = np.argmax(rho <= 0) if np.any(rho <= 0) else len(rho)
+    tau = 1 + 2 * np.sum(rho[:stop])
+    cov = np.sum(r * r) / max(len(r) - 4, 1) * tau * np.linalg.inv(J.T @ J)
+    return np.sqrt(cov[0, 0]), np.sqrt(cov[1, 1])
+
+
 quant = [("horizon, C_polar / C_equator - 1", g["c_polar"][k, 0] / g["c_equator"][k, 0] - 1, v, 0.0)]
 for j, r in enumerate(PR):
     quant.append((f"r Psi_4 (l = 2) at r = {r:g}", r * g["psi4_modes"][k, j, 0].real, u[:, j], float(r)))
@@ -135,7 +158,58 @@ for q, (name, y, clk, r) in enumerate(quant):
         print(f"  {name}, t >= {ts + r:g} ({(t[-1] - ts - r) / PERIOD:.2f}) | {a[0][1]:.3f} -> {b[0][1]:.3f} | "
               f"{a[1][0] * M:.4f} - {a[1][1] * M:.4f} i ({100 * (a[1][0] / WR - 1):+.1f} %, {100 * (a[1][1] / WI - 1):+.1f} %) -> "
               f"{b[1][0] * M:.4f} - {b[1][1] * M:.4f} i ({100 * (b[1][0] / WR - 1):+.1f} %, {100 * (b[1][1] / WI - 1):+.1f} %); "
-              f"free fits' misfit {a[1][3]:.3f} -> {b[1][3]:.3f}")
+              f"free fits' misfit {a[1][3]:.3f} -> {b[1][3]:.3f}; one sigma in Killing time: +- "
+              + "{:.1f} %, +- {:.1f} %".format(*(100 * e / w0 for e, w0 in zip(free_errors(clk[s], y[s], b[1][0], b[1][1]), (WR, WI)))))
+
+# ---- --waves: the outgoing wave on every sphere with its fits and their residuals ----
+if "--waves" in args:
+    wout, delay = opt("--waves", None), float(opt("--waves_delay", "0"))
+    figw = plt.figure(figsize=(21, 12.5))
+    gs = figw.add_gridspec(5, 3, height_ratios=[3, 1.2, 0.55, 3, 1.2], hspace=0.12, wspace=0.22)
+    print(f"--waves: r Psi_4 (l = 2) on every sphere in its Killing retarded time, fitted from the trough that follows the "
+          f"main pulse{f' + {delay:g}' if delay else ''}; errors: one sigma (correlated residual), and the change with the start moved by -1 / +1")
+    for j, r in enumerate(PR):
+        name, y, clk, _ = quant[j + 1]
+        ip = np.argmax(np.where(t >= 6, y, -np.inf))                      # the main pulse
+        itr = ip + np.argmin(y[ip:])                                       # the trough after it
+        i0 = np.argmin(np.abs(t - t[itr] - delay))
+        s = np.arange(len(t)) >= i0
+        left = (clk[-1] - clk[i0]) / PERIOD
+        (cfix, mfix), (wr, wi, cfree, mfree) = fit(clk[s], y[s])
+        ewr, ewi = free_errors(clk[s], y[s], wr, wi)
+        alt = [fit(clk[np.arange(len(t)) >= np.argmin(np.abs(t - t[i0] - d))], y[np.arange(len(t)) >= np.argmin(np.abs(t - t[i0] - d))])[1][:2]
+               for d in (-1.0, 1.0)]
+        print(f"  r = {r:g}: main pulse at t = {t[ip]:.2f}, trough at {t[itr]:.2f}, fit from t = {t[i0]:.2f}, {left:.2f} periods left | "
+              f"fixed mode: misfit {mfix:.3f} of the largest value | free: M omega = {wr * M:.4f} +- {ewr * M:.4f} - ({wi * M:.4f} +- "
+              f"{ewi * M:.4f}) i = ({100 * (wr / WR - 1):+.1f} +- {100 * ewr / WR:.1f} %, {100 * (wi / WI - 1):+.1f} +- {100 * ewi / WI:.1f} %), "
+              f"misfit {mfree:.3f}; start -1 / +1: " + " / ".join(f"{a_ * M:.4f} - {b_ * M:.4f} i" for a_, b_ in alt))
+        x = clk - clk[i0] + t[i0]
+        a0 = figw.add_subplot(gs[3 * (j // 3), j % 3])
+        a1 = figw.add_subplot(gs[3 * (j // 3) + 1, j % 3], sharex=a0)
+        a0.tick_params(labelbottom=False)
+        a0.plot(x, y, "k", lw=1.6, label="network")
+        a0.plot(x[s], basis(clk[s], WR, WI) @ cfix, ":", color="C3", lw=2.0,
+                label=f"l = 2 mode, amplitude and phase fitted: misfit {mfix:.3f}")
+        if left >= 0.5:                                                    # a free fit only where the data constrain it
+            a0.plot(x[s], basis(clk[s], wr, wi) @ cfree, "--", color="C0", lw=1.3,
+                    label=f"all free: M omega = ({wr * M:.3f} +- {ewr * M:.3f}) - ({wi * M:.3f} +- {ewi * M:.3f}) i")
+            a1.plot(x[s], (y[s] - basis(clk[s], wr, wi) @ cfree) / np.abs(y[s]).max(), color="C0", lw=1.2)
+        a1.plot(x[s], (y[s] - basis(clk[s], WR, WI) @ cfix) / np.abs(y[s]).max(), color="C3", lw=1.2)
+        a0.axhline(0, color="k", lw=0.5)
+        a1.axhline(0, color="k", lw=0.5)
+        a0.axvline(x[i0], color="gray", lw=0.8, ls="--")
+        lim = np.abs(y[np.arange(len(t)) >= ip]).max()
+        a0.set(xlim=(x[max(ip - 40, 0)], x[-1]), ylim=(-1.15 * lim, 1.9 * lim), ylabel=f"r Psi_4 (l = 2) at r = {r:g}",
+               title=f"r = {r:g}: fitted from t = {t[i0]:.1f} (dashed line), {left:.2f} of a period"
+                     + ("" if left >= 0.5 else ": no free fit"))
+        a0.legend(fontsize=8, loc="upper right")
+        a1.set(xlabel="Killing retarded time at the sphere (equal to t at the fit's start)", ylabel="(network - fit)\n/ largest value")
+        a0.grid(alpha=0.3)
+        a1.grid(alpha=0.3)
+    figw.suptitle("\n".join(textwrap.wrap(lab + f" - outgoing wave against the l = 2 mode of M = {M:g} (M omega = 0.374 - 0.089 i)", 170)),
+                  fontsize=11, y=0.925)
+    figw.savefig(wout, dpi=105, bbox_inches="tight")
+    print("wrote", wout)
 
 # ---- the figure ----
 fig, ax = plt.subplots(2, 2, figsize=(17, 11))
