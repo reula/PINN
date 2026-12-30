@@ -240,6 +240,19 @@ last block several times the best held loss marks the ones that matter (Paper/NO
 second-stage section, item 18).  In a `[qn] block` line, `first 0` with `step` near 1e-15 is the
 mark of the break.
 
+`--qn-noise-guard` (2026-12-30; default off) is the guard against that break.  Its cause: at the
+end of a second stage the gradient has three good digits, a line search backs off to a step of
+1e-15 that passes both Wolfe tests by rounding, and its pair (y = rounding of the gradient)
+multiplies the inverse Hessian by 1e12 to 1e15.  With the option each block measures the rounding
+of the loss and of the gradient once; a pair whose gradient difference is within 10 times that
+rounding does not update H, and a search with nothing left to resolve ends the block (next block:
+new sample, same H; three such blocks without gain stop the phase, which returns its best state).
+The block line then ends with `[noise <pairs kept out> eps_g/|g| <rounding of the gradient over
+its norm>]`.  Reproduced and tested on a noisy quadratic (`tests/test_qn_merged.py`); on the real
+stage the first 300 iterations are unchanged and the full run is job 1202787 (Paper/NOTES.md,
+second-stage section, item 19).  The Crunch option is `noise_guard`; `trace` (a list) collects one
+record per iteration.
+
 `--axis-floor s` (2026-12-11; default 0) moves every collocation point whose angle from the
 symmetry axis has sin < s onto that cone (the axis follows `--weyl-rotate-deg`).  For runs with the
 cylindrical gauge source, whose residual grows like 1/rho_cyl next to the axis for any network that

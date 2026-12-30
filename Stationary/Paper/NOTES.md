@@ -3172,6 +3172,69 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
      repaired code (the same commands; 84 and 105 minutes on one A30), which is the author's
      decision.
 
+19. **Why the inverse Hessian breaks at the end of a second stage, and a guard (2026-12-30;
+   the open point of item 18).**
+   - *The gradient has three good digits there.*  At the state of `ab_none_st2_rar_first_alpha`
+     saved at iteration 21000 (loss 3.2e-17 on a fresh sample, gradient norm 2.5e-9), moving
+     every parameter by a random 1e-16 of itself, one unit of rounding, changes the loss by
+     7e-8 of itself and the gradient by 1.7e-3 of its norm; by 1e-14: 2e-7 and 2.2e-3; by
+     1e-12: 1.9e-5 and 0.62, a real change.  So the gradient is known to 2e-3 of its norm and
+     no better.  (A reading, not measured term by term: the residual of the second stage,
+     6e-9, is the difference of terms of order one, so it carries a rounding of 1e-7 of
+     itself; the gradient is a sum of residual times derivative whose terms cancel at a
+     minimum while their rounding does not.)  Along -g the loss still follows its linear
+     prediction: 0.94 and 0.71 of it for predicted decreases of 1e-6 and 1e-4 of the loss.
+   - *What that does to the quasi-Newton step* (reproduced on a quadratic: 60 unknowns,
+     condition 1e6, a noise of 1e-9 added to the gradient and redrawn whenever a bit of x
+     changes, blocks of 100 iterations that carry H and move the minimum by 1e-7).  The
+     direction p = -H g amplifies the noise of g along the soft directions, and a line search
+     along it finds nothing: it backs off to a step of 1e-13 .. 1e-18.  There x does not move
+     within rounding, so (i) "f_new <= f + 1e-4 alpha g.p" holds because alpha g.p is below
+     the rounding of f, (ii) "|g_new.p| <= 0.9 |g.p|" holds because g_new is another draw of
+     the noise, and the search reports success.  The pair has |y| = the noise (1.1e-8 in the
+     toy, five such pairs in one block, at steps 3.7e-13, 2.5e-5, 1.2e-13, 1.4e-18, 5.3e-17)
+     and the update takes it: the norm of H goes from 2.7 to 1.8e12 in that block and to
+     2e14 in the next.  From then on no first trial is accepted, the steps are 1e-15 .. 1e-18,
+     and the loss rises (in the toy without bound; with 20 unknowns and condition 1e4 the same
+     happens in block 4).  The same marks as in the two -1/12 runs and the -1/24 run: one
+     tiny step, then `first 0`, steps of 1e-15, ten times the evaluations.
+   - *The guard* (Crunch option `noise_guard`, both copies; `train.py --qn-noise-guard`,
+     `cfg.qn_noise_guard`; default off).  At the start of each call the optimiser evaluates the
+     loss and the gradient once more at x (1 +- 4 units of rounding) and takes the differences
+     as the rounding of the loss, eps_f, and of the gradient, eps_g (one evaluation in about
+     250).  Then (a) a returned point without sufficient decrease, or one whose decrease is
+     within 2 eps_f and whose |y| < 10 eps_g, is a failed search: no step, no update, the call
+     returns (`stats['ls_failed']`); (b) a step that lowers the loss but has |y| < 10 eps_g is
+     taken and its update skipped.  In the trainer a call that returns this
+     way is status 3: the block is over, the next one runs on a new sample
+     ("[resample retry n] ... after the rounding-limited block") with the same H, which the
+     failed pair never touched; three such blocks in a row without any gain are a stall, the
+     phase stops and the best state is restored (item 18).  The block line gains
+     `[noise <pairs kept out> eps_g/|g| <the gradient's rounding over its norm>, search ended in
+     rounding]`.  A new option
+     `trace` (a list) receives one record per iteration (step, |s|, |y|, cosine, b, updated).
+   - *On the toy*: without the guard H reaches 7e15 and the loss overflows; with it, over 40
+     blocks, the norm of H stays below 22, every block returns to the floor (1e-18) and ends
+     after 30 to 90 iterations on a search with nothing left to resolve.
+   - *A first version was wrong and the short probe caught it* (job 1202780): it also asked
+     every pair for the curvature condition y.s >= (1 - c2) alpha |g.p| of a successful Wolfe
+     search.  At the start of a second stage every step ends at alphamax with the slope still
+     negative and misses it, and that pair is the one that tells H it is 4.6e4 times too small:
+     no update in 300 iterations, H = I, 1102 evaluations per block, loss 2.0247e-11,
+     2.0205e-11, 2.0206e-11.  The condition is gone; the noise alone decides.
+   - *Tests* (`tests/test_qn_merged.py`, three new, one of them at two values of eps; 49 quasi-Newton tests pass): the toy with
+     and without the guard; the guard changes nothing (bit for bit, one more evaluation) on a
+     clean quadratic; in the trainer a rounding-limited block hands on its H, the next block
+     runs on another sample, and three without gain stop the phase.
+   - *On the -1/12 second stage, first 300 iterations* (job 1202785, short partition, the paper
+     run's command plus the option; 32768 + 2048 + 2048 points per draw): loss 2.003472e-11,
+     1.984543e-11, 1.968858e-11 after blocks 1, 2, 3 (paper run: 2.0035e-11 and 1.967042e-11
+     after blocks 1 and 3), no pair kept out, first-pair factor 4.6e4, 116 s.  Far from the
+     rounding the guard is not felt.
+   - *Not yet shown*: the end of the stage.  Full run queued, job 1202787,
+     `ab_none_st2_rar_guard`; and the two runs of item 18 with only the restoration repaired,
+     jobs 1202776 (`ab_none_st2_rar_best`) and 1202777 (`ms_s2h_st2_rar_best`).
+
 ## Harmonic vector fields and their symmetrized derivative (2026-12-29, author's question; `scripts/check_vector_harmonics.py`)
 
 Flat background, Cartesian components.  Each component is a scalar harmonic function, so
