@@ -520,10 +520,8 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
                         returns there with stats['ls_failed'] = True (the
                         same x, g and H would fail again);
                         (b) a step that lowers the loss but has
-                        |y| < noise_factor eps_g, or ('wolfe') misses the
-                        curvature condition y.s >= (1 - c2) alpha |g.p| that
-                        a successful search guarantees, is taken and its
-                        update skipped (n_skip, stats['n_noise']).
+                        |y| < noise_factor eps_g is taken and its update
+                        skipped (n_skip, stats['n_noise']).
                         Default False.
         noise_factor  – the factor of noise_guard (default 10).
         collect_stats – if True (default), fill ``stats`` (costs two scalar
@@ -691,8 +689,12 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
                 # and of the gradient.  Not a step either.
                 ls_failed = True
                 break
-            curv_ok = (not y_is_noise) and (line_search != 'wolfe'
-                                            or ys >= (1.0 - c2) * float(alpha) * (-gp))
+            # Only the noise decides.  (A first version also asked for the Wolfe curvature
+            # condition y.s >= (1 - c2) alpha |g.p|; a step that ends at alphamax with the slope
+            # still negative misses it, and at the start of a second stage that is every step:
+            # the pair that tells H it is 1e4 times too small was thrown away, H stayed the
+            # identity and the run crawled at alphamax.  Probe 1202780.)
+            curv_ok = not y_is_noise
             if not curv_ok:
                 n_noise += 1
         ss = float(jnp.dot(s, s)) if (collect_stats or use_score) else float('nan')

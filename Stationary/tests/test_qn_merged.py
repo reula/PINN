@@ -415,14 +415,20 @@ def test_the_noise_guard_keeps_rounding_pairs_out_of_the_inverse_hessian():
     assert any(failed for _, _, _, failed in guarded), "no block ended on a rounding-limited search"
 
 
-def test_the_noise_guard_changes_nothing_far_from_the_rounding():
+@pytest.mark.parametrize("eps", [1e-2, 1e-4])
+def test_the_noise_guard_changes_nothing_far_from_the_rounding(eps):
+    """Also at eps = 1e-4, where the first step ends at alphamax with the slope still negative:
+    that pair misses the Wolfe curvature condition and is the one that tells H it is far too
+    small.  A first version of the guard asked for that condition and threw the pair away; the
+    -1/12 second stage then crawled at alphamax with H = I (probe 1202780)."""
     Crunch = _merged_crunch()
-    f, fg, _, n = _eps_quadratic(1e-2)
+    f, fg, _, n = _eps_quadratic(eps)
     opts = {"maxiter": 15, "gtol": 0.0, "initial_H": jnp.eye(n), "update_method": "ssbroyden2",
             "initial_scale": True, "line_search": "wolfe", "max_iter": 100, "scale_invariant": True}
     a = Crunch.minimize(f, fg, jnp.zeros(n) + 0.3, dict(opts))
     b = Crunch.minimize(f, fg, jnp.zeros(n) + 0.3, dict(opts, noise_guard=True))
     assert not b.stats["ls_failed"] and b.stats["n_noise"] == 0
+    assert b.stats["first_scale"] == a.stats["first_scale"] and b.stats["n_update"] == 15
     assert float(a.fun) == float(b.fun) and bool(jnp.all(a.x == b.x))
     assert b.njev == a.njev + 1, "the guard costs one loss+gradient per call (the rounding probe)"
 
