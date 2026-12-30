@@ -1598,10 +1598,11 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
                      f" ev {qn_evals}"
                      + (f" scale {qstats['first_scale']:.1e}" if qstats.get('first_scale', 1.0) != 1.0 else "")
                      + "]" if qstats and "alpha_med" in qstats else "")
-                  # --qn-noise-guard: the pairs kept out of H, the rounding of the gradient measured
-                  # at the block's start, and whether the block ended on a line search with nothing
-                  # left to resolve
-                  + (f"  [noise {qstats.get('n_noise', 0)} eps_g {qstats.get('eps_g', 0.0):.1e}"
+                  # --qn-noise-guard: the pairs kept out of H, the rounding of the gradient over its
+                  # norm at the block's start, and whether the block ended on a line search with
+                  # nothing left to resolve
+                  + (f"  [noise {qstats.get('n_noise', 0)} eps_g/|g| "
+                     f"{qstats.get('eps_g', 0.0) / (qstats.get('g_norm0') or float('nan')):.1e}"
                      f"{', search ended in rounding' if qstats.get('ls_failed') else ''}]"
                      if qstats and getattr(cfg, "qn_noise_guard", False) else "")
                   # the fraction this block gained on its own sample, and what the rule did with it

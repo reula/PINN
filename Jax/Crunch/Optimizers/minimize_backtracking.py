@@ -649,6 +649,7 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
     nit  = 0
     eps  = 1e-14
     eps_f = eps_g = 0.0
+    g_norm0 = float('nan')
     if noise_guard:
         # Rounding level of the loss and of the gradient here: the same point moved by 4 units
         # of rounding in every component, signs alternating.
@@ -656,6 +657,7 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
         _fp, _gp = fun_val_grad_c(x * (1.0 + 4.0 * float(jnp.finfo(x.dtype).eps) * _sg))
         eps_f = abs(float(_fp) - float(f))
         eps_g = float(jnp.linalg.norm(_gp - g))
+        g_norm0 = float(jnp.linalg.norm(g))
     n_update = n_skip = n_first = 0
     n_full = n_reset = 0
     h_scale = 1.0
@@ -794,7 +796,8 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
              "first_scale": float(first_scale), "alpha_first": alpha_first,
              "alpha_med": _median(alpha_hist),
              "alpha_min": min(alpha_hist) if alpha_hist else float('nan'),
-             "ls_failed": ls_failed, "n_noise": n_noise, "eps_f": eps_f, "eps_g": eps_g}
+             "ls_failed": ls_failed, "n_noise": n_noise, "eps_f": eps_f, "eps_g": eps_g,
+             "g_norm0": g_norm0}      # the gradient norm where eps_g was measured (noise_guard)
     if use_score:
         stats["mu_mean"] = float(sum(mu_hist) / len(mu_hist)) if mu_hist else float('nan')
 
