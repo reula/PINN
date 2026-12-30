@@ -6920,6 +6920,55 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
    amplitudes on two periods of a smooth curve fit much; the tests with meaning are (b), (c), (d). They hold at
    r = 3 and 5 and fail gradually outward, as every other measure of this run does (energy balance, ingoing
    signal).
+40. **30 Dec 14:00 UTC, state of the runs and THE REPORT UPDATED (the user: "How are we doing with the other
+   runs?", "Please update the report with the new fit").**
+   (a) THE RUNS FROM t = 0 (45500 points per draw each; plots `plots/2026-12-30/window_best_runs_from_t0.png`,
+   the loss inside the seventh and eighth window: `window6_runs_from_t0.png`, `window7_runs_from_t0.png`):
+
+   | run from t = 0 | points per draw | t = 0.25 | 0.5 | 0.75 | 1.0 | 1.25 | 1.5 | 1.75 | 2.0 | 2.25 | 2.5 |
+   |---|---|---|---|---|---|---|---|---|---|---|---|
+   | 6 layers x 60 (row 135) | 45500 | 2.82e-10 | 6.0e-10 | 5.2e-10 | 5.4e-10 | 1.08e-09 | 1.42e-09 | 1.94e-09 | 2.85e-09 | 1.66e-09 | 1.60e-09 at iteration 21500, in training |
+   | 8 layers x 60 (row 137) | 45500 | 2.05e-10 | 2.64e-10 | 2.31e-10 | 2.73e-10 | 5.9e-10 | 9.6e-10 | 1.25e-09 | 2.5e-09 at iteration 20500, in training | | |
+   | 6 layers x 80 (row 136, two tiles) | 45500 | 3.21e-10 | 3.17e-10 (rule, 23000) | 3.27e-10 | 3.40e-10 | 6.6e-10 | 1.21e-09 | 1.37e-09 | 4.5e-09 at iteration 8500, in training | | |
+   | old baseline, 6 layers x 60, 16000 iterations (row 112; its own held set of 2000 points) | 35500 | 6.2e-10 | 6.2e-10 | 5.1e-10 | 5.0e-10 | 1.09e-09 | 1.50e-09 | 2.80e-09 | 2.65e-09 | 2.14e-09 | 1.59e-09 |
+
+   The loss rises in every network from the window t = 1 to 1.25 on; the larger networks' advantage shrinks
+   from a factor 2 (to t = 1) to 1.4 - 1.5 at t = 1.75. 6 x 60 with the new points follows the old baseline
+   (lower by 1.3 to 1.4 times at t = 1.75 and 2.25, equal elsewhere). GEOMETRY of the finished windows
+   (`geom_two.sh`): each hole's irreducible mass 0.58336 - 0.58337 in all runs; proper distance between the
+   horizons 2.8267 - 2.8268 (t = 1.25), 2.6152 - 2.6153 (1.5), 2.4071 - 2.4073 (1.75) in the four runs; the
+   6 x 60 run has passed the merger: common horizon first found at t = 2.167 (3 times per window; old baseline
+   2.15 with 5), its mass at t = 2.25: 0.98437 in both. Hawking mass at r = 16: 1.0208 (all). The template
+   mass of the 8 x 60 run drifts up (0.5002 at t = 1, 0.5113 at 1.75, 0.519 at 2; the others 0.500 - 0.501): the
+   horizon masses do not follow it (the template mass is redundant, item 35); watched. Jobs: 6 x 60 reached its
+   48 h and its chained job 1611246 took over (13:59 UTC); 8 x 60 (1611248) reaches 48 h at about 17 UTC, then
+   1611249; host memory 41.7 GB / 44.3 GB after 48 h / 45 h (limit 64 GB), 6 x 80: 64.3 GB after 24.5 h (limit
+   160 GB; its log has an allocator warning at every held-loss check since the resume, the run goes on). THE
+   MINI REBOOTED AGAIN (30 Dec 00:04 local): the watcher was dead from 29 Dec 23:20 UTC to 30 Dec 13:55 UTC,
+   restarted (appending to its log).
+   (b) THE SINGLE HOLE WITH WIDTH 80 AND 71000 POINTS PER DRAW (row 133: 35500 more, uniform in the volume;
+   mass trained) FINISHED t = 11 (job 1610211, 12:29 UTC) and is graded against the same network with 35500
+   points per draw (row 130, re-evaluated to t = 11) and the 6 x 60 run (row 120); loss plot
+   `plots/2026-12-30/window_best_single_hole_width80_points.png`:
+
+   | single hole, t = 4 to 11 | points per draw | best held, windows 7 - 27 (min / median / max) | horizon mass at t = 11 | C_polar / C_equator - 1 at t = 11 | Hawking mass at r = 12 / 16 / 20, t = 11 | template mass at t = 11 |
+   |---|---|---|---|---|---|---|
+   | 6 layers x 60 (row 120) | 35500 | 7.5e-11 / 1.16e-10 / 2.9e-10 | 1.0194753 | +2.639e-03 | 1.018467 / 1.017220 / 1.016751 | 0.979 |
+   | 6 layers x 80 (row 130) | 35500 | 8.1e-11 / 1.40e-10 / 7.2e-10 | 1.0194668 | +2.639e-03 | 1.018410 / 1.017305 / 1.016318 | 1.49 |
+   | 6 layers x 80 + 35500 uniform (row 133) | 71000 | 7.7e-11 / 9.9e-11 / 2.0e-10 | 1.0194405 | +2.645e-03 | 1.018894 / 1.018183 / 1.017508 | 1.17 |
+
+   The extra points lower the outer mass deficit (M_ADM 1.020149) by a third at r = 20 (2.6e-03 against 3.8e-03
+   at t = 11; 1.1e-03 against 1.7e-03 at t = 7) and by 28 % at r = 12: they help, they do not cure. Horizon
+   shape and r Psi_4 (l = 2; -0.0084 / -0.0088 / -0.0090 at r = 8, t = 11) are the same; its horizon mass falls
+   3e-05 from t = 9 to 11 (the others 1e-05).
+   (c) THE REPORT: `docs/head_on_report_2026-12-30.pdf` (source and figures in `docs/head_on_report_2026-12-30/`,
+   14 pages) replaces the report of 18 Dec, which is kept. It drops everything that came from runs with 4000
+   iterations per window and brings the state of today: set-up (two point distributions, the window rule), the
+   two-hole stage (the table above, horizons through the merger), the single hole to t = 43 (loss, horizon
+   mass and shape, Psi_4, energy balance), a section on the ring-down fits (the clocks, one mode, two modes,
+   three modes: items 33, 36, 38, 39), the template mass and the decision of item 37, the errors that remain,
+   what runs. Figures are copies of the plots of 27 - 30 Dec. Compile: `pdflatex head_on_report.tex` twice in
+   its folder.
 **What followed the plan below.** `--eval_geom` after each job to find the first time with a common horizon; then the single-hole
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.

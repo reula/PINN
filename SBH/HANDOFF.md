@@ -1167,3 +1167,13 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    fundamental at r = 3, 5 = the mode (+0.2 +- 1.0 %, -1.1 +- 0.7 %); overtone / fundamental 2.1 - 2.4 and 1.5 - 2.3
    on every sphere at the pulse; the first overtone's share decays as predicted at r = 3. r = 8, 12: fundamental
    4 - 5 % low; r = 16, 20 not constrained. Horizon: third mode adds little.
+117. (30 Dec, 14:00 UTC) README item 40. Runs from t = 0: 6 x 60 at window 9 (t = 2.5; common horizon found, same
+   as the old baseline's), 8 x 60 and 6 x 80 in window 7 (t = 2); loss rises from t = 1 in all, larger networks
+   1.4 - 1.5 times lower at t = 1.75. Chains: 6 x 60 on 1611246 (then 1611247); 8 x 60 on 1611248 until about
+   17 UTC, then 1611249, 1611250, 1612276; 6 x 80 on 1611854 (160 GB), then 1611855, 1611856. Row 133 (single
+   hole 6 x 80, 71000 points) FINISHED t = 11 and graded: outer mass deficit a third smaller, nothing else
+   changes. REPORT UPDATED on the user's request: `docs/head_on_report_2026-12-30.pdf` (tex + figs beside it; the
+   18 Dec report is kept) with the ring-down fits. The mini rebooted again in the night; watcher restarted
+   (`~/.local/share/sbh_helpers/watch_cx_runs.sh`, appends to its log) - CHECK IT IS ALIVE at the start of a
+   session. OPEN, the user's to decide when a two-hole run reaches t = 4: which run feeds the single-hole stage
+   (mass fixed 1.02), soft windows, the stopping loss.

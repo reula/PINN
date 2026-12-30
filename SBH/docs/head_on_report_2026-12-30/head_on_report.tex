@@ -1,0 +1,568 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb,graphicx,booktabs,hyperref,float,caption}
+\captionsetup{font=small}
+\hypersetup{colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black}
+\newcommand{\Ahat}{\hat A}
+\newcommand{\Mirr}{M_\mathrm{irr}}
+\newcommand{\MADM}{M_\mathrm{ADM}}
+\title{Head-on collision of two black holes with a PINN:\\ merger, radiation and ring-down}
+\author{SBH project --- state of 30 December 2026}
+\date{}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Two equal punctures (bare mass $0.5$ each), $1.6$ apart and moving toward each other with Bowen--York momentum
+$P=0.2$, are evolved with the axisymmetric CCZ4 PINN (\texttt{sing\_ax.py}) in time windows of length $0.25$. The
+two-hole network is trained from $t=0$ to $4.25$; a common apparent horizon appears at $t=2.15$. At $t=4$ the
+description is switched to a single hole, which has been trained on to $t=43$. The horizon mass settles at
+$1.0195$ ($\MADM=1.0201$) and the energy radiated through the spheres $r=12$ to $20$ equals $\MADM-\Mirr$ to about
+10\,\% of the radiated energy. \textbf{New in this version: the ring-down fits.} With clocks that do not assume a
+stationary gauge, the horizon's deformation and the outgoing wave $r\Psi_4$ ($\ell=2$) are fitted with the
+quasinormal modes of a Schwarzschild hole of the horizon's mass, frequencies fixed. The horizon is the fundamental
+mode plus its first overtone to 1.3\,\% of its amplitude. The wave, fitted from its main pulse on, is the fundamental
+mode plus the first two overtones to 0.3--0.4\,\% at $r=3,5$ and 0.4--1.0\,\% at $r=8$ to $20$; the fundamental mode
+refitted beside the fixed overtones comes out at the Schwarzschild value within one standard deviation at $r=3$ and
+$5$ ($+0.2\pm1.0\,\%$ and $-1.1\pm0.7\,\%$ in frequency). Three two-hole runs from $t=0$ with a new point
+distribution and three network sizes are in training; they have reached $t=1.75$ to $2.25$.
+
+This report replaces the one of 18 December. Results quoted there from runs with 4000 iterations per window are
+withdrawn: those runs were under-trained and are not used any more.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================
+\section{Initial data}
+\label{sec:id}
+
+The data are conformally flat and maximal (code \texttt{bbh\_id.py}). The two punctures sit on the $z$ axis at
+$z=\pm d/2$, $d=1.6$, with bare masses $m_1=m_2=0.5$ and linear momenta $\mathbf P_{1,2}=\mp P\,\hat z$, $P=0.2$
+(toward each other). The extrinsic curvature is the Bowen--York solution of the momentum constraint,
+\begin{equation}
+\Ahat_{ij}=\sum_{a=1,2}\frac{3}{2r_a^2}\Big[P^a_i n^a_j+P^a_j n^a_i-(\delta_{ij}-n^a_in^a_j)\,P^a_kn_a^k\Big],
+\qquad K_{ij}=\psi^{-2}\Ahat_{ij},\quad K=0 ,
+\end{equation}
+and the Hamiltonian constraint fixes the conformal factor $\psi$ in the puncture form
+\begin{equation}
+\psi=1+\sum_a\frac{m_a}{2r_a}+u,\qquad \Delta u=-\tfrac18\,\Ahat_{ij}\Ahat^{ij}\,\psi^{-7}.
+\end{equation}
+The regular part $u$ is solved by a small network: $\tanh$ MLP, 4 layers of 40, inputs
+$q_a=a/\sqrt{r_a^2+a^2}$ ($a=0.5$) and the direction cosines, mirror-symmetrised in $z$, with $u=q_0\,N$ so that
+$u\sim1/r$ at infinity. Loss: mean square residual weighted by $(1+(r/2)^2)^{3/2}$, 20000 points redrawn every 500
+iterations, 8000 iterations of SSBroyden with a Wolfe line search. Result (Fig.~\ref{fig:id}):
+$\MADM=1.020149$, rms Hamiltonian residual $9.8\times10^{-7}$ (with $u=0$: $1.8\times10^{-2}$), $u=0.0102$ at the
+origin. The CCZ4 variables at $t=0$: $\tilde\gamma_{ij}=\delta_{ij}$, $\chi=\psi^{-4}$,
+$\tilde A_{ij}=\psi^{-6}\Ahat_{ij}$, $\hat K=\Theta=0$, $\hat\Gamma^i=0$; lapse $\alpha=1/\psi$ (pre-collapsed), shift
+$\beta^i=0$.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_initial_data.png}
+\caption{Initial data ($d=1.6$, $P=0.2$) in the $(z,\rho)$ half plane. Left to right: the solved part $u$ of the
+conformal factor; the source $\tfrac18\Ahat^2\psi^{-7}$ (the Hamiltonian violation one would have with $u=0$); the
+remaining Hamiltonian residual of the data on the same logarithmic scale; $u$ and $\psi$ on the axis.}
+\label{fig:id}
+\end{figure}
+
+%======================================================================
+\section{Equations and gauge}
+
+Vacuum CCZ4 (code \texttt{EEccz4\_BH\_puncture.py}, notes in \texttt{docs/equations\_ccz4.pdf}), 22 field components:
+$\tilde\gamma_{ij}$ (6), $\tilde A_{ij}$ (6), $\chi$, $\hat K$, $\Theta$, $\hat\Gamma^i$ (3), $\alpha$, $\beta^i$ (3).
+The residual has 22 rows: 18 ``Einstein'' rows ($\tilde\gamma$, $\tilde A$, $\chi$, $\hat K$, $\Theta$, $\hat\Gamma$) and
+4 gauge rows. Damping parameters $\kappa_1=\kappa_2=\kappa_3=0$. With \texttt{--zero\_z} we set $\Theta=0$ and
+$\hat\Gamma^i=\tilde\Gamma^i(\tilde\gamma)$ (by automatic differentiation): the $Z$ vector vanishes by construction
+and the $\Theta$ and $\hat\Gamma$ rows become the Hamiltonian and momentum constraints. Gauge: 1+log slicing and a
+first-order Gamma driver,
+\begin{equation}
+\partial_t\alpha=\beta^j\partial_j\alpha-2\alpha\hat K,\qquad
+\partial_t\beta^i=\beta^j\partial_j\beta^i+\tfrac34\hat\Gamma^i-\eta\,\beta^i,\quad \eta=0.1 .
+\end{equation}
+
+%======================================================================
+\section{The ansatz: templates, interpolation and the network}
+
+\subsection{The single-hole template}
+A template is a 1D evolution of \emph{one} Brill--Lindquist puncture of mass $m_0=0.5$ with the same equations and
+gauge, computed by our finite-difference code \texttt{reference\_1d/sph\_reference.py}: staggered grid $\Delta r=0.005$,
+fourth-order differences, Kreiss--Oliger dissipation $\sigma=0.1$, RK4 with $\Delta t=\Delta r/4$, outer radius 60,
+floor $\chi\ge10^{-5}$. The tables keep the 10 radial functions ($a,b$ of $\tilde\gamma$, $c,d$ of $\tilde A$, $\chi$,
+$\hat K$, $\Theta$, $g$ of $\hat\Gamma$, $\alpha$, radial shift $B$) on $r\le3$ (600 points): one to template time
+$\tau=8$ in steps of $0.02$ (two-hole stage and single hole to $t\approx11$) and one to $\tau=24$ (the long single-hole
+run; it ends at $t=43.8$, which sets the present length of that run). Fig.~\ref{fig:tpl}.
+
+\emph{Interpolation} (\texttt{sing\_template.py}): a tensor-product cubic spline in $(\tau,r)$; the radial grid is
+mirrored through $r=0$ with the parity of each function, so the spline is smooth at the centre. Radial functions are
+lifted to Cartesian tensors with $n^i=x^i/r$.
+
+\emph{Template mass}: each template is rescaled to a mass $\mu$,
+$T_\mu(\tau,r)=T(\tau m_0/\mu,\ r\,m_0/\mu)$ with the factors $1/\lambda$ ($\lambda=\mu/m_0$) on the dimensionful
+entries $c,d,\hat K,\Theta,g$; the template's own time advances as $d\tau/dt=m_0/\mu$. With \texttt{--tpl\_mu} the
+mass is a function of time trained with the network, $\mu(t)=\mu_0+\dot\mu_0(t-t_0)+0.01(q_1x^2+q_2x^3)$ in each
+window ($x$ the window coordinate, $q_1,q_2$ trained, value and slope continuous across windows). Sec.~\ref{sec:mass}
+shows that the solution does not determine this parameter; from 29 December the single-hole stage runs with it fixed.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_template.png}
+\caption{The template (mass 0.5) at its own times $\tau=0,\dots,3$: lapse, $\chi$, $\hat K$ and radial shift $B$;
+right: the template weight $W$ and the network weight $\rho$ for three widths $r_c$ (the two-hole runs use $r_c=1$).}
+\label{fig:tpl}
+\end{figure}
+
+\subsection{Two holes}
+The two templates are superposed with Gaussian weights $W_a=\exp(-(r_a/r_c)^2)$, $r_c=1$:
+\begin{equation}
+f_\mathrm{bg}=f_\mathrm{flat}+\sum_a W_a\big(T_a-f_\mathrm{flat}\big)\ \text{(additive fields)},\quad
+\psi=1+\sum_a(\psi_a-1),\quad \frac1\alpha=1+\sum_a\Big(\frac1{\alpha_a}-1\Big),
+\end{equation}
+and the shift receives the boost term $-v_a\,\omega_a\hat z$ with $\omega_a=W_a(1-W_b)/(1-W(d))$. The network adds a
+correction that vanishes at both punctures,
+\begin{equation}
+U=f_\mathrm{bg}(\tau)+\rho(r_1)\rho(r_2)\,N(t,r_1,r_2,z)+\big(U_0-f_\mathrm{bg}(0)\big),\qquad \rho(r)=\frac{r^2}{r^2+r_c^2},
+\end{equation}
+multiplicatively for $\chi$ and $\alpha$ ($\chi=\chi_\mathrm{bg}e^{\rho\rho N_\chi}$). The last term carries the solved
+initial data $U_0$ (Sec.~\ref{sec:id}) on. $N$ is a $\tanh$ MLP with inputs
+$2(t-t_0)/(t_1-t_0)-1$, $r_1/24$, $r_2/24$, $z/24$ and 16 outputs: scalars, the coefficients of tensors in the basis
+$\{\delta,n_1n_1,n_2n_2,\hat z\hat z\}$, and of vectors in $\{n_1,n_2\}$. Three sizes are in use: 6 layers of 60
+(19580 parameters), 8 layers of 60 (26900) and 6 layers of 80 (34100). The last layer starts at zero. In the first
+window $N$ is multiplied by $(t-t_0)/(t_1-t_0)$, so the initial data hold exactly. A ball of radius $0.15$ about each
+puncture (the \emph{core}) holds no collocation points; the fields inside are not constrained.
+
+\emph{Moving centres}: the punctures are at $z=\pm z_c(t)$, $z_c=d/2-s(t)$, $s$ a cubic per window with value and
+velocity continuous and two trained coefficients. The holes accelerate to a coordinate speed of $0.17$ by $t\simeq1.5$
+and keep it ($z_c=0.62$, $0.58$, $0.54$ at $t=1.75$, $2.0$, $2.25$). The two-hole stage trains the template masses
+as above; this stage is not covered by the decision to fix the mass.
+
+\subsection{The single hole after the collision}
+\label{sec:single}
+Nothing inside the common horizon reaches the outside, and what we are after is the radiation outside. So at the
+hand-off time $t_h=4$ the two templates are dropped and the run continues with \emph{one} hole at the origin:
+\begin{equation}
+U=B_\mu(\tau,r)+\rho(r)\,N(t,r,z)+h(r),\qquad B_\mu=f_\mathrm{flat}+W(T_\mu-f_\mathrm{flat}),\ r_c=2,
+\end{equation}
+with $h$ the static difference between a Brill--Lindquist hole of mass $1.02$ and the template at $\tau=0$ (so the
+far field starts with the correct mass) and $N$ the single-hole network (6 layers of 60, 19516 parameters; inputs
+$t,r,z$; tensors in $\{\delta,n\hat z+\hat zn,\hat z\hat z\}$). The first window's hand-off condition is the two-hole
+state, imposed only at $|x|\ge0.6$. A core of radius $0.5$, well inside the common horizon (mean coordinate radius
+$0.86$ to $0.95$), contains no collocation points. Why $t=4$: the common horizon exists from $t=2.15$ but is still
+strongly elongated then (polar over equatorial circumference $1.65$); by $t=4$ the ratio is $1.098$ and the
+single hole's core covers both old punctures. Later windows are tied to the previous one by a hand-off term in
+the loss (``soft'' windows).
+
+%======================================================================
+\section{Loss, points and optimiser}
+
+\paragraph{Loss.} With $R_k$ the 22 residual rows,
+\begin{align}
+\mathcal L&=\lambda_E\,\big\langle w(r)\textstyle\sum_{k\le17}c_k(r)R_k^2\big\rangle
++\lambda_G\big\langle\textstyle\sum_{k\ge18}R_k^2\big\rangle
++\lambda_\mathrm{end}\big(\mathcal L_E+\mathcal L_G\big)_{t=t_1}\nonumber\\
+&\quad+\lambda_\mathrm{bc}\big\langle(\partial_tU+\partial_rU+(U-U_\mathrm{flat})/R)^2\big\rangle_{|x|=R}
++\lambda_\mathrm{ic}\big\langle(U-U_\mathrm{prev})^2\big\rangle_{t=t_0},
+\end{align}
+\begin{center}
+\begin{tabular}{lll}\toprule
+term & weight & detail\\\midrule
+Einstein rows 0--17 & $\lambda_E=1$ & $w(r)=r^2/(0.1^2+r^2)$, $r$ = distance to the nearest puncture;\\
+ & & constraint rows 14--17: $c_k=1+(r/1)^2$; others $c_k=1$\\
+gauge rows 18--21 & $\lambda_G=1$ & \\
+end slice $t=t_1$ & $\lambda_\mathrm{end}=2$ & Einstein + gauge on the last time of the window\\
+outer boundary $R=24$ & $\lambda_\mathrm{bc}=1$ & Sommerfeld, speed 1\\
+hand-off $t=t_0$ & $\lambda_\mathrm{ic}=10$ & match the previous window's end (at $t=0$: exact)\\\bottomrule
+\end{tabular}
+\end{center}
+The \emph{held loss} quoted throughout is this formula on a point set that is drawn once per window and never trained
+on. It is a weighted mean square residual, not an error of the fields.
+
+\paragraph{Points.} All points are redrawn every 250 iterations. Two distributions are in use.
+
+\emph{Earlier runs} (35500 points per draw; the two-hole baseline and the long single-hole run): 20000 interior
+points in clouds about each hole (an inner half-Gaussian from the core edge, Gaussians of $\sigma=0.5$ and $2$, and a
+quarter uniform in the volume of the ball $|x|\le24$), 5000 on the end slice, 2500 on the outer sphere, 8000 on the
+hand-off slice; held set: 2000 interior points (+250, +125, +500).
+
+\emph{Runs from $t=0$ started on 27 December} (45500 points per draw, Fig.~\ref{fig:points}): the same plus 5000
+points uniform in the volume and 5000 uniform in $r\in(4,R)$ and in the polar angle, and half of all points drawn
+with the angle uniform instead of its cosine. The earlier distribution left the shell $r=6$ to $12$ coarsest (where
+every run had its largest constraint residual) and almost no points near the axis beyond $|z|=4$. The held set now
+has the size and distribution of a training draw.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_points.png}
+\caption{The interior points of one draw (shown for the single hole with core 0.5). Top: number of points against
+radius by cloud, and one draw in the meridian plane. Bottom: mean distance between neighbouring points in the
+meridian plane against radius and against the polar angle, and the number of points in a tube of radius 0.3 around
+the axis --- for the earlier distribution (black), with the two additions (blue), and with half of all points
+uniform in the angle as well (red; this is the one in use).}
+\label{fig:points}
+\end{figure}
+
+\paragraph{Windows and optimiser.} Windows of length 0.25. In each window SSBroyden (inverse-Hessian update) with a
+strong Wolfe line search ($c_2=0.9$), the inverse Hessian kept across redraws, and the parameters of the lowest held
+loss kept at the end. Iterations per window: 16000 in the two-hole baseline and in the single hole to $t=13.75$, 10000
+in the single hole after that. In the runs from $t=0$ the first window trains 32000 iterations and every later window
+ends when its held loss reaches the first window's, or at 32000; so far all windows but one ran to 32000. With the new
+points a cap of 16000 would stop on a shoulder of the loss curve (near $9\times10^{-10}$, iterations 10000 to
+18000--24000), before a second fall by a factor 3 to 4. Cost on one GPU: 5 to 9 hours per 32000-iteration window of
+the two-hole stage; about half an hour per 10000-iteration window of the single hole.
+
+%======================================================================
+\section{Diagnostics}
+
+\paragraph{Apparent horizons.} A surface $r=h(\cos\theta)$ about a centre, $h=\sum_{\ell<10}h_\ell P_\ell(\cos\theta)$,
+on which the outgoing null expansion $\Theta_+=D_is^i-K+K_{ij}s^is^j$ ($s^i$ the unit normal) vanishes at 10
+Gauss--Legendre nodes; Newton's method with the Jacobian by automatic differentiation. The common horizon is
+searched about the origin both by continuation from the previous time and afresh at every time; the larger solution
+is kept.
+
+\paragraph{Masses and shape.} Area $A$ by 64-point quadrature, irreducible mass $\Mirr=\sqrt{A/16\pi}$; Hawking mass on
+coordinate spheres about the origin. \emph{Roundness} of a horizon: its proper polar circumference over its proper
+equatorial circumference, minus one, $C_p/C_e-1$ --- intrinsic to the surface, zero for a Schwarzschild horizon in
+any slicing.
+
+\paragraph{Radiation.} $\Psi_4=(E_{ij}-iB_{ij})\bar m^i\bar m^j$ with $E_{ij}$, $B_{ij}$ the electric and magnetic
+Weyl parts with respect to the slice normal and $\bar m=(e_\theta-ie_\phi)/\sqrt2$ from the coordinate directions made
+orthonormal with the slice's metric; its $\ell=2,3,4$ ($m=0$) spin-weighted modes on the coordinate spheres
+$r=3,5,8,12,16,20$. Radiated energy through a sphere: the time integral of
+$\frac{r^2}{16\pi}\oint|\int_0^t\Psi_4\,dt'|^2d\Omega$. The ingoing scalar $\Psi_0$ in the same tetrad is a check.
+
+\paragraph{Clocks.} The Schwarzschild mode frequencies refer to the Killing time. The network's coordinate time
+is a Killing time only if its gauge is stationary, which it is not during the first twenty time units. Two rates
+$d(\text{Killing time})/dt$ are therefore measured from the solution itself, without assuming a stationary gauge.
+(i) \emph{At the horizon}: the generator $l=\partial_t+(\alpha s^i-\beta^i)\partial_i$ has non-affinity
+$\kappa=l(\ln\alpha)+s^i\partial_i\alpha-\alpha K_{ij}s^is^j$, while the Killing generator has $1/(4M)$. Writing
+$l=f\,\partial_v$ gives $df/dt=f\,(\kappa-f/4\Mirr)$, integrated forward in time; the starting value is forgotten
+at the rate $e^{-\kappa t}$ (the band in Fig.~\ref{fig:clock} is the result with it halved and doubled).
+(ii) \emph{On each sphere}: with $-g_{tt}=\alpha^2-\beta_i\beta^i$ (mean over the sphere), the areal radius $R$ from
+the sphere's area and $F=1-2M/R$, the Schwarzschild time $T$ of a point at fixed coordinate radius obeys
+$dT/dt=\sqrt{(-g_{tt}+\dot R^2/F)/F}$; the retarded time is $u=T-r_*(R)$.
+
+\paragraph{Mode fits.} $\ell=2$ modes of Schwarzschild, $M\omega=0.37367-0.08896\,i$ (fundamental),
+$0.34671-0.27392\,i$ (first overtone), $0.30105-0.47828\,i$ (second overtone), with $M=1.0195$, the horizon's mass
+(period of the fundamental 17.14). Fits are linear least squares for two amplitudes per mode with the frequencies
+fixed; ``free'' fits add the frequency and the decay rate of one damped sinusoid. Misfit = rms of (network $-$ fit)
+over the largest fitted value. Errors of free fits: one standard deviation from the covariance, enlarged by the
+correlation length of the residual. No fitted curve is drawn where the data do not constrain it.
+
+\paragraph{Constraints.} $\chi\mathcal H$ and $|\chi\mathcal M|$ (the factor $\chi$ removes the divergence at the
+puncture) on the axis and in maps of the meridian plane.
+
+%======================================================================
+\section{Results: the two-hole stage, $t=0$ to $4.25$}
+
+\subsection{Loss}
+\begin{figure}[H]\centering
+\includegraphics[width=0.9\textwidth]{figs/fig_loss_two_holes.png}
+\caption{Best held loss of each window against the time at the window's end. Red: the two-hole baseline (6 layers of
+60, 35500 points per draw, 16000 iterations, finished to $t=4.25$; its held set has 2000 interior points). Black,
+orange, blue: the three runs from $t=0$ with 45500 points per draw and up to 32000 iterations, in training (state of
+30 December, 14 UTC); hollow markers: the window in training.}
+\label{fig:loss2}
+\end{figure}
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccccc}\toprule
+run (points per draw) & 0.25 & 0.5 & 0.75 & 1.0 & 1.25 & 1.5 & 1.75 & 2.0 & 2.25\\\midrule
+baseline, $6\times60$ (35500) & 6.2 & 6.2 & 5.1 & 5.0 & 10.9 & 15.0 & 28.0 & 26.5 & 21.4\\
+$6\times60$ (45500) & 2.8 & 6.0 & 5.2 & 5.4 & 10.8 & 14.2 & 19.4 & 28.5 & 16.6\\
+$8\times60$ (45500) & 2.1 & 2.6 & 2.3 & 2.7 & 5.9 & 9.6 & 12.5 & in training & \\
+$6\times80$ (45500) & 3.2 & 3.2 & 3.3 & 3.4 & 6.6 & 12.1 & 13.7 & in training & \\\bottomrule
+\end{tabular}\\[2pt]
+{\small best held loss per window in units of $10^{-10}$, against the time at the window's end}
+\end{center}
+The deeper and the wider network hold $2$ to $3\times10^{-10}$ through $t=1$, half the loss of 6 layers of 60, which
+is short of capacity from the second window on. From the window $t=1$ to $1.25$ the loss rises in every network (by a
+factor 2 per window at first); the part that grows is the end-slice term. The advantage of the larger networks
+shrinks from a factor 2 to a factor 1.4--1.5 by $t=1.75$. The baseline continues at $1.3$ to
+$3.7\times10^{-9}$ to $t=4.25$. Note that the baseline's held set differs from the new runs', so its numbers compare
+only roughly with theirs; the geometry (next subsection) is the comparison that counts.
+
+\subsection{Horizons through the merger}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_horizons.png}
+\caption{Left: the network's apparent horizons in the $(z,\rho)$ plane --- the two individual horizons (solid) and
+the common horizon (dashed) of the two-hole baseline at six times, and the single hole's horizon at $t=4$, 17, 30, 43
+(dash-dotted). Right: irreducible masses against time.}
+\label{fig:hor}
+\end{figure}
+\begin{center}\small
+\begin{tabular}{lccccccc}\toprule
+$t$ & 2.15 & 2.25 & 2.5 & 3.0 & 3.5 & 4.0 & 4.25\\\midrule
+common horizon $\Mirr$ & 0.9742 & 0.9844 & 0.9969 & 1.0086 & 1.0141 & 1.0168 & 1.0176\\
+$C_p/C_e-1$ & 0.65 & 0.57 & 0.44 & 0.25 & 0.16 & 0.098 & 0.077\\
+proper distance of the two horizons & 2.081 & 2.001 & 1.802 & 1.415 & 1.049 & 0.722 & 0.581\\\bottomrule
+\end{tabular}
+\end{center}
+The common horizon is first found at $t=2.15$ and grows monotonically toward, and stays below, $\MADM=1.0201$. Each
+individual horizon keeps $\Mirr=0.58336$--$0.58337$ to $2\times10^{-5}$ until the common horizon forms; afterwards,
+inside it, it drifts up to $0.58391$ at $t=4.25$ ($9\times10^{-4}$). The Hawking mass at $r=16$ rises from $1.0202$ at $t=0.25$
+to $1.0206$--$1.0209$ ($\MADM+5$ to $7\times10^{-4}$).
+
+\emph{The runs agree where they overlap.} In all four runs the individual horizon masses are
+$0.58336$--$0.58337$ and the proper distance between the horizons agrees to $2\times10^{-4}$
+($3.0423$--$3.0425$ at $t=1$, $2.4071$--$2.4073$ at $t=1.75$). The 6-layer run with the new points has reached the
+merger: it finds the common horizon in the same interval (first at $t=2.17$ on its coarser time sampling; the
+baseline: 2.15) with the same mass at $t=2.25$ to five digits ($0.98437$). So the differences in held loss of a
+factor 2 do not show in these quantities yet; they are expected to matter for the radiation, which is small
+($6.5\times10^{-4}$ of the mass).
+
+%======================================================================
+\section{Results: the single hole, $t=4$ to $43$}
+
+All results of this section and of the next are from one run: the single hole continued at $t=4$ from the two-hole
+baseline, 6 layers of 60, soft windows, template mass trained, 35500 points per draw, 156 windows.
+
+\subsection{Loss, horizon mass and shape}
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\textwidth]{figs/fig_loss_single.png}
+\caption{Single hole: best held loss of each window against the time at the window's end.}
+\label{fig:loss1}
+\end{figure}
+The switch window ($t=4$ to $4.25$) ends at $3.5\times10^{-9}$; the windows after it at $2$ to $5\times10^{-10}$, and
+the last ones ($t>38$) at $7$ to $9\times10^{-11}$.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_single_hole.png}
+\caption{Single hole. Top: irreducible mass of the network's horizon (dotted: $\MADM$) and its roundness
+$|C_p/C_e-1|$ (open symbols: ratio below 1). Bottom: the horizon mass with the trained template mass $\mu$; Hawking
+mass of the spheres $r=5$, 12, 20.}
+\label{fig:single}
+\end{figure}
+At the hand-off the single hole's horizon continues the common horizon without a jump ($\Mirr=1.016799$ against
+$1.01681$; $C_p/C_e-1=0.0975$ against $0.0976$). The mass rises to its largest value $1.019484$ at $t=8.75$ and then
+wanders: $1.019425$ ($t=16$), $1.019255$ (24), $1.019131$ (32), $1.019312$ (43). The area of a horizon cannot
+fall, so this drift of $3.5\times10^{-4}$ is an error of the solution. It is small as a mass but half of the radiated
+energy (below).
+
+The shape relaxes in two stages. From $t=4$ to $7$ the deformation falls fast and monotonically
+($C_p/C_e-1=0.098$, $0.037$, $0.012$, $0.0025$ at $t=4,5,6,7$; a rate of about 1 per unit time, eleven times the
+fundamental mode's): this is not a linear ring-down. From $t\approx9$ it oscillates with extrema $+3.72\times10^{-3}$
+($t=12.83$), $-3.58\times10^{-3}$ (20.50), $+1.83\times10^{-3}$ (28.67), $-9.8\times10^{-4}$ (37.33): spacings 7.67,
+8.17, 8.67 (half period of the fundamental mode: 8.58) and ratios 0.96, 0.51, 0.53 (the mode: 0.47). The first ratio,
+nearly 1, looked like an undamped oscillation while the run was shorter; Sec.~\ref{sec:ring} shows that it is the
+first overtone.
+
+\subsection{Radiation and the energy balance}
+\label{sec:energy}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_psi4.png}
+\caption{$r\,\mathrm{Re}\,\Psi_4$, $\ell=2$, on the six spheres against coordinate time and against retarded time,
+and the $\ell=4$ part. Solid: two-hole stage; dashed: single hole. (The dotted curves are an earlier one-mode fit in
+coordinate time, superseded by Sec.~\ref{sec:ring}.)}
+\label{fig:psi4}
+\end{figure}
+The main pulse has the same height on every sphere, $r\Psi_4=0.027$--$0.028$ (at $t=8.0$, $10.9$, $14.9$, $19.8$,
+$24.3$, $28.4$ for $r=3,\dots,20$): a wave falling as $1/r$, and against retarded time the six curves lie on one. The
+$\ell=4$ part is at most $2.3\times10^{-3}$, a tenth of $\ell=2$. The ingoing scalar is small: $\max|\rho\Psi_0|=2.7\times10^{-4}$ on the
+equator against $1.1\times10^{-2}$ for $\Psi_4$; a signal of 2.3\,\% of the outgoing amplitude travels inward from
+the outer sphere after the pulse has reached it.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_energy.png}
+\caption{Energy balance in units of $E_\mathrm{tot}=\MADM-\max\Mirr=6.65\times10^{-4}$ (right axes: fraction of
+$\MADM$). Left: energy radiated through each sphere. Middle: horizon mass + radiated energy $-\MADM$. Right: Hawking
+mass of the sphere + energy that has left it $-\MADM$.}
+\label{fig:energy}
+\end{figure}
+Energy radiated through the sphere by $t=43$, in units of $E_\mathrm{tot}$: 1.18 ($r=8$), 1.10 (12), 1.08 (16), 1.00
+(20, still rising). So \emph{the largest horizon mass plus the energy radiated through $r=12$ to $16$ equals $\MADM$
+to $8$--$10\,\%$ of the radiated energy} ($5$ to $7\times10^{-5}$ of the mass). Closer in, $\Psi_4$ at finite radius
+over-counts (1.30 at $r=5$, 1.61 at $r=3$). Two things do not pass at this level: the horizon mass itself drifts by
+$53\,\%$ of $E_\mathrm{tot}$, and the Hawking mass of the outer spheres swings by $-0.5\,\%$ to $+0.5\,\%$ of the mass
+($-7$ to $+9$ times $E_\mathrm{tot}$), ending above $\MADM$ by $1.2$ to $2.8\times10^{-3}$ with the radiation gone. The
+outer mass is wrong by more than the whole signal; the cause is a one-signed Hamiltonian residual in the outer
+shells. The new point distribution of the runs from $t=0$ is aimed at this.
+
+%======================================================================
+\section{Ring-down: fits with Schwarzschild modes}
+\label{sec:ring}
+
+\subsection{The clocks}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_clock.png}
+\caption{Top left: rate of the Killing clock against the network's time, at the horizon (black; band: starting value
+halved and doubled) and on the six spheres. Top right: the horizon's roundness in the horizon's Killing time with the
+fundamental mode fitted from $t=20$ (dotted) and a free damped sinusoid (dashed). Bottom left: the same for the wave
+at $r=5$. Bottom right: frequency and decay of the free one-sinusoid fits; hollow: in coordinate time, filled: in
+Killing time; star: the Schwarzschild fundamental mode.}
+\label{fig:clock}
+\end{figure}
+\begin{center}
+\begin{tabular}{lcccccccc}\toprule
+$t$ & 8 & 12 & 16 & 20 & 24 & 32 & 40 & 43\\\midrule
+horizon & 0.78 & 0.81 & 0.93 & 1.006 & 1.012 & 0.993 & 0.998 & 1.013\\
+sphere $r=3$ & 1.046 & 0.962 & 0.969 & 0.999 & 1.010 & 0.998 & 1.001 & 1.013\\
+sphere $r=20$ & 1.028 & 1.028 & 1.028 & 1.019 & 1.000 & $\approx1.00$ & $\approx1.00$ & $\approx1.00$\\\bottomrule
+\end{tabular}\\[2pt]
+{\small $d(\text{Killing time})/dt$}
+\end{center}
+A gauge wave leaves the hole and crosses the spheres ($r=3$ at $t\approx9$--14, $r=20$ at 19--24). Behind it, from
+$t=24$ to 40, both clocks agree with the coordinate time to $0.5\,\%$; the horizon's clock and the $r=3$ sphere's ---
+independent constructions --- agree with each other to $0.5\,\%$ from $t=24$. On the horizon $\kappa$ is constant
+over the surface to $1.2\,\%$ from $t=16$ and $0.3\,\%$ from $t=24$. \emph{Consequence:} a fit with one free damped
+sinusoid moves by at most $0.5\,\%$ in frequency and $1\,\%$ in decay when coordinate time is replaced by Killing
+time (bottom right panel). The clock is not what separates those fits from the mode.
+
+\subsection{One mode}
+With one free damped sinusoid in Killing time, the horizon rings at $M\omega=0.381-0.077\,i$, $0.377-0.080\,i$,
+$0.374-0.080\,i$ (fits from $t=16$, 20, 24; $\pm0.5\,\%$ and $\pm2$--$3.5\,\%$): the mode's frequency, and a decay
+$10$--$13\,\%$ slower. The wave, fitted from the trough after its main pulse (Fig.~\ref{fig:waves}), gives
+$0.359-0.091\,i$ ($r=3$), $0.354-0.101\,i$ ($r=5$), $0.344-0.107\,i$ ($r=8$), $0.339-0.111\,i$ ($r=12$), with errors
+of $1$--$2\,\%$ and $2$--$4\,\%$: a frequency $4$ to $9\,\%$ low and a decay up to $25\,\%$ fast, in the opposite
+direction to the horizon. The fundamental mode with its frequency fixed misses by $2.7$ to $5.6\,\%$ of the amplitude
+there, with a systematic residual ($-13$ to $-22\,\%$ at the first fitted point).
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_waves.png}
+\caption{The outgoing wave $r\Psi_4$ ($\ell=2$) on each sphere in the sphere's Killing retarded time, fitted from the
+trough after the main pulse: the fundamental mode with amplitude and phase fitted (dotted) and one free damped
+sinusoid (dashed); residuals below. At $r=20$ less than half a period remains and no free fit is drawn.}
+\label{fig:waves}
+\end{figure}
+One sinusoid is therefore not the right model: horizon and wave disagree with the mode in opposite directions, and
+the residuals are systematic. The next two subsections add the overtones.
+
+\subsection{Fundamental mode plus first overtone}
+Both frequencies fixed, four amplitudes fitted.
+\begin{center}\small
+\begin{tabular}{llcccc}\toprule
+quantity & fit from $t=$ & \multicolumn{2}{c}{misfit} & \multicolumn{2}{c}{fundamental refitted, against the mode}\\
+ & & fund.\ alone & + overtone & frequency & decay\\\midrule
+horizon & 12.83 (first extremum) & 0.096 & 0.013 & $+1.2\pm0.8\,\%$ & $+1.0\pm2.6\,\%$\\
+horizon & 16 & 0.038 & 0.013 & $+0.9\pm0.9\,\%$ & $+1.8\pm5.0\,\%$\\
+horizon & 20 & 0.021 & 0.011 & $-0.8\pm1.4\,\%$ & $-6.6\pm5.2\,\%$\\
+wave, $r=3$ & 17.3 (trough) & 0.027 & 0.008 & $+1.7\pm0.5\,\%$ & $+10\pm3\,\%$\\
+wave, $r=5$ & 19.7 (trough) & 0.034 & 0.010 & $-0.1\pm0.9\,\%$ & $+11\pm4\,\%$\\
+wave, $r=8$ & 22.4 (trough) & 0.056 & 0.015 & $-3.7\pm2.1\,\%$ & $+8\pm10\,\%$\\
+wave, $r=3$ & 8.0 (main pulse) & 0.057 & 0.014 & $-6.4\pm1.7\,\%$ & $-6\pm7\,\%$\\
+wave, $r=5$ & 10.9 (main pulse) & 0.046 & 0.018 & $-8.6\,\%$ & $+13\,\%$\\\bottomrule
+\end{tabular}
+\end{center}
+\emph{The horizon is the two modes}: the misfit falls from $9.6\,\%$ to $1.3\,\%$ when the fit starts at the first
+extremum, the refitted fundamental is the Schwarzschild one within errors, and the overtone's share of the amplitude
+at the fit's start falls as it must, $0.57$, $0.32$, $0.14$ for starts at $t=12.83$, 16, 20 against $0.57$, $0.34$,
+$0.16$ predicted from the two decay rates. The ``$10$--$13\,\%$ slower decay'' of the one-sinusoid fit was the
+overtone. For the wave the pair works from the trough on, but \emph{not} from the main pulse: there the refitted
+fundamental is $6$ to $9\,\%$ low.
+
+\subsection{Fundamental mode plus two overtones}
+All three frequencies fixed, six amplitudes fitted (Fig.~\ref{fig:three}).
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_three_modes.png}
+\caption{Fits with the fundamental mode alone (dotted), with the first overtone (dashed) and with the first and
+second overtones (dash-dotted), frequencies fixed; thin lines: the two overtones' parts of the last fit; residuals
+below each panel. Horizon from its first extremum; the wave on each sphere from its main pulse. Last panel: the
+fundamental mode refitted beside the fixed overtones (only fits with at least 1.1 periods and errors below $5\,\%$ in
+frequency and $25\,\%$ in decay); star: the Schwarzschild value.}
+\label{fig:three}
+\end{figure}
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llccccccc}\toprule
+quantity & fit from $t=$ & periods & \multicolumn{3}{c}{misfit, 0 / 1 / 2 overtones} & overt.\ / fund. &
+\multicolumn{2}{c}{fundamental refitted}\\
+ & & & & & & (1st / 2nd) & frequency & decay\\\midrule
+horizon & 12.83 (extremum) & 1.73 & 0.096 & 0.013 & 0.010 & 0.70 / 0.61 & $-0.7\pm1.2\,\%$ & $-2.7\pm5.0\,\%$\\
+horizon & 16 & 1.57 & 0.038 & 0.013 & 0.011 & 0.27 / 0.25 & $+0.2\pm1.7\,\%$ & $-9\pm6\,\%$\\
+wave, $r=3$ & 8.0 (main pulse) & 2.02 & 0.057 & 0.014 & 0.003 & 2.33 / 2.33 & $+0.2\pm1.0\,\%$ & $-3\pm6\,\%$\\
+wave, $r=3$ & 12.7 (midway) & 1.76 & 0.098 & 0.016 & 0.008 & 1.08 / 0.47 & $+3.6\pm0.7\,\%$ & $+7\pm2\,\%$\\
+wave, $r=5$ & 10.9 (main pulse) & 1.86 & 0.046 & 0.018 & 0.004 & 2.23 / 1.77 & $-1.1\pm0.7\,\%$ & $+4\pm4\,\%$\\
+wave, $r=5$ & 15.3 (midway) & 1.61 & 0.090 & 0.012 & 0.009 & 1.22 / 0.60 & $+1.2\pm1.2\,\%$ & $+10\pm4\,\%$\\
+wave, $r=8$ & 14.9 (main pulse) & 1.63 & 0.044 & 0.024 & 0.010 & 2.27 / 1.57 & $-5.0\pm2.0\,\%$ & $+6\pm12\,\%$\\
+wave, $r=12$ & 19.8 (main pulse) & 1.35 & 0.047 & 0.026 & 0.009 & 2.27 / 1.93 & $-3.8\pm2.7\,\%$ & $+31\pm30\,\%$\\
+wave, $r=16$ & 24.3 (main pulse) & 1.09 & 0.045 & 0.026 & 0.008 & 2.11 / 1.54 & \multicolumn{2}{c}{not constrained}\\
+wave, $r=20$ & 28.4 (main pulse) & 0.85 & 0.040 & 0.028 & 0.004 & 2.43 / 1.98 & \multicolumn{2}{c}{not constrained}\\\bottomrule
+\end{tabular}
+\end{center}
+\begin{enumerate}
+\item \textbf{From the main pulse itself the wave is the three Schwarzschild modes}: the fit with fixed frequencies
+leaves $0.3$--$0.4\,\%$ of the amplitude at $r=3$ and $5$ over two periods, and $0.4$--$1.0\,\%$ at $r=8$ to $20$
+(two modes left $1.4$ to $2.8\,\%$).
+\item \textbf{The fundamental mode is recovered at $r=3$ and $5$}: refitted beside the two fixed overtones from the
+main pulse, $+0.2\pm1.0\,\%$ and $-1.1\pm0.7\,\%$ in frequency, the decay within its error. The $6$--$9\,\%$ deficit
+of the two-mode fit there was the missing second overtone.
+\item \textbf{The same excitation on every sphere}: at the main pulse the first overtone is $2.1$ to $2.4$ times the
+fundamental on all six spheres, the second $1.5$ to $2.3$ times.
+\item \textbf{The overtone's share decays as predicted at $r=3$}: $2.33$, $1.08$, $0.41$ at the main pulse, midway
+and at the trough, against $2.33$, $1.00$, $0.43$ from the two decay rates. At $r=5$ the agreement is rougher
+($2.23$, $1.22$, $0.71$ against $2.23$, $1.02$, $0.46$); at $r=8$ and $12$ the share does not fall as it should.
+\item \textbf{Farther out it degrades}: at $r=8$ and $12$ the refitted fundamental is $4$--$5\,\%$ low (two standard
+deviations) and its decay is not constrained; at $r=16$ and $20$ one period or less remains for eight free numbers
+and only the fixed-frequency misfit means anything.
+\item \textbf{The horizon gains little} from the third mode ($1.3\,\%\to1.0\,\%$); its refitted fundamental stays at
+the Schwarzschild value.
+\end{enumerate}
+\emph{Caveat.} Six amplitudes on two periods of a smooth curve can fit much, so the small misfit alone proves
+little. The tests that carry weight are items 2 to 4 --- the refitted fundamental, the equal excitation on all
+spheres and the decay of the overtone's share --- and they hold at $r=3$ and $5$. Fits that start late (from the
+trough, or the horizon from $t=20$) cannot constrain the overtones, which have died out by then.
+
+\emph{In short:} the network's solution after the merger is, at the horizon and in the wave zone out to $r=5$, a
+Schwarzschild hole of mass $1.0195$ ringing in its $\ell=2$ fundamental mode and first two overtones at the per cent
+level; between $r=8$ and $12$ the fundamental comes out $4$--$5\,\%$ low at two standard deviations, and beyond that
+the run is too short to say.
+
+%======================================================================
+\section{The template mass}
+\label{sec:mass}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_template_mass.png}
+\caption{The trained template mass $\mu(t)$ of the single-hole runs against the irreducible mass of their horizons.
+Left: all runs to $t=11$ (logarithmic axis). Right: the long run.}
+\label{fig:mass}
+\end{figure}
+In every single-hole run the horizon mass is the same ($1.01936$, $1.01946$--$1.01949$, $1.01946$--$1.01948$ at
+$t=6$, 8, 11) while the trained template mass differs from run to run: $0.96$ to $1.03$ in the long run above, $1.17$
+and $1.49$ at $t=11$ in two runs with a wider network, $0.93$ with a larger core, and $2.60$ at $t=11$ in a run
+with hard hand-over between windows, which broke down. A run with the mass \emph{fixed} at $1.02$ has the same
+solution \emph{in the same gauge} as the run with it trained: horizon clock rate, sphere clock and horizon coordinate
+radius agree to $10^{-4}$--$7\times10^{-4}$ over $t=5$ to 11, the roundness curve to $1\,\%$, and the held loss is
+comparable ($1.7\times10^{-10}$ against $1.1\times10^{-10}$ at $t=8$). So the template mass is a redundant parameter:
+template and network trade against each other and the loss is nearly flat along that direction. Nothing ties it
+down, and in the worst case it runs away. \textbf{Decision (29 December): the single-hole stage runs with the
+template mass fixed at $1.02$.} The two-hole stage still trains its two template masses (in the baseline:
+$0.500\to0.501$ at $t=1.5$, $\to0.460$ at $t=4$).
+
+%======================================================================
+\section{Errors that remain}
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{figs/fig_ham.png}
+\caption{Single hole: $\log_{10}|\mathcal H|$ in the meridian plane out to $r=20$ at several times.}
+\label{fig:ham}
+\end{figure}
+\begin{enumerate}
+\item \textbf{Constraints.} $|\mathcal H|$ stays below about $3\times10^{-5}$ in the whole region to $t=43$ (rings that
+travel out with the wave, and a stationary ring near $r=6$ to 8); on the axis the rms of $\chi\mathcal H$ and
+$\chi\mathcal M$ is $5\times10^{-6}$ and $10^{-5}$ in the last windows. It does not grow.
+\item \textbf{Outer mass.} The Hawking mass at $r=12$ to 20 is wrong by up to $0.5\,\%$ of the mass, several times
+the radiated energy (Sec.~\ref{sec:energy}). More points far out help but do not cure it: a single-hole run to $t=11$
+with 35500 additional points per draw, uniform in the volume (6 layers of 80), has a deficit of $2.6\times10^{-3}$ at
+$r=20$, $t=11$, against $3.8\times10^{-3}$ for the same network with 35500 points per draw; horizon and $\Psi_4$ are
+the same in both.
+\item \textbf{Horizon mass drift}, $3.5\times10^{-4}$; between $t=12$ and 24 two thirds of it happen at the window
+seams.
+\item \textbf{Mirror symmetry} is not imposed on the single hole and is slowly lost: the proper length from the core
+to the horizon differs between north and south by $1.3\,\%$ at $t=20$ and $2.5\,\%$ at $t=43$.
+\item \textbf{The window $t=1$ to $1.25$ of the two-hole stage} is where every network's loss starts to rise; not
+understood yet.
+\item \textbf{Tried and dropped:} a hard hand-over between windows (the new window's network multiplied by the time
+since the window's start, on top of the frozen sum of the earlier ones) keeps the horizon as good, but the outer
+region loses mass three times faster; a second training stage on the residual of the first changed horizons and
+$\Psi_4$ by parts in $10^{6}$.
+\end{enumerate}
+
+%======================================================================
+\section{What is running and open points}
+\begin{enumerate}
+\item The three two-hole runs from $t=0$ with the new points (6 layers of 60, 8 of 60, 6 of 80) continue to
+$t=4.25$; at the present rate they arrive in two to three days.
+\item When they reach $t=4$: the single-hole stage from them, with the template mass fixed at $1.02$. To decide
+before: which of the three to continue, and the stopping loss for the single-hole windows.
+\item The ring-down beyond $r=5$: a longer single-hole run (a longer template table is needed past $t=43.8$) would
+give the spheres $r=8$ to 20 the two periods that $r=3$ and 5 have now, and tell whether the $4$--$5\,\%$ low
+fundamental there is real.
+\item Open: the cause of the loss rise from $t=1$; the outer-mass error and whether the new points cure it (the
+energy balance of the new runs will tell); mirror symmetry of the single hole (it could be imposed in the ansatz).
+\end{enumerate}
+
+\end{document}
