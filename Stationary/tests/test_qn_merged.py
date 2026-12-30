@@ -364,3 +364,95 @@ def test_first_alpha_changes_nothing_when_the_matrix_is_not_rescaled():
     b = Crunch.minimize(f, fg, jnp.zeros(n), dict(opts, first_alpha=True))
     assert a.stats["first_scale"] == 1.0 and float(a.fun) == float(b.fun)
     assert bool(jnp.all(a.x == b.x))
+
+
+# ---------------------------------------------------------------------------------------------
+# --qn-noise-guard (2026-12-30): pairs within the rounding of the gradient stay out of H
+# ---------------------------------------------------------------------------------------------
+def _noisy_quadratic_blocks(guard, nblocks, n=20, cond=1e4, sigma=1e-9, block=50):
+    """An ill-conditioned quadratic whose gradient carries a rounding-like noise (a new draw
+    whenever a bit of x changes), minimised in blocks that carry H and move the minimum a little
+    (the redrawn sample).  Returns per block (loss, 2-norm of H, median step, ls_failed)."""
+    import zlib
+    Crunch = _merged_crunch()
+    rng = np.random.default_rng(1)
+    Q, _ = np.linalg.qr(rng.standard_normal((n, n)))
+    A = Q @ np.diag(np.logspace(0, np.log10(cond), n)) @ Q.T
+
+    def noise(x):
+        return sigma * np.random.default_rng(zlib.crc32(np.asarray(x).tobytes())).standard_normal(n)
+
+    x, H, out = jnp.asarray(rng.standard_normal(n)), jnp.eye(n), []
+    for k in range(nblocks):
+        xs = 1e-7 * np.random.default_rng(100 + k).standard_normal(n)
+        fv = lambda w, xs=xs: float(0.5 * (np.asarray(w) - xs) @ A @ (np.asarray(w) - xs))
+        fvg = lambda w, xs=xs: (fv(w), jnp.asarray(A @ (np.asarray(w) - xs) + noise(w)))
+        r = Crunch.minimize(fv, fvg, x, {"maxiter": block, "gtol": 0.0, "initial_H": H,
+                                         "update_method": "ssbroyden2", "initial_scale": k == 0,
+                                         "line_search": "wolfe", "alphamin": 1e-15, "max_iter": 100,
+                                         "scale_invariant": True, "noise_guard": guard})
+        x, H = r.x, r.hess_inv
+        out.append((float(r.fun), float(jnp.linalg.norm(H, 2)), r.stats["alpha_med"],
+                    bool(r.stats["ls_failed"])))
+    return out
+
+
+def test_the_noise_guard_keeps_rounding_pairs_out_of_the_inverse_hessian():
+    """The end of the second stages at S2 = -1/24 and -1/12 (NOTES, second-stage section, item
+    19): once the gradient is at its rounding, a line search ends at a step of ~1e-15 that
+    passes both Wolfe tests by rounding, and its pair (y = noise) multiplies H by 1e12 or more:
+    from there on every step is ~1e-15 and the loss rises.  With the guard H stays of order one
+    and every block returns to the floor."""
+    if "noise_guard" not in (_merged_crunch().minimize.__doc__ or ""):
+        pytest.skip("this Crunch has no noise_guard")
+    plain = _noisy_quadratic_blocks(False, 40)
+    assert max(h for _, h, _, _ in plain if np.isfinite(h)) > 1e6, \
+        "the unguarded run was expected to blow its inverse Hessian up on this problem"
+    assert not plain[-1][0] < 1e-12
+    guarded = _noisy_quadratic_blocks(True, 40)
+    assert max(h for _, h, _, _ in guarded) < 1e3
+    assert all(f < 1e-12 for f, _, _, _ in guarded[2:]), "a guarded block did not get back to the floor"
+    assert any(failed for _, _, _, failed in guarded), "no block ended on a rounding-limited search"
+
+
+def test_the_noise_guard_changes_nothing_far_from_the_rounding():
+    Crunch = _merged_crunch()
+    f, fg, _, n = _eps_quadratic(1e-2)
+    opts = {"maxiter": 15, "gtol": 0.0, "initial_H": jnp.eye(n), "update_method": "ssbroyden2",
+            "initial_scale": True, "line_search": "wolfe", "max_iter": 100, "scale_invariant": True}
+    a = Crunch.minimize(f, fg, jnp.zeros(n) + 0.3, dict(opts))
+    b = Crunch.minimize(f, fg, jnp.zeros(n) + 0.3, dict(opts, noise_guard=True))
+    assert not b.stats["ls_failed"] and b.stats["n_noise"] == 0
+    assert float(a.fun) == float(b.fun) and bool(jnp.all(a.x == b.x))
+    assert b.njev == a.njev + 1, "the guard costs one loss+gradient per call (the rounding probe)"
+
+
+def test_a_rounding_limited_block_ends_the_block_not_the_phase(tmp_path, monkeypatch):
+    """A block whose search ended in rounding (stats['ls_failed']) has nit < block.  Without a
+    status of its own that read as "converged" and ended the phase.  It must instead hand its H
+    (never touched by the failed pair) to the next block, which runs on a new sample; three such
+    blocks in a row without any gain are a stall."""
+    calls = []
+
+    def fake_minimize(fun_val, fun_val_grad, x0, options):
+        v = float(fun_val(x0))
+        calls.append({"H": np.asarray(options["initial_H"]), "v": v, "guard": options.get("noise_guard")})
+        n = int(np.asarray(x0).size)
+        gain = 0.5 if len(calls) <= 2 else 1.0
+        return types.SimpleNamespace(x=x0, fun=gain * v, nit=jnp.array(3), hess_inv=MARK * jnp.eye(n),
+                                     stats={"n_update": 1, "n_skip": 0, "n_first": 0,
+                                            "ls_failed": True, "n_noise": 2, "eps_g": 1e-12})
+
+    monkeypatch.setattr(T, "_crunch_minimize", lambda *a, **k: (fake_minimize, "test-fake"))
+    cfg = parse_args(TINY + ["--outdir", str(tmp_path / "run"), "--steps", "0",
+                            "--lbfgs-steps", "200", "--qn-block", "10", "--plateau-min-iters", "-1",
+                            "--resample-every", "1000", "--qn-noise-guard", "--plateau-patience", "3"])
+    T.train(cfg, verbose=False)
+    assert all(c["guard"] is True for c in calls)
+    # blocks 1 and 2 gained, blocks 3, 4, 5 did not: the stall rule ends the phase after five
+    assert len(calls) == 5, f"{len(calls)} blocks ran"
+    assert np.allclose(calls[1]["H"], MARK * np.eye(calls[1]["H"].shape[0])), "H was not carried"
+    assert np.allclose(calls[3]["H"], MARK * np.eye(calls[3]["H"].shape[0])), \
+        "a rounding-limited block without gain dropped its H"
+    assert len({c["v"] for c in calls}) == len(calls), \
+        "a block after a rounding-limited one ran on the same sample"

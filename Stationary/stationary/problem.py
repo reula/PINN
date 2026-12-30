@@ -565,6 +565,10 @@ class Config:
     # merged only: the first update after H is rescaled (identity -> c I, carried -> c H) gets the
     # step in units of the rescaled matrix (Crunch option first_alpha; NOTES, second-stage section)
     qn_first_alpha: bool = False
+    # A pair within the rounding of the loss and of the gradient never reaches the inverse Hessian,
+    # and a line search that ends on one ends the block (Paper/NOTES.md, second-stage section,
+    # item 19).  Off = the historical behaviour.
+    qn_noise_guard: bool = False
     # merged only: line-search trials per iteration (Armijo halvings or Wolfe evaluations; SBH 100)
     qn_ls_max: int = 100
     # Spread the interior collocation points over every visible device (2026-10-21): make_batch puts

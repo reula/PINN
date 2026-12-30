@@ -56,6 +56,7 @@ RESCALE_CARRIED = True   # options["rescale_carried"] (BH, PINN_LESSONS 17.4)
 SCALE_INVARIANT = True   # options["scale_invariant"] (Boson, PINN_LESSONS 18)
 REUSE_FIRST_TRIAL = True # options["reuse_first_trial"] (Boson, Armijo only)
 FIRST_ALPHA = True       # options["first_alpha"] (found in SBH's second stage, 2026-12-25)
+NOISE_GUARD = True       # options["noise_guard"] (Stationary's second stages, 2026-12-30)
 
 
 # ---------------------------------------------------------------------------
@@ -498,6 +499,33 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
                         (second stages, where c ~ 1 / eps^2).  Same option
                         and same lines as SBH's copy (its commit c0a564a).
                         Default False (the historical behaviour).
+        noise_guard   – if True, a pair that carries no information never
+                        reaches H.  Near the end of Stationary's second
+                        stages the gradient has three good digits (a change
+                        of x by one rounding unit changes it by 2e-3 of its
+                        norm).  A line search then ends at a step of 1e-15,
+                        where x does not move within rounding, the loss is
+                        "not above" the start by rounding and y = g_new - g
+                        is the rounding of the gradient; both Wolfe tests
+                        pass.  One such pair multiplied H by 1e12 .. 1e15:
+                        every later step ~1e-15, no first trial accepted,
+                        the loss rising.  With the option the call measures
+                        the rounding of the loss and of the gradient once,
+                        at its starting point (one more loss+gradient: x
+                        against x (1 +- 4 ulp); stats eps_f, eps_g), and
+                        (a) a returned point without sufficient decrease, or
+                        one whose decrease is within 2 eps_f and whose
+                        |y| < noise_factor eps_g, is a FAILED search: the
+                        step is not taken, H is not updated and the call
+                        returns there with stats['ls_failed'] = True (the
+                        same x, g and H would fail again);
+                        (b) a step that lowers the loss but has
+                        |y| < noise_factor eps_g, or ('wolfe') misses the
+                        curvature condition y.s >= (1 - c2) alpha |g.p| that
+                        a successful search guarantees, is taken and its
+                        update skipped (n_skip, stats['n_noise']).
+                        Default False.
+        noise_factor  – the factor of noise_guard (default 10).
         collect_stats – if True (default), fill ``stats`` (costs two scalar
                         device syncs per iteration). False skips them unless
                         SCORE needs the decrement.
@@ -529,6 +557,9 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
     scale_invariant = bool(options.get('scale_invariant', False))
     reuse_first   = bool(options.get('reuse_first_trial', False))
     first_alpha   = bool(options.get('first_alpha', False))
+    noise_guard   = bool(options.get('noise_guard', False))
+    noise_factor  = float(options.get('noise_factor', 10.0))
+    trace         = options.get('trace')     # a list: one dict per iteration (diagnostics)
     collect_stats = bool(options.get('collect_stats', True))
     score_eta     = float(options.get('score_eta',     0.1))
     score_mu_min  = float(options.get('score_mu_min',  1e-8))
@@ -619,10 +650,19 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
         h_is_identity = False
     nit  = 0
     eps  = 1e-14
+    eps_f = eps_g = 0.0
+    if noise_guard:
+        # Rounding level of the loss and of the gradient here: the same point moved by 4 units
+        # of rounding in every component, signs alternating.
+        _sg = jnp.where(jnp.arange(x.shape[0]) % 2 == 0, 1.0, -1.0).astype(x.dtype)
+        _fp, _gp = fun_val_grad_c(x * (1.0 + 4.0 * float(jnp.finfo(x.dtype).eps) * _sg))
+        eps_f = abs(float(_fp) - float(f))
+        eps_g = float(jnp.linalg.norm(_gp - g))
     n_update = n_skip = n_first = 0
     n_full = n_reset = 0
     h_scale = 1.0
     first_scale, alpha_first = 1.0, float('nan')
+    ls_failed, n_noise = False, 0
     lam_hist, curv_hist, mu_hist, alpha_hist = [], [], [], []
 
     for it in range(maxiter):
@@ -633,9 +673,28 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
         lam = math.sqrt(max(-float(jnp.dot(g, p)), 0.0)) if (collect_stats or use_score) else float('nan')
         a_init = 1.0 / (1.0 + lam) if use_score else 1.0
         alpha, x_new, f_new, g_new = search(x, f, g, p, a_init)
+        curv_ok = True
+        if noise_guard:
+            gp = float(jnp.dot(g, p))
+            f_try = float(f_new)
+            if not (math.isfinite(f_try) and f_try <= float(f) + c1 * float(alpha) * gp):
+                # The search found no point of sufficient decrease: its fallback is not a step.
+                ls_failed = True
+                break
         s = x_new - x
         y = g_new - g
         ys = float(jnp.dot(y, s))
+        if noise_guard:
+            y_is_noise = float(jnp.linalg.norm(y)) < noise_factor * eps_g
+            if y_is_noise and float(f) - f_try <= 2.0 * eps_f:
+                # Nothing resolvable happened: the "step" is within the rounding of the loss
+                # and of the gradient.  Not a step either.
+                ls_failed = True
+                break
+            curv_ok = (not y_is_noise) and (line_search != 'wolfe'
+                                            or ys >= (1.0 - c2) * float(alpha) * (-gp))
+            if not curv_ok:
+                n_noise += 1
         ss = float(jnp.dot(s, s)) if (collect_stats or use_score) else float('nan')
         alpha_hist.append(float(alpha))
         if it == 0:
@@ -677,7 +736,7 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
             H = jnp.eye(H.shape[0], dtype=H.dtype)
             n_reset = 1
         else:
-            if it == 0 and h_is_identity:
+            if it == 0 and h_is_identity and curv_ok:
                 # Scale the identity by y.s/y.y (N&W 6.20) so the inverse
                 # Hessian starts with the right magnitude along the first
                 # curvature pair; the update below then refines it.
@@ -687,7 +746,7 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
                     first_scale = ys_upd / yy
                     if first_alpha:
                         alpha_upd = alpha * yy / ys_upd
-            elif it == 0 and rescale_carried:
+            elif it == 0 and rescale_carried and curv_ok:
                 # Carried-over H (e.g. after a resample): restore its scale
                 # to the new point set's curvature, y.s / y.H.y.
                 yHy = float(jnp.dot(y_upd, H @ y_upd))
@@ -697,11 +756,14 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
                     first_scale = h_scale
                     if first_alpha:
                         alpha_upd = alpha / h_scale
-            if ys_upd > thr:
+            do_update = ys_upd > thr and curv_ok
+            if do_update:
                 n_update += 1
             else:
                 n_skip += 1
-            if scale_invariant:
+            if not do_update:
+                pass                     # H stays as it is (noise_guard, or the curvature guard)
+            elif scale_invariant:
                 if ys_upd > thr:
                     c = 1.0 / sc
                     if update_method in ('ssbroyden2', 'ssbroyden', 'score'):
@@ -712,6 +774,12 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
                 H = _ssbroyden_update(H, s, y_upd, g, alpha_upd)
             else:
                 H = _bfgs_update(H, s, y_upd)
+        if trace is not None:
+            _sn, _yn = float(jnp.linalg.norm(s)), float(jnp.linalg.norm(y))
+            trace.append({"it": it, "alpha": float(alpha), "f": float(f_new), "s": _sn, "y": _yn,
+                          "cos": ys / (_sn * _yn) if _sn * _yn > 0.0 else float('nan'),
+                          "b": (-float(alpha_upd) * float(jnp.dot(s, g)) / ys) if ys != 0.0 else float('nan'),
+                          "updated": bool(it > 0 or n_reset == 0) and bool(do_update) if not (it == 0 and n_reset) else False})
         x, g, f = x_new, g_new, f_new
         nit += 1
 
@@ -723,7 +791,8 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
              "h_scale": h_scale, "n_reset": n_reset,
              "first_scale": float(first_scale), "alpha_first": alpha_first,
              "alpha_med": _median(alpha_hist),
-             "alpha_min": min(alpha_hist) if alpha_hist else float('nan')}
+             "alpha_min": min(alpha_hist) if alpha_hist else float('nan'),
+             "ls_failed": ls_failed, "n_noise": n_noise, "eps_f": eps_f, "eps_g": eps_g}
     if use_score:
         stats["mu_mean"] = float(sum(mu_hist) / len(mu_hist)) if mu_hist else float('nan')
 

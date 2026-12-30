@@ -1182,6 +1182,7 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
     # 2.213840e-02, RSS +268 MB per block to 32 GB).
     fail_streak = 0
     retry_rs, n_retry = False, 0        # a non-finite block: the next one runs on another sample
+    retry_why = "non-finite"            # ... or one whose line search ended in rounding (--qn-noise-guard)
     stop_reason = "cap"
     stopped_on_stall = False
     if verbose and maps_start is not None:
@@ -1297,7 +1298,7 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
                 batch, _rar = make_batch(_key_rs, cfg), None
             if verbose:
                 print(f"[resample retry {n_retry}] new collocation sample of {cfg.n_coll} points "
-                      f"after the non-finite block{_rar_note(_rar)}", flush=True)
+                      f"after the {retry_why} block{_rar_note(_rar)}", flush=True)
         elif next_rs is not None and cfg.steps + total + block >= next_rs:
             # ONE draw per block, at the newest resampling point its span covers (a block of
             # 1500 with --resample-every 500 covers three: 5500, 6000, 6500).  See
@@ -1387,15 +1388,21 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
                      "scale_invariant": bool(getattr(cfg, "qn_scale_invariant", True)),
                      "rescale_carried": bool(getattr(cfg, "qn_rescale_carried", False))
                                         or ident_c is not None,
-                     "first_alpha": bool(getattr(cfg, "qn_first_alpha", False))}
+                     "first_alpha": bool(getattr(cfg, "qn_first_alpha", False)),
+                     "noise_guard": bool(getattr(cfg, "qn_noise_guard", False))}
             r = minimize(lambda w, _b=batch, _w=weights: fun(w, _b, _w),
                          lambda w, _b=batch, _w=weights: fun_vg(w, _b, _w), x, mopts)
             # No status in the merged result: its loop leaves early only when |g| <= gtol, and its
             # line searches never fail (Armijo stops at alphamin and takes that step) -- a block
             # that cannot move shows up as a loss that did not fall, which is what the stall rule
             # and the H rule below test.  0 = converged, 1 = the block's iterations ran out.
+            # With --qn-noise-guard the loop also leaves when a line search ends within the
+            # rounding of the loss and of the gradient (stats['ls_failed']): status 3.  The block
+            # is over, not the phase: the next block gets a new sample (retry_rs, when the run
+            # resamples) and THIS block's H, which the failed pair never touched.
+            ls_failed = bool((getattr(r, "stats", None) or {}).get("ls_failed", False))
             res = types.SimpleNamespace(x=r.x, fun=r.fun, nit=r.nit,
-                                        status=0 if int(r.nit) < block else 1,
+                                        status=3 if ls_failed else (0 if int(r.nit) < block else 1),
                                         hess_inv=r.hess_inv, stats=r.stats,
                                         nfev=int(getattr(r, "nfev", 0)), njev=int(getattr(r, "njev", 0)))
             if not (np.isfinite(float(r.fun)) and bool(jnp.all(jnp.isfinite(r.x)))):
@@ -1502,7 +1509,11 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
             # because the stuck block's loss on a new sample came out above the previous one).
             _tol = float(cfg.qn_stuck_tol) if cfg.qn_like_for_like else 0.0
             lowered = (f_before - f) > _tol * abs(f_before)
-            H = res.hess_inv if lowered else jnp.eye(n, dtype=flat0.dtype)
+            keep_h = lowered or (ls_failed and next_rs is not None and res.hess_inv is not None
+                                 and not retry_rs)
+            H = res.hess_inv if keep_h else jnp.eye(n, dtype=flat0.dtype)
+            if ls_failed and next_rs is not None and not retry_rs:
+                retry_rs, retry_why = True, "rounding-limited"
             gain = (f_before - f) / abs(f_before) if f_before else 0.0
         elif status == 0 and res.hess_inv is not None:
             H = res.hess_inv
@@ -1587,6 +1598,12 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
                      f" ev {qn_evals}"
                      + (f" scale {qstats['first_scale']:.1e}" if qstats.get('first_scale', 1.0) != 1.0 else "")
                      + "]" if qstats and "alpha_med" in qstats else "")
+                  # --qn-noise-guard: the pairs kept out of H, the rounding of the gradient measured
+                  # at the block's start, and whether the block ended on a line search with nothing
+                  # left to resolve
+                  + (f"  [noise {qstats.get('n_noise', 0)} eps_g {qstats.get('eps_g', 0.0):.1e}"
+                     f"{', search ended in rounding' if qstats.get('ls_failed') else ''}]"
+                     if qstats and getattr(cfg, "qn_noise_guard", False) else "")
                   # the fraction this block gained on its own sample, and what the rule did with it
                   + (f"  [gain {gain:.1e}{'' if lowered else ', restart'}]"
                      if merged and cfg.qn_like_for_like else "")
@@ -2098,6 +2115,14 @@ def parse_args(argv=None):
                    help="merged Crunch: relative curvature guards and rescaled update (default 1)")
     p.add_argument("--qn-rescale-carried", action="store_true", dest="qn_rescale_carried",
                    help="merged Crunch: rescale a carried H by y.s/y.H.y at each block's first pair")
+    p.add_argument("--qn-noise-guard", action="store_true", dest="qn_noise_guard",
+                   help="merged Crunch: measure the rounding of the loss and of the gradient at the "
+                        "start of each block; a pair whose gradient difference is within 10 times "
+                        "that rounding does not update the inverse Hessian, and a line search that "
+                        "ends with nothing resolvable ends the block (new sample, same H) instead "
+                        "of handing its fallback point to the update.  Without it one such pair "
+                        "multiplied H by 1e12 .. 1e15 at the end of the second stages "
+                        "(Paper/NOTES.md, second-stage section, item 19).  Default off.")
     p.add_argument("--qn-first-alpha", action="store_true", dest="qn_first_alpha",
                    help="merged Crunch: the first update after H is rescaled (identity -> c I, "
                         "carried -> c H) gets the step in units of the rescaled matrix; without "
@@ -2803,6 +2828,8 @@ def parse_args(argv=None):
         cfg.qn_rescale_carried = True
     if a.qn_first_alpha:
         cfg.qn_first_alpha = True
+    if a.qn_noise_guard:
+        cfg.qn_noise_guard = True
     if a.qn_ls_max is not None:
         cfg.qn_ls_max = a.qn_ls_max
     if a.shard_coll:
