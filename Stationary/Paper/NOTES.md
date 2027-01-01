@@ -3450,3 +3450,36 @@ the whole table checked to 7e-16 by the third part of the script, 2027-01-01), P
    the second combination); for j = 0 the dilation.
 Checked on six points of the sphere r = 1.7 for j = 1..4 (second part of the script): the listed
 ones vanish to 1e-13, the others are of order one.
+
+**The six fields that vanish on a sphere: induced metric and its normal derivatives (2027-01-01,
+author's question; fourth part of the script; Sec. 5 of `Paper/notes/vector_harmonics`).**
+1. Flat background.  V = b (1 - a/r) has d_(i V_j) = a x_(i b_j)/r^3 and V = (x × b)(1 - a^3/r^3)
+   has d_(i V_j) = 3 a^3 x_(i (x × b)_j)/r^5: every term has a factor x, so P dV P = 0 on every
+   sphere r = const, not only on r = a.  The induced metric of the sphere and all its normal
+   derivatives are unchanged to first order.  What changes: the n n part, a (b.n)/r^2 (translations
+   only), and the mixed part, a (P b)/(2 r^2) and 3 a^3 (n × b)/(2 r^3).
+2. Numbers (six points of r = 1.7, and r = 1.3 a, 2 a, 5 a): |V| on the sphere <= 4e-16;
+   |P dV P| <= 4e-16 on all four spheres; (r d_r)^k of it on r = a <= 2e-15, 1e-14, 6e-14 for
+   k = 1, 2, 3; |dV| not projected 0.5 to 2.  Contrast: the dilation and a shear that vanish on the
+   sphere give r d_r of 4 and 15.
+3. Why these six: a field zero on the sphere is (r - a) W + ..., so the induced metric is unchanged
+   for all of them and its first normal derivative when the tangential part of d_(i W_j) vanishes,
+   W = d_r V on the sphere; W = b/a and 3 (x × b)/a are Killing fields.
+4. Finite map x -> x + V: the translations move each sphere rigidly, exact at every r (5e-16); for
+   the rotations P (J^T J - 1) P = (1 - a^3/r^3)^2 P (b^2 delta - b b) P, zero on r = a with its
+   first normal derivative (3e-15), not the second (12 at |b| about 0.3).
+5. The second fundamental form of r = a is unchanged by any map that leaves the sphere pointwise
+   in place (2e-15 for translation, rotation, dilation and a shear): the radial derivative of the
+   induced metric of the coordinate spheres is the stronger statement, and it fails for the
+   dilation and the shears.  (A first contrast case with the shear at amplitude 0.1 gave
+   |K - P/a| = 1.7 = |2P/a|: that map folds at the sphere, det J < 0; amplitude 0.02 is used.)
+6. Schwarzschild in harmonic coordinates, h = n n + (1 - M^2/rho^2) P.  The fields that keep the
+   chart harmonic and vanish on rho = a: b f(rho), f = 1 - ln[(rho-M)/(rho+M)]/ln[(a-M)/(a+M)], and
+   (x × b) F(rho)/rho, F = rho - a Q_1(rho/M)/Q_1(a/M).  Rotations: tangential part of the Lie
+   derivative of h zero at every rho (3e-15).  Translations: P Lie P = 2 f (b.n) M^2/rho^3 P
+   (closed form holds to 3e-16): zero on the sphere, normal derivative 2 f'(a) (b.n) M^2/a^3 P,
+   1.3 for M = 1, a = 1.7.  So on the curved background the induced metric of the inner sphere is
+   unchanged by all six (the paper's statement), its coordinate normal derivative by the rotations
+   only.  Linear statement about the Schwarzschild background; not looked at on a computed solution.
+7. Paper, Sec. "Rotations": the change of h under the rotation field lacked the factor
+   rho_in^3 (equal to 1 in the quadrupole runs); added.

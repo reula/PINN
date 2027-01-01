@@ -14,6 +14,7 @@ On flat space, in Cartesian components, the solutions of $\Delta V_i=0$ are $V_i
 Splitting $S$ into its three irreducible parts gives, for each $l$, three families that grow and three that decay, each written with one scalar harmonic function (Table~\ref{tab:families}).
 The symmetrized derivative $\pa_{(i}V_{j)}$ vanishes for the translations and the rotations, is the identity for the dilation, a constant for the five shears, grows like $r^{l-1}$ for every other growing family and decays like $r^{-(l+2)}$ for the decaying ones.
 On a sphere $r=a$ the tangential part of $x^k\pa_k\,\pa_{(i}V_{j)}$ vanishes for three combinations per harmonic of order $j\ge2$, listed in Sec.~\ref{sec:sphere}; among the fields that vanish on the sphere it does so for the translations and the rotations only.
+For those six the tangential part of $\pa_{(i}V_{j)}$ vanishes on every sphere $r=\text{const}$, so the induced metric of the sphere and all its normal derivatives are unchanged to first order (Sec.~\ref{sec:six}); on a Schwarzschild background this holds for the rotations, while the translations leave the induced metric unchanged and change its normal derivative.
 Every formula is checked numerically by \texttt{scripts/check\_vector\_harmonics.py} (Sec.~\ref{sec:check}).
 
 \section{Notation}
@@ -161,9 +162,54 @@ Each has a growing member: no decaying field of order $j\ge2$ has $Q=0$.
 For $j=1$, where $Z=X=0$, there are five: $b$, $b/r$, $x\times b$, $(x\times b)/r^3$ and the second combination above.
 For $j=0$ there is the dilation.
 
+\section{The translations and the rotations that vanish on a sphere}\label{sec:six}
+The six fields of Sec.~\ref{sec:sphere} that vanish on the sphere and have $Q=0$, written out:
+\begin{align}
+  V&=b\,\Bigl(1-\frac ar\Bigr), & \pa_{(i}V_{j)}&=\frac{a\,x_{(i}b_{j)}}{r^3}, \\
+  V&=(x\times b)\Bigl(1-\frac{a^3}{r^3}\Bigr), & \pa_{(i}V_{j)}&=\frac{3a^3\,x_{(i}(x\times b)_{j)}}{r^5}.
+\end{align}
+Every term has a factor $x$, so $P\,\pa V\,P=0$ on \emph{every} sphere $r=\text{const}$, not only on $r=a$:
+to first order these fields change the induced metric of no sphere centered at the origin, and so none of its derivatives along the normal, of any order.
+What they change is the rest of the metric: $n^in^j\pa_{(i}V_{j)}=a\,(b\cdot n)/r^2$ for the translations and zero for the rotations, and the mixed part $n^i\pa_{(i}V_{j)}P^j{}_k$, equal to $a\,(Pb)_k/2r^2$ and $3a^3(n\times b)_k/2r^3$.
+
+\paragraph{Why these six.}
+A field that vanishes on $r=a$ is $V=(r-a)\,W+O((r-a)^2)$ with $W=\pa_rV$ on the sphere, and $P\,\pa V\,P=(r-a)\,P\,\pa_{(i}W_{j)}P+O((r-a)^2)$.
+The induced metric of $r=a$ is therefore unchanged by any of them, and its first normal derivative by those for which the tangential part of $\pa_{(i}W_{j)}$ vanishes on the sphere.
+For the translations $W=b/a$ and for the rotations $W=3\,(x\times b)/a$, Killing fields of the flat metric; for the dilation $W=3x/a$ and the tangential part is $3P/a$.
+
+\paragraph{The finite map.}
+For $x\to x+V(x)$ the metric pulled back is $J^TJ$, $J=1+\pa V$.
+The translations move each sphere rigidly, by $b\,(1-a/r)$, and the induced metric of every sphere is unchanged exactly.
+For the rotations $P\,(J^TJ-1)\,P=(1-a^3/r^3)^2\,P\,(b^2\delta-b\,b)\,P$, of second order in $b$: it vanishes on $r=a$ with its first normal derivative, not with its second.
+
+\paragraph{The second fundamental form.}
+A map that leaves every point of the sphere in place leaves its second fundamental form unchanged, whatever the field: it is the second fundamental form of the same surface.
+So it is unchanged for the dilation and the shears of~\eqref{dirichlet} as well, for which the radial derivative of the induced metric of the coordinate spheres is not; that derivative is a statement about the foliation by coordinate spheres, which the field moves, and it is the stronger one.
+
+\paragraph{On a Schwarzschild background.}
+In harmonic coordinates the three-metric of the static quotient is $h=n\otimes n+(1-M^2/\rho^2)\,P$, that is $d\rho^2+(\rho^2-M^2)\,d\Omega^2$.
+The fields that keep the chart harmonic have Cartesian components that are harmonic functions of $h$; those that vanish on $\rho=a$ and tend to a translation or a rotation are
+\begin{equation}
+  V=b\,f(\rho),\quad f=1-\frac{\ln[(\rho-M)/(\rho+M)]}{\ln[(a-M)/(a+M)]},\qquad
+  V=(x\times b)\,\frac{F(\rho)}\rho,\quad F=\rho-a\,\frac{Q_1(\rho/M)}{Q_1(a/M)},
+\end{equation}
+with $Q_1(z)=\tfrac z2\ln\tfrac{z+1}{z-1}-1$.
+The change of the metric is the Lie derivative $\mathcal L_Vh$.
+The rotations turn each sphere rigidly and are Killing fields of it: the tangential part of $\mathcal L_Vh$ vanishes for every $\rho$, as in flat space.
+For the translations
+\begin{equation}
+  P\,\mathcal L_Vh\,P=2\,f(\rho)\,(b\cdot n)\,\frac{M^2}{\rho^3}\,P ,
+\end{equation}
+which vanishes on $\rho=a$, where $f=0$, but whose normal derivative there, $2f'(a)\,(b\cdot n)\,M^2a^{-3}P$, does not: a constant vector is not a Killing field of $h$.
+On a curved background the induced metric of the inner sphere is unchanged by all six, and its normal derivative by the rotations only; the translations change it at relative order $M^2/a^2$.
+
 \section{Numerical check}\label{sec:check}
 \texttt{scripts/check\_vector\_harmonics.py} builds random STF tensors as sums of powers of null vectors and differentiates automatically, in double precision.
 For $l=1,\dots,4$, on fields of size up to $4\times10^{2}$: the Laplacian of each family is below $2\times10^{-13}$; the closed forms of $\pa_{(i}V_{j)}$ in Table~\ref{tab:families} hold to $6\times10^{-14}$, with the traces and powers of $r$ as given, and the decaying A agrees with its expression in $\chi_{l+1}$.
 For $j=1,\dots,4$: the entries of Table~\ref{tab:sphere} hold to $7\times10^{-16}$ relative; on six points of the sphere $a=1.7$ the fields listed with $Q=0$ give $|Q|\le10^{-12}$ and the others $|Q|$ of order one or larger.
+For Sec.~\ref{sec:six} (fourth part of the script), on the same sphere and on $r=1.3a$, $2a$ and $5a$: the six fields vanish on the sphere to $4\times10^{-16}$; the tangential part of $\pa_{(i}V_{j)}$ is below $4\times10^{-16}$ on all four spheres, and its first, second and third radial derivatives on $r=a$ below $2\times10^{-15}$, $10^{-14}$ and $6\times10^{-14}$, against a symmetrized derivative of size 0.5 to 2; the dilation and a shear that vanish on the sphere give radial derivatives of 4 and 15.
+For the finite maps with $|b|$ of order 0.3 the induced metric of the spheres changes by less than $5\times10^{-16}$ at every radius for the translation; for the rotation it and its first radial derivative are below $3\times10^{-15}$ on $r=a$ and the second is 12.
+The second fundamental form of $r=a$ in the pulled-back metric equals $P/a$ to $2\times10^{-15}$ for the translation, the rotation, the dilation and a shear.
+On the Schwarzschild background with $M=1$, $a=1.7$: both fields are harmonic to $9\times10^{-15}$; the tangential part of $\mathcal L_Vh$ is below $3\times10^{-15}$ on the sphere for both and at every radius for the rotation; for the translation it agrees with the closed form to $3\times10^{-16}$ and its radial derivative on the sphere is 1.3.
 
 \end{document}
