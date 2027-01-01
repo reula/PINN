@@ -249,9 +249,22 @@ rounding does not update H, and a search with nothing left to resolve ends the b
 new sample, same H; three such blocks without gain stop the phase, which returns its best state).
 The block line then ends with `[noise <pairs kept out> eps_g/|g| <rounding of the gradient over
 its norm>]`.  Reproduced and tested on a noisy quadratic (`tests/test_qn_merged.py`); on the real
-stage the first 300 iterations are unchanged and the full run is job 1202787 (Paper/NOTES.md,
-second-stage section, item 19).  The Crunch option is `noise_guard`; `trace` (a list) collects one
-record per iteration.
+stage the first 300 iterations are unchanged (Paper/NOTES.md, second-stage section, item 19).
+The Crunch option is `noise_guard`; `trace` (a list) collects one record per iteration.
+
+The full runs (2026-12-31; Paper/NOTES.md, second-stage section, item 20; 32768 + 2048 + 2048
+points per draw).  With the stop returning the best state and nothing else changed, the -1/12
+second stage (`ab_none_st2_rar_best`) is 1.65e-10 in h and 5.8e-12 in lambda from the spectral
+reference (the paper run, which returned its last state: 4.3e-10 and 4.3e-11), and the -1/24 one
+(`ms_s2h_st2_rar_best`) 3.3e-11 and 1.0e-12 (1.9e-10 and 2.7e-11).  A rerun does not retrace the
+paper run (third digit of the loss at block 3), and where a run breaks is chance: the -1/24 rerun
+broke 4600 iterations later than the paper run, at a loss 6.5 times lower.  With the guard
+(`ab_none_st2_rar_guard`) the -1/12 stage passes the break of the unguarded rerun at block 221 and
+reaches 1.46e-10 and 4.6e-12, then breaks at block 231 on a pair with a step of 2.6e-16 that the
+guard let through: the rounding of the gradient, measured once per block from one perturbation,
+ranges over three orders of magnitude between blocks.  The guard as it is postpones the break and
+does not prevent it; it stays off.  Plots: `plots/second_stage_m12_best_guard.png`,
+`plots/second_stage_m24_best.png`.
 
 `--axis-floor s` (2026-12-11; default 0) moves every collocation point whose angle from the
 symmetry axis has sin < s onto that cone (the axis follows `--weyl-rotate-deg`).  For runs with the

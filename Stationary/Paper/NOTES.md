@@ -3235,6 +3235,76 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
      `ab_none_st2_rar_guard`; and the two runs of item 18 with only the restoration repaired,
      jobs 1202776 (`ab_none_st2_rar_best`) and 1202777 (`ms_s2h_st2_rar_best`).
 
+20. **The three runs of item 19 (finished 2026-12-31; jobs 1202776, 1202777, 1202787).**  All at
+    32768 + 2048 + 2048 points per draw, the paper runs' commands, commit c1ed5dc; logs copied
+    next to each run's files; graded on the mini with `runs/post_best_guard.sh`.
+   - *The stop now returns the best state.*  Closing lines: -1/12 without the guard "restored
+     the best field seen (fixed-sample loss 2.174220e-17); the last block's was 3.517812e-17";
+     -1/12 with the guard 1.544531e-17 against 1.200557e-16; -1/24 2.259475e-18 against
+     9.622934e-18.
+
+     | state (32768 + 2048 + 2048 points per draw) | iterations | held loss of the returned state | loss on 5 fresh samples, median (range) | rms dh | rms dlambda |
+     |---|---|---|---|---|---|
+     | -1/12 paper run `ab_none_st2_rar` (last state) | 24500 | 1.76e-16 | 1.21e-16 (1.12e-16 - 1.33e-16) | 4.32e-10 | 4.26e-11 |
+     | -1/12 `ab_none_st2_rar_best` (best state) | 25700 | 2.17e-17 | 4.1e-17 (2.0e-17 - 4.8e-16) | 1.65e-10 | 5.84e-12 |
+     | -1/12 `ab_none_st2_rar_guard` (best state, noise guard) | 25241 | 1.54e-17 | 2.8e-17 (1.4e-17 - 8.6e-16) | 1.46e-10 | 4.59e-12 |
+     | -1/24 paper run `ms_s2h_st2_rar` (last state) | 16500 | 5.03e-17 | 3.8e-17 (3.7e-17 - 3.9e-17) | 1.88e-10 | 2.66e-11 |
+     | -1/24 `ms_s2h_st2_rar_best` (best state) | 21200 | 2.26e-18 | 2.8e-18 (2.2e-18 - 6.0e-18) | 3.31e-11 | 1.04e-12 |
+
+     Errors against `runs/ab_none_w2/specref_nonlinear_big_l20.npz` (-1/12) and
+     `runs/ms_s2h_w2/specref_nonlinear_l14.npz` (-1/24), whose own losses on the stage's fresh
+     samples are 3e-19 to 2e-18 and 1e-21.  Plots: `plots/second_stage_m12_best_guard.png`,
+     `plots/second_stage_m24_best.png` (`scripts/plot_loss_compare.py`).
+   - *A rerun does not retrace the paper run.*  Block 1 agrees (2.0035e-11 at -1/12), block 3
+     differs in the third digit (1.968858e-11 against 1.967042e-11), and from there the paths
+     separate: the loss against iteration stays within 20% of the paper run's until a run
+     breaks.  The two -1/12 reruns, same commit on two nodes, agree in every printed digit up to
+     block 220, where the guard first acts.  What changed the third digit between the paper
+     run's commit and c1ed5dc was not looked for.
+   - *Where a run breaks is chance, and the loss was still falling each time.*  The paper runs
+     broke at block 211 (-1/12, block loss 3.0e-17) and 127 (-1/24, 1.8e-17); the reruns at
+     block 221 (-1/12, 2.5e-17) and 173 (-1/24, 2.8e-18).  The -1/24 rerun passed the paper
+     run's breaking point at the same loss (2.15e-17 at block 126), kept halving about every
+     1000 iterations for 4600 more, and its best state is 5.7 times closer to the spectral
+     reference in h and 26 times in lambda than the paper row.  So the 2e-17 to 3e-17 where
+     three runs broke is not a floor of the second stage: it is where the first poisoned pair
+     happened to fall.  Item 19's reading "if the guarded run stops there, the rounding is the
+     floor" is withdrawn.
+   - *Without the guard, -1/12*: `first 0` and median steps 1e-15 from block 221 to 230 (2350
+     to 2600 evaluations per block), block 231 non-finite (`nonfinite_block0231.npz`), which
+     resets H to the identity; the run then works again (first 14 to 73 of 100, steps 0.4 to 1)
+     from 7.9e-17 down to 3.3e-17 in 2700 iterations and ends on the window rule without
+     reaching its best again.
+   - *The guard stops one break and misses the next.*  Block 221, the one that breaks the run
+     without it: the search ends in rounding after 13 iterations (status 3, eps_g/|g| 1.4e-4,
+     no pair kept out), the next block runs on a new sample with H kept, and blocks 222 to 230
+     are healthy (first 41 to 54 of 100) down to 1.70e-17 at block 227, the lowest block loss
+     of the three -1/12 runs.  Block 231: `upd 77 skip 0`, `noise 0`, smallest step 2.6e-16,
+     search ended in rounding; from block 232 `first 0`, median steps 1e-15 to 4e-15, and the
+     loss climbs from 1.9e-17 to 1.2e-16 over 38 blocks, 32 of them ending in rounding after 20
+     to 98 iterations.  So a pair with a step of 2.6e-16 and sufficient decrease went into H
+     because its |y| was above ten times the eps_g measured at the block's start (3.9e-4 |g|).
+     One pair was kept out in the whole run (block 244).
+   - *Why it missed: the measured eps_g is too small and too variable.*  Along the guarded run
+     eps_g/|g| at the start of a block has median 4e-11 in blocks 1 to 20, 3e-8 in 61 to 100,
+     1e-5 in 141 to 180, 1e-4 in 221 to 269: it grows as the gradient falls, as it must.  But
+     within the last fifty blocks it ranges from 1.6e-6 to 5.3e-3, and the probe on the mini
+     (item 19) gave 1.7e-3 to 2.2e-3 at the same place.  One perturbation of x, taken once per
+     block, measures the rounding within three orders of magnitude only; with the factor 10 the
+     test then passes pairs that are noise.
+   - *The stall rule does not see this state*: a block that ends in rounding still gains 13 to
+     80% on its own residual-selected sample, so it does not count as failed without gain; the
+     guarded run ended on the window rule like the others.
+   - *Next version of the guard, not written*: (a) measure eps_g from several perturbations and
+     keep the largest, and measure it again at the point of any step below about 1e-8; (b) keep
+     out of H every pair whose step is below the resolution of x (alpha |p| of the order of
+     1e-12 |x| or less), whatever its |y|: such a step cannot carry a gradient difference
+     above the rounding; (c) after two blocks in a row ending in rounding without a new best
+     held loss, restore the best state and H = I instead of going on.
+   - *For the paper*: both reruns with the recipe unchanged give rows better than the ones in
+     the table (1.65e-10 / 5.8e-12 for 4.3e-10 / 4.3e-11 at -1/12, 3.3e-11 / 1.0e-12 for
+     1.9e-10 / 2.7e-11 at -1/24).  The table and the sentences quoting it are not yet changed.
+
 ## Harmonic vector fields and their symmetrized derivative (2026-12-29, author's question; `scripts/check_vector_harmonics.py`)
 
 Flat background, Cartesian components.  Each component is a scalar harmonic function, so
