@@ -1194,3 +1194,7 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    mass and shape, Psi_4, outer Hawking mass; evaluation with `geom_any.sh` needs the new parent (the helper has
    the old baseline hard-wired in `--merge_from`: give the parent and `--layers 8` through a copy or a new env
    variable). Watcher pid 16050, follows the two.
+120. (1 Jan 2027, 15:50 UTC) README item 43. The head-on report is ONE document, updated in place and renamed with
+   the date of its state: `docs/head_on_report_2027-01-01.pdf` (source `docs/head_on_report_2027-01-01/`; the
+   30 Dec name is gone). The user wants it updated, not reissued: next time edit this one and `git mv` it to the
+   new date. Now holds the finished 8 x 60 two-hole run and the two single-hole runs started from it.

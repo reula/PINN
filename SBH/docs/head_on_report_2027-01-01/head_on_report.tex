@@ -8,7 +8,7 @@
 \newcommand{\Mirr}{M_\mathrm{irr}}
 \newcommand{\MADM}{M_\mathrm{ADM}}
 \title{Head-on collision of two black holes with a PINN:\\ merger, radiation and ring-down}
-\author{SBH project --- state of 30 December 2026}
+\author{SBH project --- state of 1 January 2027}
 \date{}
 \begin{document}
 \maketitle
@@ -16,20 +16,26 @@
 \begin{abstract}
 Two equal punctures (bare mass $0.5$ each), $1.6$ apart and moving toward each other with Bowen--York momentum
 $P=0.2$, are evolved with the axisymmetric CCZ4 PINN (\texttt{sing\_ax.py}) in time windows of length $0.25$. The
-two-hole network is trained from $t=0$ to $4.25$; a common apparent horizon appears at $t=2.15$. At $t=4$ the
+two-hole network is trained from $t=0$ to $4.25$; a common apparent horizon appears at $t=2.15$ to $2.17$. At $t=4$ the
 description is switched to a single hole, which has been trained on to $t=43$. The horizon mass settles at
 $1.0195$ ($\MADM=1.0201$) and the energy radiated through the spheres $r=12$ to $20$ equals $\MADM-\Mirr$ to about
-10\,\% of the radiated energy. \textbf{New in this version: the ring-down fits.} With clocks that do not assume a
+10\,\% of the radiated energy. With clocks that do not assume a
 stationary gauge, the horizon's deformation and the outgoing wave $r\Psi_4$ ($\ell=2$) are fitted with the
 quasinormal modes of a Schwarzschild hole of the horizon's mass, frequencies fixed. The horizon is the fundamental
 mode plus its first overtone to 1.3\,\% of its amplitude. The wave, fitted from its main pulse on, is the fundamental
 mode plus the first two overtones to 0.3--0.4\,\% at $r=3,5$ and 0.4--1.0\,\% at $r=8$ to $20$; the fundamental mode
 refitted beside the fixed overtones comes out at the Schwarzschild value within one standard deviation at $r=3$ and
-$5$ ($+0.2\pm1.0\,\%$ and $-1.1\pm0.7\,\%$ in frequency). Three two-hole runs from $t=0$ with a new point
-distribution and three network sizes are in training; they have reached $t=1.75$ to $2.25$.
+$5$ ($+0.2\pm1.0\,\%$ and $-1.1\pm0.7\,\%$ in frequency).
 
-This report replaces the one of 18 December. Results quoted there from runs with 4000 iterations per window are
-withdrawn: those runs were under-trained and are not used any more.
+\textbf{New on 1 January 2027} (Secs.~\ref{sec:two} and \ref{sec:open}): of the three two-hole runs from $t=0$ with
+the new point distribution, the one with 8 layers of 60 has finished ($t=4.25$). Every network's loss peaks in the
+window before the common horizon forms; afterwards only the 8-layer network recovers, to $3.5$--$9\times10^{-10}$,
+$1.5$ to $8$ times below the 6-layer networks of width 60 and 80. Its horizons agree with the baseline's to
+$3\times10^{-5}$ in mass. Two single-hole runs continue from it at $t=4$.
+
+This report replaces the one of 18 December; it was first issued on 30 December with the ring-down fits
+(Sec.~\ref{sec:ring}). Results quoted on 18 December from runs with 4000 iterations per window are withdrawn: those
+runs were under-trained and are not used any more.
 \end{abstract}
 
 \tableofcontents
@@ -203,9 +209,9 @@ uniform in the angle as well (red; this is the one in use).}
 strong Wolfe line search ($c_2=0.9$), the inverse Hessian kept across redraws, and the parameters of the lowest held
 loss kept at the end. Iterations per window: 16000 in the two-hole baseline and in the single hole to $t=13.75$, 10000
 in the single hole after that. In the runs from $t=0$ the first window trains 32000 iterations and every later window
-ends when its held loss reaches the first window's, or at 32000; so far all windows but one ran to 32000. With the new
+ends when its held loss reaches the first window's, or at 32000; all windows but one ran to 32000. With the new
 points a cap of 16000 would stop on a shoulder of the loss curve (near $9\times10^{-10}$, iterations 10000 to
-18000--24000), before a second fall by a factor 3 to 4. Cost on one GPU: 5 to 9 hours per 32000-iteration window of
+18000--24000), before a second fall by a factor 3 to 4. Cost on one GPU: 4 to 9 hours per 32000-iteration window of
 the two-hole stage; about half an hour per 10000-iteration window of the single hole.
 
 %======================================================================
@@ -251,14 +257,16 @@ puncture) on the axis and in maps of the meridian plane.
 
 %======================================================================
 \section{Results: the two-hole stage, $t=0$ to $4.25$}
+\label{sec:two}
 
 \subsection{Loss}
 \begin{figure}[H]\centering
 \includegraphics[width=0.9\textwidth]{figs/fig_loss_two_holes.png}
 \caption{Best held loss of each window against the time at the window's end. Red: the two-hole baseline (6 layers of
 60, 35500 points per draw, 16000 iterations, finished to $t=4.25$; its held set has 2000 interior points). Black,
-orange, blue: the three runs from $t=0$ with 45500 points per draw and up to 32000 iterations, in training (state of
-30 December, 14 UTC); hollow markers: the window in training.}
+orange, blue: the three runs from $t=0$ with 45500 points per draw and up to 32000 iterations: 8 layers of 60
+(orange) finished, the other two in their last windows (state of 1 January 2027, 15 UTC); hollow markers: the window
+in training.}
 \label{fig:loss2}
 \end{figure}
 \begin{center}\small\setlength{\tabcolsep}{4pt}
@@ -266,17 +274,34 @@ orange, blue: the three runs from $t=0$ with 45500 points per draw and up to 320
 run (points per draw) & 0.25 & 0.5 & 0.75 & 1.0 & 1.25 & 1.5 & 1.75 & 2.0 & 2.25\\\midrule
 baseline, $6\times60$ (35500) & 6.2 & 6.2 & 5.1 & 5.0 & 10.9 & 15.0 & 28.0 & 26.5 & 21.4\\
 $6\times60$ (45500) & 2.8 & 6.0 & 5.2 & 5.4 & 10.8 & 14.2 & 19.4 & 28.5 & 16.6\\
-$8\times60$ (45500) & 2.1 & 2.6 & 2.3 & 2.7 & 5.9 & 9.6 & 12.5 & in training & \\
-$6\times80$ (45500) & 3.2 & 3.2 & 3.3 & 3.4 & 6.6 & 12.1 & 13.7 & in training & \\\bottomrule
+$8\times60$ (45500) & 2.1 & 2.6 & 2.3 & 2.7 & 5.9 & 9.6 & 12.5 & 24.3 & 13.1\\
+$6\times80$ (45500) & 3.2 & 3.2 & 3.3 & 3.4 & 6.6 & 12.1 & 13.7 & 24.2 & 15.0\\\bottomrule
+\end{tabular}\\[6pt]
+\begin{tabular}{lcccccccc}\toprule
+run (points per draw) & 2.5 & 2.75 & 3.0 & 3.25 & 3.5 & 3.75 & 4.0 & 4.25\\\midrule
+baseline, $6\times60$ (35500) & 15.9 & 13.2 & 16.0 & 36.9 & 19.5 & 22.4 & 18.0 & 29.5\\
+$6\times60$ (45500) & 14.3 & 14.6 & 11.9 & 23.6 & 16.2 & 14.8 & in training & \\
+$8\times60$ (45500) & 10.3 & 8.1 & 6.3 & 4.9 & 8.6 & 4.6 & 3.5 & 3.9\\
+$6\times80$ (45500) & 10.9 & 10.5 & 9.2 & 23.5 & 14.2 & in training & & \\\bottomrule
 \end{tabular}\\[2pt]
 {\small best held loss per window in units of $10^{-10}$, against the time at the window's end}
 \end{center}
-The deeper and the wider network hold $2$ to $3\times10^{-10}$ through $t=1$, half the loss of 6 layers of 60, which
-is short of capacity from the second window on. From the window $t=1$ to $1.25$ the loss rises in every network (by a
-factor 2 per window at first); the part that grows is the end-slice term. The advantage of the larger networks
-shrinks from a factor 2 to a factor 1.4--1.5 by $t=1.75$. The baseline continues at $1.3$ to
-$3.7\times10^{-9}$ to $t=4.25$. Note that the baseline's held set differs from the new runs', so its numbers compare
-only roughly with theirs; the geometry (next subsection) is the comparison that counts.
+\emph{Before the merger.} The deeper and the wider network hold $2$ to $3\times10^{-10}$ through $t=1$, half the loss
+of 6 layers of 60, which is short of capacity from the second window on. From the window $t=1$ to $1.25$ the loss
+rises in every network (by a factor 2 per window at first); the part that grows is the end-slice term. The
+advantage of the larger networks shrinks from a factor 2 to a factor 1.4--1.5 by $t=1.75$, and \emph{all four runs
+peak at $2.4$ to $2.9\times10^{-9}$ in the window ending at $t=2$}, the last one before the common horizon appears.
+
+\emph{After the merger only the 8-layer network recovers.} Its loss falls window after window to
+$3.5$--$3.9\times10^{-10}$ at $t=4$ and $4.25$, near its value before $t=1$. The 6-layer networks stay at $0.9$ to
+$3.7\times10^{-9}$: the wide one ($6\times80$) lies between the two until $t=3$ and joins $6\times60$ from $t=3.25$.
+From $t=3$ on the 8-layer run is $1.5$ to $8$ times below the other three. \emph{Depth helps more than width}: 8
+layers of 60 have fewer parameters than 6 layers of 80 (26900 against 34100) and are $4.8$ and $1.7$ times lower
+in the windows ending at $t=3.25$ and $3.5$, the last two that both have finished. The new points and the longer
+training alone (black against red, the same network) change the loss by a factor between $0.9$ and $1.6$ after
+$t=1.5$. Inside a window the 8-layer run's held loss is flat from about
+iteration 25000, so the cap of 32000 is at its plateau. Note that the baseline's held set differs from the new
+runs', so its numbers compare only roughly with theirs; the geometry (next subsection) is the comparison that counts.
 
 \subsection{Horizons through the merger}
 \begin{figure}[H]\centering
@@ -299,13 +324,35 @@ individual horizon keeps $\Mirr=0.58336$--$0.58337$ to $2\times10^{-5}$ until th
 inside it, it drifts up to $0.58391$ at $t=4.25$ ($9\times10^{-4}$). The Hawking mass at $r=16$ rises from $1.0202$ at $t=0.25$
 to $1.0206$--$1.0209$ ($\MADM+5$ to $7\times10^{-4}$).
 
-\emph{The runs agree where they overlap.} In all four runs the individual horizon masses are
-$0.58336$--$0.58337$ and the proper distance between the horizons agrees to $2\times10^{-4}$
-($3.0423$--$3.0425$ at $t=1$, $2.4071$--$2.4073$ at $t=1.75$). The 6-layer run with the new points has reached the
-merger: it finds the common horizon in the same interval (first at $t=2.17$ on its coarser time sampling; the
-baseline: 2.15) with the same mass at $t=2.25$ to five digits ($0.98437$). So the differences in held loss of a
-factor 2 do not show in these quantities yet; they are expected to matter for the radiation, which is small
-($6.5\times10^{-4}$ of the mass).
+\emph{The four runs agree in the horizons.} Before the merger the individual horizon masses are
+$0.58336$--$0.58337$ in all of them and the proper distance between the horizons agrees to $2\times10^{-4}$
+($3.0423$--$3.0425$ at $t=1$, $2.4071$--$2.4073$ at $t=1.75$). The three runs from $t=0$ find the common horizon
+first at $t=2.17$ (their first evaluated time after the baseline's 2.15). The finished 8-layer run against the
+baseline:
+\begin{center}\small
+\begin{tabular}{llcccccc}\toprule
+ & $t$ & 2.25 & 2.5 & 3.0 & 3.5 & 4.0 & 4.25\\\midrule
+common horizon $\Mirr$ & baseline & 0.984373 & 0.996892 & 1.008580 & 1.014056 & 1.016814 & 1.017629\\
+ & $8\times60$ & 0.984377 & 0.996891 & 1.008555 & 1.014021 & 1.016782 & 1.017602\\
+each hole's $\Mirr$ & baseline & 0.583366 & 0.583378 & 0.583427 & 0.583542 & 0.583755 & 0.583909\\
+ & $8\times60$ & 0.583366 & 0.583374 & 0.583414 & 0.583522 & 0.583733 & 0.583886\\
+proper distance & baseline & 2.00068 & 1.80212 & 1.41511 & 1.04848 & 0.72176 & 0.58062\\
+ & $8\times60$ & 2.00078 & 1.80221 & 1.41515 & 1.04855 & 0.72185 & 0.58070\\
+Hawking mass, $r=16$ & baseline & 1.020792 & 1.020792 & 1.020693 & 1.020608 & 1.020663 & 1.020824\\
+ & $8\times60$ & 1.020732 & 1.020697 & 1.020566 & 1.020448 & 1.020280 & 1.020195\\\bottomrule
+\end{tabular}
+\end{center}
+The common horizon's mass agrees to $3\times10^{-5}$ at every time (the two other runs from $t=0$ agree with both
+to the same $3\times10^{-5}$ as far as they have come), its roundness $C_p/C_e-1$ to $10^{-4}$, the distance to $10^{-4}$. So a held loss
+lower by a factor 5 at $t=4$ and 8 at $t=4.25$ does \emph{not} show in the horizons: these were already determined
+to five digits.
+\emph{The one difference is far out}: the Hawking mass at $r=16$ (and $20$) of the 8-layer run falls steadily from
+$1.0207$ at $t=2$ to $1.0202$ at $t=4.25$, $1.5$ to $2.3\times10^{-4}$ below the two other runs from $t=0$ at $t=3$ to
+$3.75$, while the baseline's wanders between $1.0206$ and $1.0208$. The Hawking mass of a coordinate sphere at finite
+radius need not equal $\MADM$ ($1.020149$), and all four runs are $6\times10^{-4}$ above it at $t=2$, so these numbers
+do not tell which behaviour is the better one; the radiation and the energy balance of the single-hole runs that
+continue from the 8-layer run (Sec.~\ref{sec:open}) should. The radiation is small ($6.5\times10^{-4}$ of the mass),
+which is where the lower loss is expected to matter.
 
 %======================================================================
 \section{Results: the single hole, $t=4$ to $43$}
@@ -520,8 +567,10 @@ radius agree to $10^{-4}$--$7\times10^{-4}$ over $t=5$ to 11, the roundness curv
 comparable ($1.7\times10^{-10}$ against $1.1\times10^{-10}$ at $t=8$). So the template mass is a redundant parameter:
 template and network trade against each other and the loss is nearly flat along that direction. Nothing ties it
 down, and in the worst case it runs away. \textbf{Decision (29 December): the single-hole stage runs with the
-template mass fixed at $1.02$.} The two-hole stage still trains its two template masses (in the baseline:
-$0.500\to0.501$ at $t=1.5$, $\to0.460$ at $t=4$).
+template mass fixed at $1.02$.} The two-hole stage still trains its two template masses, and shows the same
+redundancy: the mass goes \emph{down} to $0.460$ at $t=4$ in the baseline, to $0.470$ ($t=4$) and $0.459$ ($t=3.75$)
+in the 6-layer runs from $t=0$, and \emph{up} to $0.615$ at $t=4$ ($0.623$ at $4.25$) in the 8-layer run --- a spread
+of 30\,\% between runs whose horizon masses agree to $3\times10^{-5}$.
 
 %======================================================================
 \section{Errors that remain}
@@ -543,8 +592,9 @@ the same in both.
 seams.
 \item \textbf{Mirror symmetry} is not imposed on the single hole and is slowly lost: the proper length from the core
 to the horizon differs between north and south by $1.3\,\%$ at $t=20$ and $2.5\,\%$ at $t=43$.
-\item \textbf{The window $t=1$ to $1.25$ of the two-hole stage} is where every network's loss starts to rise; not
-understood yet.
+\item \textbf{The approach to the merger in the two-hole stage.} Every network's loss starts to rise in the window
+$t=1$ to $1.25$ and peaks in the window ending at $t=2$, just before the common horizon forms; not understood yet.
+After the merger the 6-layer networks do not recover, the 8-layer one does (Sec.~\ref{sec:two}).
 \item \textbf{Tried and dropped:} a hard hand-over between windows (the new window's network multiplied by the time
 since the window's start, on top of the frozen sum of the earlier ones) keeps the horizon as good, but the outer
 region loses mass three times faster; a second training stage on the residual of the first changed horizons and
@@ -553,16 +603,26 @@ $\Psi_4$ by parts in $10^{6}$.
 
 %======================================================================
 \section{What is running and open points}
+\label{sec:open}
 \begin{enumerate}
-\item The three two-hole runs from $t=0$ with the new points (6 layers of 60, 8 of 60, 6 of 80) continue to
-$t=4.25$; at the present rate they arrive in two to three days.
-\item When they reach $t=4$: the single-hole stage from them, with the template mass fixed at $1.02$. To decide
-before: which of the three to continue, and the stopping loss for the single-hole windows.
+\item \textbf{Two-hole runs from $t=0$.} 8 layers of 60: finished. 6 layers of 60 is in its sixteenth window (to
+$t=4$) and 6 layers of 80 in its fifteenth (to $t=3.75$); both finish within a day.
+\item \textbf{Single hole from the 8-layer two-hole run} (started 1 January). In every single-hole run so far the
+worst windows are the first ones --- $3.5\times10^{-9}$ in the switch window, $8\times10^{-10}$ in the next, below
+$2\times10^{-10}$ only from the seventh on --- and they were handed over from a two-hole window at $1.8\times10^{-9}$.
+The 8-layer run's window at $t=4$ is at $3.5\times10^{-10}$. Two runs continue from it to $t=11$, both with the
+template mass fixed at $1.02$, 35500 points per draw, 16000 iterations per window and soft windows: one with a
+single-hole network of 8 layers of 60, one with 6 layers of 60. The second against the existing fixed-mass run from
+the baseline shows what the better two-hole stage gives; the first against the second what the depth gives (width
+80 gave nothing for the single hole at equal points: median held loss $1.4\times10^{-10}$ against
+$1.2\times10^{-10}$ for $t=6$ to 11). To be graded on the loss, the horizon, $\Psi_4$, the outer mass and the energy
+balance.
 \item The ring-down beyond $r=5$: a longer single-hole run (a longer template table is needed past $t=43.8$) would
 give the spheres $r=8$ to 20 the two periods that $r=3$ and 5 have now, and tell whether the $4$--$5\,\%$ low
 fundamental there is real.
-\item Open: the cause of the loss rise from $t=1$; the outer-mass error and whether the new points cure it (the
-energy balance of the new runs will tell); mirror symmetry of the single hole (it could be imposed in the ansatz).
+\item Open: the cause of the loss rise from $t=1$ to the merger, and why depth cures what follows it; the
+outer-mass error (the 8-layer run's outer Hawking mass differs from the others', Sec.~\ref{sec:two}); mirror
+symmetry of the single hole (it could be imposed in the ansatz).
 \end{enumerate}
 
 \end{document}

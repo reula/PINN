@@ -6991,7 +6991,8 @@ stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --
    common horizon, found at t = 2.17). After it only the 8-layer network comes back down: 3.5e-10 to 8.6e-10 from
    t = 3 on, 1.5 to 8 times below the other three, which stay at 0.9e-09 to 3.7e-09 (6 x 80 is between the two up
    to t = 3 and joins 6 x 60 from t = 3.25). DEPTH HELPS MORE THAN WIDTH: 8 x 60 has fewer weights than 6 x 80
-   (hidden layers: 25620 against 32400) and is 3.5 times lower in the last window both have (t = 3.75). The rule "a window ends at the first window's held loss" stopped one window only
+   (hidden layers: 25620 against 32400) and is 4.8 and 1.7 times lower in the windows ending at t = 3.25 and 3.5,
+   the last two both have finished. The rule "a window ends at the first window's held loss" stopped one window only
    (6 x 80, t = 0.5): every other window ran its 32000 iterations. Inside the windows the held loss of 8 x 60 is
    flat from about 25000 (plateau, as the cap assumes); the 6 x 60 run's held AND training loss creep up after
    their minimum in the window to t = 3.75 (1.48e-09 at 24250, 1.9e-09 at 32000; `--keep_best` keeps the minimum).
@@ -7060,3 +7061,15 @@ stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --
    time at the hand-over is 3.75187 (the rule: the parent's template time there; the old baseline's was 4.11227,
    its template mass being lower), so the fixed template is a slightly younger slice than in the earlier
    single-hole runs. Watcher restarted with the two runs in its list (pid 16050).
+43. **1 Jan 2027, 15:50 UTC, THE REPORT UPDATED IN PLACE AND RENAMED (the user: "can you update the report? Just
+   the last one, do not produce a new one, you can change the name").** `docs/head_on_report_2026-12-30.pdf` and
+   its folder are now `docs/head_on_report_2027-01-01.pdf` and `docs/head_on_report_2027-01-01/` (`git mv`; the
+   paths of items 40 and earlier name the old ones); the 18 Dec report is untouched. 16 pages. Changed: title date
+   and abstract (what is new on 1 Jan); Sec. 6.1, the loss of the two-hole stage with the finished 8 x 60 run
+   (figure = `plots/2027-01-01/window_best_runs_from_t0.png`, the table to t = 4.25 in two blocks, text: all peak
+   before the merger, only the 8-layer network recovers, depth against width); Sec. 6.2, the 8 x 60 run against
+   the old baseline (common horizon and hole masses, distance, Hawking mass at r = 16) and the outer-mass
+   difference; Sec. 9, the two-hole template masses (0.46 / 0.47 / 0.46 down, 0.62 up, same horizons); Sec. 10
+   item 5; Sec. 11, what is running: the two single-hole runs of item 42. Sections 1 - 5, 7, 8 are as they were
+   (one cost figure and one phrase aside). Build: `pdflatex head_on_report.tex` twice in the folder, the PDF
+   moved beside it.
