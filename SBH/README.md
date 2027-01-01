@@ -7040,3 +7040,23 @@ stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --
    flags stored in its window file, so 8 layers need nothing new), with a hand-over window at 3.5e-10 instead of
    the old baseline's 1.8e-09. Open: parent (8 x 60 now, or wait for the two others), the single hole's network,
    points per draw and iteration cap, how far in time. Mass fixed at 1.02 whatever the choice.
+42. **1 Jan 2027, 15:25 UTC, THE SINGLE HOLE FROM THE 8 LAYERS x 60 TWO-HOLE RUN: two runs submitted (the user:
+   "why would you like to use the 6x60 when the other two are much better?", "yes, submit the 8x60, and the
+   6x60 too").** What was known of the single hole's network (t = 4 to 11, old baseline as parent, best held per
+   window): width 80 gave nothing over 6 x 60 at equal points (median of windows 7 - 27: 1.40e-10 against
+   1.16e-10); depth was never tried; and the worst windows are the first ones in every run (3.4e-09 to 4.3e-09 in
+   the first, 8e-10 to 9e-10 in the second, under 2e-10 only from the seventh on), the hand-over from a parent
+   whose own window was at 1.8e-09. The new parent's window is at 3.5e-10. Two runs, both one stage, soft
+   hand-over, mass FIXED at 1.02 (no `--tpl_mu`), 35500 points per draw (cluster settings, held 2000), 16000
+   iterations per window, 28 windows to t = 11, one tile, flags of rows 113 / 120 with
+   `--merge_from runs/ax2_from_t0_d16_P02_rmin015_layers8_width60_points45500_axis05_heldfull_rule32000
+   --merge_window 15`:
+   (a) `axm_from_t0_layers8_P02_t4_core05_layers8_width60_mu_fixed`: `--hidden 60 --layers 8` (job 1615444);
+   (b) `axm_from_t0_layers8_P02_t4_core05_layers6_width60_mu_fixed`: `--hidden 60` (job 1615445). (b) against the
+   fixed-mass 6 x 60 run from the old baseline (`axm_from_d16c015_P02_t4_core05_mu_fixed`) shows what the better
+   parent gives; (a) against (b) what the depth gives. Checked before submitting, on the mini: `--self_check` of
+   both with the parent in `eval_data/` passes (`load_run` rebuilds the 8-layer parent from the flags stored in
+   its window file). Both started at once on cn057; first settings lines as intended. NOTE: the template's own
+   time at the hand-over is 3.75187 (the rule: the parent's template time there; the old baseline's was 4.11227,
+   its template mass being lower), so the fixed template is a slightly younger slice than in the earlier
+   single-hole runs. Watcher restarted with the two runs in its list (pid 16050).

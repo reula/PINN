@@ -1186,3 +1186,11 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    `eval_data/`, plots in `plots/2027-01-01/`. OPEN, ASKED TO THE USER, nothing submitted: the single-hole stage
    from the 8 x 60 run (`--merge_from` it, `--merge_window 15`, mass fixed 1.02): parent, network, points per
    draw, iteration cap, final time.
+119. (1 Jan 2027, 15:25 UTC) README item 42. On the user's word two single-hole runs from the 8 x 60 two-hole run
+   (window 15, t = 4) to t = 11, mass fixed 1.02, 35500 points per draw, 16000 iterations per window: 8 x 60
+   (`axm_from_t0_layers8_P02_t4_core05_layers8_width60_mu_fixed`, job 1615444) and 6 x 60
+   (`..._layers6_width60_mu_fixed`, job 1615445), both running on cn057, about a day. To grade when done: loss
+   per window (with the loss plots) against `axm_from_d16c015_P02_t4_core05_mu_fixed` and each other, horizon
+   mass and shape, Psi_4, outer Hawking mass; evaluation with `geom_any.sh` needs the new parent (the helper has
+   the old baseline hard-wired in `--merge_from`: give the parent and `--layers 8` through a copy or a new env
+   variable). Watcher pid 16050, follows the two.
