@@ -430,7 +430,37 @@ def test_the_noise_guard_changes_nothing_far_from_the_rounding(eps):
     assert not b.stats["ls_failed"] and b.stats["n_noise"] == 0
     assert b.stats["first_scale"] == a.stats["first_scale"] and b.stats["n_update"] == 15
     assert float(a.fun) == float(b.fun) and bool(jnp.all(a.x == b.x))
-    assert b.njev == a.njev + 1, "the guard costs one loss+gradient per call (the rounding probe)"
+    assert b.njev == a.njev + 5, "the guard costs five loss+gradients per call (the rounding probes)"
+
+
+def test_the_noise_guard_measures_the_rounding_that_four_ulp_do_not_show():
+    """The full -1/12 second stage with the first guard (job 1202787; NOTES, second-stage section,
+    items 20 and 21): a change of x by 4 ulp re-rounds only part of the computation, the measured
+    eps_g was 10 to 100 times below the rounding a real step meets, and a rounding pair passed
+    |y| >= 10 eps_g.  Here the noise of the gradient is a fixed function of x on a lattice of
+    1e-12 and x starts at the centre of a cell: 4 ulp never leave it, a step of 1e-12 |x| does."""
+    import zlib
+    Crunch = _merged_crunch()
+    n, sigma, cell = 30, 1e-6, 1e-12
+    rng = np.random.default_rng(3)
+    A = np.diag(np.linspace(1.0, 3.0, n))
+    x0 = jnp.asarray((np.floor((1.0 + rng.random(n)) / cell) + 0.5) * cell)
+
+    def noise(x):
+        key = np.floor(np.asarray(x) / cell).astype(np.int64).tobytes()
+        return sigma * np.random.default_rng(zlib.crc32(key)).standard_normal(n)
+
+    fv = lambda w: float(0.5 * np.asarray(w) @ A @ np.asarray(w))
+    fvg = lambda w: (fv(w), jnp.asarray(A @ np.asarray(w) + noise(w)))
+    opts = {"maxiter": 1, "gtol": 0.0, "initial_H": jnp.eye(n), "update_method": "ssbroyden2",
+            "initial_scale": True, "line_search": "wolfe", "max_iter": 100, "scale_invariant": True,
+            "noise_guard": True}
+    r = Crunch.minimize(fv, fvg, x0, dict(opts))
+    full = sigma * np.sqrt(n)                       # the norm of one draw of the noise
+    assert r.stats["eps_g_ulp"] < 1e-3 * full, "4 ulp were expected to stay inside one cell"
+    assert 0.3 * full < r.stats["eps_g"] < 3.0 * full
+    old = Crunch.minimize(fv, fvg, x0, dict(opts, noise_delta=0.0))
+    assert old.stats["eps_g"] == old.stats["eps_g_ulp"] and old.njev == r.njev - 4
 
 
 def test_a_rounding_limited_block_ends_the_block_not_the_phase(tmp_path, monkeypatch):

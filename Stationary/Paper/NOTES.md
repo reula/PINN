@@ -3303,7 +3303,76 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
      held loss, restore the best state and H = I instead of going on.
    - *For the paper*: both reruns with the recipe unchanged give rows better than the ones in
      the table (1.65e-10 / 5.8e-12 for 4.3e-10 / 4.3e-11 at -1/12, 3.3e-11 / 1.0e-12 for
-     1.9e-10 / 2.7e-11 at -1/24).  The table and the sentences quoting it are not yet changed.
+     1.9e-10 / 2.7e-11 at -1/24).  The table and the sentences quoting it: item 21.
+
+21. **The paper moved to the two reruns; the rounding of the gradient measured against the size of
+    the step; second version of the guard (2027-01-01).**
+   - *Paper* (author: "yes to both, update the paper and write the next guard").  The second
+     stages at -1/24 and -1/12 are now `ms_s2h_st2_rar_best` and `ab_none_st2_rar_best` (item 20;
+     32768 + 2048 + 2048 points per draw).  Changed in `paper.tex`: the two rows of the stage
+     table (loss 2.8e-18 and 4.1e-17; lambda 1.0e-12 and 5.8e-12; h 3.3e-11 and 1.7e-10; h by
+     region 6.8e-11, 7.6e-12, 1.1e-12, 1.1e-12 and 3.4e-10, 2.2e-11, 1.4e-11, 1.5e-11); second
+     stage closer than the first 3100, 870 times in h and 2500, 990 times in lambda (were 550,
+     330 and 100, 135); loss falling 6.1 and 5.5 orders; 1.5 to 1.7 hours; at -1/12 2.2e-10 from
+     the l <= 14 reference and 1.7e-10 from l <= 20 (`grade_rotated_l14`, `_big_l20`; 1.7e-8 from
+     l <= 10 as before); the reference's loss on the stage's fresh samples 55 times below the
+     stage's at -1/12 and 3000 times at -1/24; one new sentence saying which state is the second
+     stage (lowest loss on the fixed sample at -1/24 and -1/12, the last state at -1/6).
+   - *Chart-free comparison and distance to vacuum redone for the two cases*
+     (`compare_stage_invariants.py --update`, `plots/stage_invariants*`, copied to `Paper/figs`):
+     first against second stage and first against the reference coincide to 2.0% (-1/24, K on a
+     boundary sphere; 0.3% inside) and 0.6% (-1/12); the second stage is 330 to 5600 and 100 to
+     13000 times closer to the reference than the first over all spheres and invariants (were
+     32 to 600 and 78 to 810); its relative difference in |dlambda|^2 now falls 15 to 20 times
+     from rho = 1.26 to 25 and rises 14 and 58 times from rho = 31.6 to 100 (were 8 and 6).
+     Distance to vacuum, rms over the interior spheres of rho 1-3 and 30-100: 9.2e-10 and 1.5e-11
+     (-1/24), 2.9e-9 and 3.1e-11 (-1/12), 510 to 1540 times below the first stage (were 155 to
+     311); the spectral references are 210 to 390 and 43 to 86 times closer still (were 780 to
+     1620 and 116 to 244).  On the inner sphere itself: 8.4e-8 at -1/24 (was 1.0e-7) and 5.4e-7
+     at -1/12 (was 1.6e-7: worse than the paper run's last state there, 61 times below the first
+     stage).
+   - *Error law* (`plot_error_vs_sqrtloss.py`, its table now points at the two reruns; 42 runs):
+     error of h / sqrt(loss) geometric mean 0.0523, scatter 0.29 decades (were 0.0534, 0.28); of
+     lambda 0.0028, scatter 0.51; the two reruns sit at 0.020 and 0.026, the -1/4 second stage by
+     the law 3.4e-8.
+   - *Not redone*: the -1/6 second stage (`ms_s2d_st2_rar`, last state, 1.6 times its best held
+     loss) and the second stages on the exact solutions, which also hold their last state (item
+     18).
+   - *The rounding of the gradient depends on the size of the step*
+     (`scripts/gradient_noise.py`, new; on the mini, state of `ab_none_st2_rar_guard`, two fresh
+     samples; `plots/gradient_noise_ab_none_st2_rar_guard.txt`).  g at x + d and x - d, split into
+     the odd part (the response, H d) and the even part (what is left: rounding), over |g|:
+
+     | step, relative to the norm of x | even part, every parameter by the relative amount | even part, random direction | even part, steepest descent | odd part, random direction |
+     |---|---|---|---|---|
+     | 1e-16 | 2.4e-5, 2.8e-5 | 6.6e-6, 7.6e-6 | 4.8e-3, 2.9e-3 | 1.4e-5 |
+     | 1e-15 | 4.3e-6, 5.0e-6 | 3.9e-4, 4.5e-4 | 6.5e-3, 2.6e-4 | 6.9e-4 |
+     | 1e-14 | 1.1e-3, 1.2e-3 | 1.0e-2, 1.2e-2 | 7.9e-4, 1.7e-3 | 5.4e-3 |
+     | 1e-13 | 1.8e-3, 2.1e-3 | 9.5e-4, 1.1e-3 | 2.4e-3, 2.8e-3 | 8.1e-2 |
+     | 1e-12 | 4.8e-3, 5.5e-3 | 1.0e-3, 1.2e-3 | 1.9e-4, 3.4e-3 | 0.80 |
+     | 1e-11 | 2.1e-3, 2.4e-3 | 5.9e-3, 6.8e-3 | 3.5e-3, 5.5e-3 | 8.0 |
+
+     (two samples each).  The rounding of the gradient is 1e-3 to 1e-2 of its norm for any step
+     of 1e-14 |x| or more; a change of every parameter by a few units of rounding re-rounds only
+     part of the computation and shows 4e-6 to 4e-4.  The first guard measured with 4 ulp: ten to
+     a hundred times too little, which is how a rounding pair passed |y| >= 10 eps_g (item 20)
+     and why its eps_g varied over three orders between blocks.  The d.H'.d part of the even
+     term appears at 1e-8 for a random direction and at 1e-10 along the gradient.  The Hessian is
+     stiff: along the gradient a step of 1e-16 |x| already changes g by 5% (curvature 2e3), along
+     a random direction a step of 1e-12 |x| by 80% (curvature 4); the inverse Hessian the stage
+     starts with is 4.6e4.  The loss itself is good to 2e-7 (its even part at 1e-14).
+   - *Second version of the guard* (same option, `--qn-noise-guard`; Crunch options
+     `noise_delta` 1e-12, `noise_probes` 2, both copies): eps_g is the largest of the 4-ulp
+     measure and of |(g(x+d) + g(x-d))/2 - g(x)| over two fixed random directions with
+     |d| = 1e-12 |x|: the even part, free of H d.  Five loss+gradients per block instead of one
+     (2% of a block).  The rule on the pairs is unchanged (|y| < 10 eps_g: no update; no
+     sufficient decrease, or a decrease within 2 eps_f with such a pair: the search failed).  The
+     block line prints both measures, `eps_g/|g| <full> (4 ulp <first version's>)`.  New test
+     `test_the_noise_guard_measures_the_rounding_that_four_ulp_do_not_show` (noise on a lattice
+     of 1e-12: 4 ulp see nothing, the new measure gives the full noise; 50 quasi-Newton tests
+     pass).  Not in this version: restoring the best state with H = I after blocks that end in
+     rounding (the unguarded rerun shows what a reset costs: 2700 iterations without reaching
+     its best again).
 
 ## Harmonic vector fields and their symmetrized derivative (2026-12-29, author's question; `scripts/check_vector_harmonics.py`)
 

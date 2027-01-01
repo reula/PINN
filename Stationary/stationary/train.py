@@ -1601,8 +1601,11 @@ def ssbroyden_phase(state, batch, weights, loss_fn, cfg: Config, verbose: bool =
                   # --qn-noise-guard: the pairs kept out of H, the rounding of the gradient over its
                   # norm at the block's start, and whether the block ended on a line search with
                   # nothing left to resolve
+                  # (eps_g: the even part of the gradient over a step of 1e-12 |x|; "4 ulp": the
+                  # first version's measure, which re-rounds only part of the computation)
                   + (f"  [noise {qstats.get('n_noise', 0)} eps_g/|g| "
                      f"{qstats.get('eps_g', 0.0) / (qstats.get('g_norm0') or float('nan')):.1e}"
+                     f" (4 ulp {qstats.get('eps_g_ulp', 0.0) / (qstats.get('g_norm0') or float('nan')):.1e})"
                      f"{', search ended in rounding' if qstats.get('ls_failed') else ''}]"
                      if qstats and getattr(cfg, "qn_noise_guard", False) else "")
                   # the fraction this block gained on its own sample, and what the rule did with it

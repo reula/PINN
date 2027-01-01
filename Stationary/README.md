@@ -266,6 +266,19 @@ ranges over three orders of magnitude between blocks.  The guard as it is postpo
 does not prevent it; it stays off.  Plots: `plots/second_stage_m12_best_guard.png`,
 `plots/second_stage_m24_best.png`.
 
+The paper's second stages at -1/24 and -1/12 are these two reruns since 2027-01-01 (table, text,
+`Paper/figs/stage_invariants.png`, `stage_vacuum.png`, `error_vs_sqrtloss.png`; Paper/NOTES.md,
+second-stage section, item 21).
+
+`scripts/gradient_noise.py <run> [--params ...] [--seed ...]` measures the rounding of the gradient
+against the size of the step: g at x + d and x - d, the odd part being the response and the even
+part the rounding.  At the end of the -1/12 second stage the rounding is 1e-3 to 1e-2 of the
+gradient for any step of 1e-14 |x| or more, while a change of 4 ulp shows only 4e-6 to 4e-4 of it:
+the first guard measured with 4 ulp and let rounding pairs through.  Since 2027-01-01
+`--qn-noise-guard` takes for eps_g the even part over two random steps of 1e-12 |x| (Crunch options
+`noise_delta`, `noise_probes`; five loss+gradients per block instead of one) and prints
+`eps_g/|g| <that> (4 ulp <the first measure>)`.
+
 `--axis-floor s` (2026-12-11; default 0) moves every collocation point whose angle from the
 symmetry axis has sin < s onto that cone (the axis follows `--weyl-rotate-deg`).  For runs with the
 cylindrical gauge source, whose residual grows like 1/rho_cyl next to the axis for any network that

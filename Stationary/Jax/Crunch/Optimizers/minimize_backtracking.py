@@ -524,6 +524,22 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
                         skipped (n_skip, stats['n_noise']).
                         Default False.
         noise_factor  – the factor of noise_guard (default 10).
+        noise_delta   – noise_guard: size, relative to |x|, of the step
+                        that measures the rounding of the gradient
+                        (default 1e-12; 0 = only the 4-ulp measure above).
+                        A change of x by 4 ulp re-rounds only part of the
+                        computation and gave 1e-5 |g| where steps of 1e-14
+                        |x| or more give 1e-3 to 1e-2 |g| (Stationary,
+                        scripts/gradient_noise.py): ten to a hundred times
+                        too little, and rounding pairs passed the test.
+                        So eps_g is the largest of the 4-ulp measure and of
+                        |(g(x+d) + g(x-d))/2 - g(x)| over noise_probes
+                        fixed random directions d, |d| = noise_delta |x|:
+                        the even part of the gradient over a step, which
+                        has no H d in it (d.H'.d is negligible at this
+                        size).  Two more loss+gradients per direction and
+                        call.  stats['eps_g_ulp'] keeps the 4-ulp measure.
+        noise_probes  – number of directions of noise_delta (default 2).
         collect_stats – if True (default), fill ``stats`` (costs two scalar
                         device syncs per iteration). False skips them unless
                         SCORE needs the decrement.
@@ -557,6 +573,8 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
     first_alpha   = bool(options.get('first_alpha', False))
     noise_guard   = bool(options.get('noise_guard', False))
     noise_factor  = float(options.get('noise_factor', 10.0))
+    noise_delta   = float(options.get('noise_delta', 1e-12))
+    noise_probes  = int(options.get('noise_probes', 2))
     trace         = options.get('trace')     # a list: one dict per iteration (diagnostics)
     collect_stats = bool(options.get('collect_stats', True))
     score_eta     = float(options.get('score_eta',     0.1))
@@ -648,7 +666,7 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
         h_is_identity = False
     nit  = 0
     eps  = 1e-14
-    eps_f = eps_g = 0.0
+    eps_f = eps_g = eps_g_ulp = 0.0
     g_norm0 = float('nan')
     if noise_guard:
         # Rounding level of the loss and of the gradient here: the same point moved by 4 units
@@ -656,8 +674,19 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
         _sg = jnp.where(jnp.arange(x.shape[0]) % 2 == 0, 1.0, -1.0).astype(x.dtype)
         _fp, _gp = fun_val_grad_c(x * (1.0 + 4.0 * float(jnp.finfo(x.dtype).eps) * _sg))
         eps_f = abs(float(_fp) - float(f))
-        eps_g = float(jnp.linalg.norm(_gp - g))
+        eps_g = eps_g_ulp = float(jnp.linalg.norm(_gp - g))
         g_norm0 = float(jnp.linalg.norm(g))
+        # The full rounding of the gradient: 4 ulp re-round only part of the computation.  The
+        # even part of g over a step of noise_delta |x| has the rounding of three gradients and
+        # nothing of H d.
+        _xn = float(jnp.linalg.norm(x))
+        if noise_delta > 0.0 and _xn > 0.0:
+            for _k in range(noise_probes):
+                _u = jax.random.normal(jax.random.PRNGKey(7919 + _k), x.shape, dtype=x.dtype)
+                _d = (noise_delta * _xn / float(jnp.linalg.norm(_u))) * _u
+                _, _g1 = fun_val_grad_c(x + _d)
+                _, _g2 = fun_val_grad_c(x - _d)
+                eps_g = max(eps_g, float(jnp.linalg.norm(0.5 * (_g1 + _g2) - g)))
     n_update = n_skip = n_first = 0
     n_full = n_reset = 0
     h_scale = 1.0
@@ -797,6 +826,7 @@ def minimize(fun_val, fun_val_grad, x0, options=None):
              "alpha_med": _median(alpha_hist),
              "alpha_min": min(alpha_hist) if alpha_hist else float('nan'),
              "ls_failed": ls_failed, "n_noise": n_noise, "eps_f": eps_f, "eps_g": eps_g,
+             "eps_g_ulp": eps_g_ulp,
              "g_norm0": g_norm0}      # the gradient norm where eps_g was measured (noise_guard)
     if use_score:
         stats["mu_mean"] = float(sum(mu_hist) / len(mu_hist)) if mu_hist else float('nan')
