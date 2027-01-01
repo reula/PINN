@@ -6973,3 +6973,70 @@ failure, no out-of-memory stop. Points per draw: first stages 35500, corrections
 stage from that window's end (`--merge_from RUN --merge_window K --merge_rs R --mu_init M --tpl_mu --open_core
 --r_c 2 --r_min 0.1 --inner_hw 0.3`, R inside the common horizon, M its mass). Watcher: scratch `watch_close.sh`.
 
+41. **1 Jan 2027, 15:00 UTC, THE 8 LAYERS x 60 RUN FROM t = 0 HAS FINISHED (t = 4.25); state of the other two
+   (the user: "how are we doing today?").** Plots: `plots/2027-01-01/window_best_runs_from_t0.png`, the loss
+   inside the windows ending at t = 3.0 and 3.75: `window11_runs_from_t0.png`, `window14_runs_from_t0.png`, and
+   the last window of the finished run beside the old baseline's: `window16_8layers_and_old_baseline.png`.
+   Best held loss per window, in units of 1e-10, against the time at the window's end (45500 points per draw,
+   up to 32000 iterations; the old baseline 35500 points, 16000 iterations, its own held set of 2000 points):
+
+   | run from t = 0 | points per draw | 0.25 | 0.5 | 0.75 | 1.0 | 1.25 | 1.5 | 1.75 | 2.0 | 2.25 | 2.5 | 2.75 | 3.0 | 3.25 | 3.5 | 3.75 | 4.0 | 4.25 |
+   |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+   | 6 layers x 60 (row 135) | 45500 | 2.8 | 6.0 | 5.2 | 5.4 | 10.8 | 14.2 | 19.4 | 28.5 | 16.6 | 14.3 | 14.6 | 11.9 | 23.6 | 16.2 | 14.8 | 18.5 at iteration 19750, in training (at 29750) | |
+   | 8 layers x 60 (row 137), FINISHED | 45500 | 2.05 | 2.64 | 2.31 | 2.73 | 5.9 | 9.6 | 12.5 | 24.3 | 13.1 | 10.3 | 8.1 | 6.3 | 4.9 | 8.6 | 4.6 | 3.5 | 3.9 |
+   | 6 layers x 80, two tiles (row 136) | 45500 | 3.2 | 3.2 | 3.3 | 3.4 | 6.6 | 12.1 | 13.7 | 24.2 | 15.0 | 10.9 | 10.5 | 9.2 | 23.5 | 14.2 | 16.3 at iteration 26500, in training (at 26750) | | |
+   | old baseline, 6 layers x 60 (row 112) | 35500 | 6.2 | 6.2 | 5.1 | 5.0 | 10.9 | 15.0 | 28.0 | 26.5 | 21.4 | 15.9 | 13.2 | 16.0 | 36.9 | 19.5 | 22.4 | 18.0 | 29.5 |
+
+   (a) THE LOSS. All four peak in the window ending at t = 2 (2.4e-09 to 2.9e-09: the last window before the
+   common horizon, found at t = 2.17). After it only the 8-layer network comes back down: 3.5e-10 to 8.6e-10 from
+   t = 3 on, 1.5 to 8 times below the other three, which stay at 0.9e-09 to 3.7e-09 (6 x 80 is between the two up
+   to t = 3 and joins 6 x 60 from t = 3.25). DEPTH HELPS MORE THAN WIDTH: 8 x 60 has fewer weights than 6 x 80
+   (hidden layers: 25620 against 32400) and is 3.5 times lower in the last window both have (t = 3.75). The rule "a window ends at the first window's held loss" stopped one window only
+   (6 x 80, t = 0.5): every other window ran its 32000 iterations. Inside the windows the held loss of 8 x 60 is
+   flat from about 25000 (plateau, as the cap assumes); the 6 x 60 run's held AND training loss creep up after
+   their minimum in the window to t = 3.75 (1.48e-09 at 24250, 1.9e-09 at 32000; `--keep_best` keeps the minimum).
+   (b) THE GEOMETRY of the finished run against the old baseline's (`geom_two.sh`, `LAYERS=8`; 4 times per
+   window): the four runs agree wherever they overlap.
+
+   | quantity | run | t = 2.25 | 2.5 | 3.0 | 3.5 | 3.75 | 4.0 | 4.25 |
+   |---|---|---|---|---|---|---|---|---|
+   | each hole's irreducible mass | 8 x 60 | 0.583366 | 0.583374 | 0.583414 | 0.583522 | 0.583614 | 0.583733 | 0.583886 |
+   | | 6 x 60, 45500 points | 0.583370 | 0.583379 | 0.583425 | 0.583537 | 0.583629 | | |
+   | | 6 x 80 | 0.583366 | 0.583376 | 0.583422 | 0.583541 | | | |
+   | | old baseline | 0.583366 | 0.583378 | 0.583427 | 0.583542 | 0.583636 | 0.583755 | 0.583909 |
+   | common horizon, irreducible mass | 8 x 60 | 0.984377 | 0.996891 | 1.008555 | 1.014021 | 1.015633 | 1.016782 | 1.017602 |
+   | | 6 x 60, 45500 points | 0.984370 | 0.996880 | 1.008558 | 1.014030 | 1.015646 | | |
+   | | 6 x 80 | 0.984380 | 0.996901 | 1.008573 | 1.014046 | | | |
+   | | old baseline | 0.984373 | 0.996892 | 1.008580 | 1.014056 | 1.015668 | 1.016814 | 1.017629 |
+   | proper distance between the horizons | 8 x 60 | 2.00078 | 1.80221 | 1.41515 | 1.04855 | 0.87867 | 0.72185 | 0.58070 |
+   | | old baseline | 2.00068 | 1.80212 | 1.41511 | 1.04848 | 0.87861 | 0.72176 | 0.58062 |
+   | Hawking mass about the origin, r = 16 | 8 x 60 | 1.020732 | 1.020697 | 1.020566 | 1.020448 | 1.020372 | 1.020280 | 1.020195 |
+   | | 6 x 60, 45500 points | 1.020809 | 1.020795 | 1.020728 | 1.020630 | 1.020597 | | |
+   | | 6 x 80 | 1.020794 | 1.020771 | 1.020714 | 1.020621 | | | |
+   | | old baseline | 1.020792 | 1.020792 | 1.020693 | 1.020608 | 1.020582 | 1.020663 | 1.020824 |
+
+   Common horizon first found at t = 2.167 in the three runs from t = 0 (their first evaluated time after the
+   old baseline's 2.15); its mass agrees to 3e-05 among the four at every time, C_polar / C_equator - 1 to 1e-04
+   (0.5709, 0.4368, 0.2536, 0.1557, 0.1232; 8 x 60: 0.0976 at t = 4, 0.0772 at 4.25, the old baseline's values).
+   The individual horizons' slow mass growth (0.58336 at t = 2 to 0.58389 at 4.25) is the same in all, 2e-05
+   smaller in 8 x 60. THE ONE DIFFERENCE IS FAR OUT: the Hawking mass at r = 16 (and 20) of the 8 x 60 run falls
+   steadily, 1.0207 at t = 2 to 1.0202 at 4.25 (r = 20: 1.0211 to 1.0201), 1.5e-04 to 2.3e-04 below the two other
+   runs from t = 0 at t = 3 to 3.75; the old baseline's wanders (1.0206 at 3.75, 1.0208 at 4.25). M_ADM is
+   1.020149; the Hawking mass of a coordinate sphere at finite radius need not equal it, and all four runs are
+   6e-04 above it at t = 2, so these numbers do not decide which late behaviour is the better one.
+   (c) THE TEMPLATE MASS goes its own way in each run and the horizons do not notice: 8 x 60 UP, 0.520 (t = 2),
+   0.567 (3), 0.615 (4), 0.623 (4.25); 6 x 60 down, 0.500, 0.488 (3), 0.470 (4, in training); 6 x 80 down, 0.501,
+   0.483 (3), 0.459 (3.75, in training); old baseline 0.497, 0.471, 0.460 (4). Punctures at t = 4: z = +-0.2878
+   (8 x 60), +-0.2857 (old baseline). The redundancy of item 35 again, now with a spread of 30 %.
+   (d) JOBS. 8 x 60: 1611249 ended the last window at 08:53 UTC (exit 0; at t = 4.25: mirror symmetry on the
+   grid, max |f(z) - f(-z)|: alpha 1.45e-03, chi 7.1e-04, Khat 1.8e-03; chi H, chi M rms 6.2e-06, 4.4e-06); the
+   two jobs chained after it found the run done and left in seconds. Its windows from t = 1.5 took 4.5 to 5.9 h
+   each for 32000 iterations (6 x 60 on its node: 4 to 9 h). `grid_w001.npz` is missing in its folder (the grid
+   files are not used by the evaluation). 6 x 60: job 1611247 took over at 14:01 UTC (third of the chain, the
+   last one queued), 1.2 windows to go, about 10 h. 6 x 80: job 1611855 (25.7 h of its 48, host memory 65.8 GB
+   of 160), then 1611856; 2.2 windows to go, 12 to 20 h. Watcher alive (pid 3922).
+   (e) NEXT, THE USER'S TO DECIDE (nothing submitted): the single-hole stage from t = 4. The 8 x 60 run is a
+   ready parent (`--merge_from` that run, `--merge_window 15`; `load_run` rebuilds the parent's network from the
+   flags stored in its window file, so 8 layers need nothing new), with a hand-over window at 3.5e-10 instead of
+   the old baseline's 1.8e-09. Open: parent (8 x 60 now, or wait for the two others), the single hole's network,
+   points per draw and iteration cap, how far in time. Mass fixed at 1.02 whatever the choice.

@@ -1177,3 +1177,12 @@ Single Brill-Lindquist puncture, m = 0.5, vacuum CCZ4 (1+log, Gamma driver, eta 
    (`~/.local/share/sbh_helpers/watch_cx_runs.sh`, appends to its log) - CHECK IT IS ALIVE at the start of a
    session. OPEN, the user's to decide when a two-hole run reaches t = 4: which run feeds the single-hole stage
    (mass fixed 1.02), soft windows, the stopping loss.
+118. (1 Jan 2027, 15:00 UTC) README item 41. THE 8 LAYERS x 60 RUN FROM t = 0 IS FINISHED (17 windows, t = 4.25,
+   job 1611249, 08:53 UTC): after the merger its windows come down to 3.5e-10 - 8.6e-10, 1.5 to 8 times below 6 x 60,
+   6 x 80 and the old baseline; horizons equal to the old baseline's (common horizon 1.016782 at t = 4); its outer
+   Hawking mass is 2e-04 lower than the others'; template mass 0.62 (others 0.46 - 0.47), horizons unaffected.
+   6 x 60 in its sixteenth window on job 1611247 (the last of its chain: if it is still training at 48 h, on
+   3 Jan 14 UTC, add a job); 6 x 80 in its fifteenth on 1611855, then 1611856. Evaluated data of all three in
+   `eval_data/`, plots in `plots/2027-01-01/`. OPEN, ASKED TO THE USER, nothing submitted: the single-hole stage
+   from the 8 x 60 run (`--merge_from` it, `--merge_window 15`, mass fixed 1.02): parent, network, points per
+   draw, iteration cap, final time.
