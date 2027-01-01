@@ -3373,6 +3373,16 @@ we know the parameters."  No paper run except `kerr_a06_r100_one` had a second s
      pass).  Not in this version: restoring the best state with H = I after blocks that end in
      rounding (the unguarded rerun shows what a reset costs: 2700 iterations without reaching
      its best again).
+   - *On the -1/12 second stage, first 300 iterations* (job 1203797, short partition; 32768 +
+     2048 + 2048 points per draw): loss 2.003472e-11, 1.984543e-11, 1.968858e-11 after blocks 1,
+     2, 3, the same digits as the first guard's probe and as the reruns of item 20; no pair kept
+     out; eps_g/|g| 4.9e-11, 3.7e-8, 2.6e-7 where 4 ulp give 3.3e-15, 4.7e-13, 4.5e-13; 307, 275,
+     274 evaluations per block (were 303, 271, 270); 126 s.
+   - *Full run queued*: job 1203798, `ab_none_st2_rar_guard2`, the paper run's command plus the
+     option.  To read in it: the count of pairs kept out per block towards the end (with the
+     full rounding at 1e-3 to 1e-2 |g| the rule keeps out every pair with |y| below 1e-2 to
+     1e-1 of the gradient at the block's start), whether a block still breaks (`first 0`, steps
+     of 1e-15), and the best held loss against 2.17e-17 (no guard) and 1.54e-17 (first guard).
 
 ## Harmonic vector fields and their symmetrized derivative (2026-12-29, author's question; `scripts/check_vector_harmonics.py`)
 
