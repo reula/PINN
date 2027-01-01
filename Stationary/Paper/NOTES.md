@@ -3335,14 +3335,18 @@ rank n, chi_n = psi_n / r^(2n+1), and d_(i V_j) = (d_i V_j + d_j V_i)/2:
    asymptotic behaviour is that of the growing member: translations (l = 0; d_(i V_j) =
    rho_in x_(i A_j)/r^3), and at l = 1 rotations (d_(i V_j) = O(r^-3), no longer zero), the
    dilation (-> C delta_ij) and the shears (-> a constant).
-Checked for l = 1..4 with random tensors by automatic differentiation: Laplacian 1e-13 or below,
-closed forms to 1e-14, traces and powers of r as in the table.
+Checked for l = 1..4 with random tensors by automatic differentiation (fields of size up to
+4e2): Laplacian 2e-13 or below, closed forms to 6e-14, traces and powers of r as in the table.
+
+Written up as a separate note, `Paper/notes/vector_harmonics.tex` and `.pdf` (2027-01-01, author's
+request): this section with the derivations, the decomposition of S and the two tables.
 
 **The tangential part of the radial derivative on a sphere** (2026-12-29, author's question).
 Q_jl = P [x^i d_i d_(j V_l)] P on r = a, P the projector tangent to the sphere.  P is constant
 along a ray and each family is homogeneous, so Q = (l - 1) P dV P for a growing family and
 -(l + 2) P dV P for a decaying one.  With Y the harmonic of order j, Z_ab = D_<a D_b> Y and
-X_ab = D_(a eps_b)^c D_c Y on the unit sphere, P d_(i V_j) P is
+X_ab = eps_{c(a} D_b) D^c Y on the unit sphere (eps_ab = n^c eps_cab; the sign of X fixed and
+the whole table checked to 7e-16 by the third part of the script, 2027-01-01), P d_(i V_j) P is
 
 | family (harmonic order j) | P d_(i V_j) P |
 |---|---|

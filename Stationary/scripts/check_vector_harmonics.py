@@ -101,3 +101,31 @@ for j in (1, 2, 3, 4):
 for name, V in rows:
     size = max(float(jnp.linalg.norm(jnp.einsum("ijk,k->ij", jax.jacfwd(sym(V))(jnp.asarray(p)), jnp.asarray(p)))) for p in pts)
     print(f"   {name:78s} {worst(V):.1e}   (unprojected {size:.1e};  |lap V| {float(jnp.linalg.norm(lap(V)(jnp.asarray(pts[0])))):.0e})")
+
+
+# ---- the tangential part of d_(i V_j) in terms of tensors on the unit sphere (the second table of
+# the note): Y the harmonic of order j (psi_j = r^j Y), Z = D_<a D_b> Y, X_ab = eps_{c(a} D_b) D^c Y
+# with eps_ab = n^c eps_cab, gamma the metric of the unit sphere; all as Cartesian tensors at x.
+print("\n|P d_(i V_j) P - table| at one point (relative to the larger of the two)")
+x1 = jnp.asarray([0.7, -1.3, 0.9]); r1 = float(jnp.linalg.norm(x1)); n1 = x1 / r1
+P1 = jnp.eye(3) - jnp.outer(n1, n1)
+for j in (1, 2, 3, 4):
+    p = stf(j); gp = jax.grad(p)
+    Yx = lambda x, p=p, j=j: p(x) / r2(x) ** (j / 2)               # degree 0: its Hessian is D D Y / r^2
+    DDY = r1 ** 2 * P1 @ jax.hessian(Yx)(x1) @ P1
+    Y = float(Yx(x1)); Z = DDY - 0.5 * P1 * jnp.trace(DDY)
+    e2 = jnp.einsum("c,cab->ab", n1, eps)
+    T = jnp.einsum("ca,bc->ab", e2, DDY); X = 0.5 * (T + T.T)
+    chi = lambda x, p=p, j=j: p(x) / r2(x) ** ((2 * j + 1) / 2)
+    fams = [("grow A, grad psi_j", gp, r1 ** (j - 2) * (Z - j * (j - 1) / 2 * Y * P1)),
+            ("decay A, grad psi_j / (j r^(2j-1))", lambda x, gp=gp, j=j: gp(x) / j / r2(x) ** ((2 * j - 1) / 2),
+             r1 ** -(j + 1) * (Z - j * (j - 1) / 2 * Y * P1) / j),
+            ("grow C, x psi_j - r^2 grad psi_j/(2j+1)", lambda x, p=p, gp=gp, j=j: x * p(x) - r2(x) * gp(x) / (2 * j + 1),
+             -r1 ** j * (Z - (j + 1) * (j + 2) / 2 * Y * P1) / (2 * j + 1)),
+            ("decay C, grad chi_j", jax.grad(chi), r1 ** -(j + 3) * (Z - (j + 1) * (j + 2) / 2 * Y * P1)),
+            ("grow B, x × grad psi_j", lambda x, gp=gp: jnp.cross(x, gp(x)), r1 ** (j - 1) * X),
+            ("decay B, x × grad chi_j", lambda x, chi=chi: jnp.cross(x, jax.grad(chi)(x)), r1 ** -(j + 2) * X)]
+    for name, V, table in fams:
+        S = P1 @ sym(V)(x1) @ P1
+        size = max(float(jnp.linalg.norm(S)), float(jnp.linalg.norm(table)), 1e-300)
+        print(f"   j = {j}: {name:42s} {float(jnp.linalg.norm(S - table)) / size:.1e}   (size {size:.2e})")

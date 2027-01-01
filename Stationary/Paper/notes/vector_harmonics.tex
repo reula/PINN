@@ -1,0 +1,169 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,float}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\pa}{\partial}
+\title{Harmonic vector fields on flat space:\\ the general solution, its symmetrized derivative,\\ and a condition on a sphere}
+\author{Stationary PINN project, note of 1 January 2027}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent\textbf{Summary.}
+On flat space, in Cartesian components, the solutions of $\Delta V_i=0$ are $V_i=S_{iL}x^L$ and $V_i=S_{iL}x^L/r^{2l+1}$ with $S_{iL}$ symmetric and trace-free in the $l$ indices $L$ only.
+Splitting $S$ into its three irreducible parts gives, for each $l$, three families that grow and three that decay, each written with one scalar harmonic function (Table~\ref{tab:families}).
+The symmetrized derivative $\pa_{(i}V_{j)}$ vanishes for the translations and the rotations, is the identity for the dilation, a constant for the five shears, grows like $r^{l-1}$ for every other growing family and decays like $r^{-(l+2)}$ for the decaying ones.
+On a sphere $r=a$ the tangential part of $x^k\pa_k\,\pa_{(i}V_{j)}$ vanishes for three combinations per harmonic of order $j\ge2$, listed in Sec.~\ref{sec:sphere}; among the fields that vanish on the sphere it does so for the translations and the rotations only.
+Every formula is checked numerically by \texttt{scripts/check\_vector\_harmonics.py} (Sec.~\ref{sec:check}).
+
+\section{Notation}
+$L=j_1\dots j_l$ is a multi-index and $x^L=x^{j_1}\cdots x^{j_l}$.
+For a symmetric trace-free (STF) tensor $T_N$ of rank $n$,
+\begin{equation}
+  \psi_n=T_N\,x^N,\qquad \chi_n=\frac{\psi_n}{r^{2n+1}}
+\end{equation}
+are the growing and the decaying harmonic function of order $n$: $\Delta\psi_n=0$ everywhere and $\Delta\chi_n=0$ for $r>0$.
+On the unit sphere $\psi_n=r^nY$, with $Y$ a spherical harmonic of order $n$.
+The symmetrized derivative is $\pa_{(i}V_{j)}=\tfrac12(\pa_iV_j+\pa_jV_i)$.
+A field with $\Delta V^i=0$ is an infinitesimal change $x^i\to x^i+V^i$ of harmonic coordinates on a flat background, and $2\pa_{(i}V_{j)}$ is, up to sign, the change it makes in the components of the metric.
+
+\section{The general solution}
+Each Cartesian component of $V$ is a harmonic function, so
+\begin{equation}
+  V_i=S_{iL}\,x^L\qquad\text{or}\qquad V_i=\frac{S_{iL}\,x^L}{r^{2l+1}}, \label{general}
+\end{equation}
+with $S_{iL}$ STF in $L$ and no condition on the index $i$: $3(2l+1)$ solutions of each kind for each $l$.
+As a representation of the rotations $S$ is the product of a vector and an STF tensor of rank $l$, which splits into STF tensors $A$, $B$, $C$ of ranks $l+1$, $l$ and $l-1$ ($2l+3$, $2l+1$ and $2l-1$ components):
+\begin{equation}
+  S_{iL}=A_{iL}+\epsilon_{im(j_1}B_{j_2\dots j_l)m}+\bigl[\delta_{i(j_1}C_{j_2\dots j_l)}-\text{traces in }L\bigr]. \label{split}
+\end{equation}
+For $l=0$ only $A$ is present.
+Contracting each part with $x^L$ writes it with the harmonic function of its tensor, $\psi_{l+1}=A_{iL}x^ix^L$, $\psi_l=B_Lx^L$, $\psi_{l-1}=C_{L-1}x^{L-1}$:
+\begin{align}
+  A_{iL}x^L&=\frac{\pa_i\psi_{l+1}}{l+1}, &
+  \epsilon_{im j_1}B_{j_2\dots j_l m}x^L&=-\frac{(x\times\nabla\psi_l)_i}{l}, &
+  \bigl[\delta_{i(j_1}C_{j_2\dots j_l)}\bigr]^{\rm STF}x^L&=x_i\psi_{l-1}-\frac{r^2\pa_i\psi_{l-1}}{2l-1}.
+\end{align}
+The last one is harmonic because $\Delta(x_i\psi_{l-1})=2\pa_i\psi_{l-1}$ and $\Delta(r^2\pa_i\psi_{l-1})=(4l-2)\pa_i\psi_{l-1}$.
+Dividing by $r^{2l+1}$ gives the decaying solutions, and two of them are again simple in terms of the decaying harmonic functions:
+\begin{align}
+  \frac{x_i\psi_{l-1}-r^2\pa_i\psi_{l-1}/(2l-1)}{r^{2l+1}}&=-\frac{\pa_i\chi_{l-1}}{2l-1}, &
+  \frac{(x\times\nabla\psi_l)_i}{r^{2l+1}}&=(x\times\nabla\chi_l)_i, \\
+  \frac{A_{iL}x^L}{r^{2l+1}}&=\frac{2l+3}{l+1}\Bigl[x_i\chi_{l+1}+\frac{r^2\pa_i\chi_{l+1}}{2l+3}\Bigr]. &&
+\end{align}
+So the six families are three pairs: gradients ($\nabla\psi$, $\nabla\chi$), fields of the form $x\times\nabla$ (of $\psi$, of $\chi$), and the two that are neither ($x\psi-r^2\nabla\psi/(2l-1)$ and $x\chi+r^2\nabla\chi/(2l+3)$).
+For one and the same tensor the growing solution is a gradient and the decaying one is not (part $A$), or the reverse (part $C$).
+
+\begin{table}[b]
+\caption{The six families for a given $l$ (the number of indices contracted with $x$ in~\eqref{general}), their symmetrized derivative, its trace $\pa_iV_i$ and its power of $r$. Families B and C need $l\ge1$.}
+\label{tab:families}
+\centering\small
+\renewcommand{\arraystretch}{1.5}\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llllc}
+\toprule
+family & $V$ & $\pa_{(i}V_{j)}$ & $\pa_iV_i$ & power \\
+\midrule
+growing A & $\nabla\psi_{l+1}$ & $\pa_i\pa_j\psi_{l+1}$ & 0 & $r^{l-1}$ \\
+growing B & $x\times\nabla\psi_l$ & $x_a\,\epsilon_{ab(i}\pa_{j)}\pa_b\psi_l$ & 0 & $r^{l-1}$ \\
+growing C & $x\,\psi_{l-1}-\dfrac{r^2\nabla\psi_{l-1}}{2l-1}$ &
+  $\delta_{ij}\psi_{l-1}+\dfrac{2l-3}{2l-1}\,x_{(i}\pa_{j)}\psi_{l-1}-\dfrac{r^2\pa_i\pa_j\psi_{l-1}}{2l-1}$ &
+  $\dfrac{l(2l+1)}{2l-1}\,\psi_{l-1}$ & $r^{l-1}$ \\
+decaying C & $\nabla\chi_{l-1}$ & $\pa_i\pa_j\chi_{l-1}$ & 0 & $r^{-(l+2)}$ \\
+decaying B & $x\times\nabla\chi_l$ & $x_a\,\epsilon_{ab(i}\pa_{j)}\pa_b\chi_l$ & 0 & $r^{-(l+2)}$ \\
+decaying A & $\dfrac{A_{iL}x^L}{r^{2l+1}}$ &
+  $\dfrac{l\,A_{ijL-1}x^{L-1}}{r^{2l+1}}-\dfrac{(2l+1)\,x_{(i}A_{j)L}x^L}{r^{2l+3}}$ &
+  $-(2l+1)\,\chi_{l+1}$ & $r^{-(l+2)}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The symmetrized derivative}
+Table~\ref{tab:families} gives $\pa_{(i}V_{j)}$ for each family.
+Four families are divergence-free; the growing C and the decaying A are not, and their divergences are the harmonic functions $\psi_{l-1}$ and $\chi_{l+1}$ up to a factor.
+Sorted by their behavior:
+\begin{enumerate}
+\item \emph{Zero (Killing fields).} The constants ($l=0$, three translations) and the growing B at $l=1$, $V=x\times b$ (three rotations).
+\item \emph{The identity.} The growing C at $l=1$: $V=C\,x$, $\pa_{(i}V_{j)}=C\,\delta_{ij}$ exactly (the dilation).
+\item \emph{A constant that is not the identity.} The growing A at $l=1$: $V_i=2A_{ij}x^j$, $\pa_{(i}V_{j)}=2A_{ij}$, a constant shear with five parameters. Items 1 to 3 at $l=1$ are the nine linear fields $V_i=M_{ij}x^j$.
+\item \emph{Growing.} Every growing family with $l\ge2$, like $r^{l-1}$.
+\item \emph{Decaying.} Every decaying family, like $r^{-(l+2)}$. The slowest is $l=0$, $V_i=A_i/r$, with $\pa_{(i}V_{j)}=-x_{(i}A_{j)}/r^3$.
+\end{enumerate}
+So a harmonic vector field whose symmetrized derivative tends to a multiple of the identity at infinity is a dilation plus translations, rotations and decaying fields; one whose symmetrized derivative tends to zero has no dilation and no shear.
+
+\paragraph{Fields that vanish on a sphere.}
+The growing and the decaying solution of the same $S$ have the same Cartesian tensor, so
+\begin{equation}
+  V_i=S_{iL}\,x^L\Bigl[1-\Bigl(\frac ar\Bigr)^{2l+1}\Bigr] \label{dirichlet}
+\end{equation}
+vanishes on $r=a$ for any $S$, and every harmonic field outside the sphere that vanishes on it is a sum of these.
+Their behavior at infinity is that of the growing member:
+for $l=0$, $V=b\,(1-a/r)$ with $\pa_{(i}V_{j)}=a\,x_{(i}b_{j)}/r^3$;
+for $l=1$ the rotations $(x\times b)(1-a^3/r^3)$, whose symmetrized derivative is no longer zero but $O(r^{-3})$, the dilation $x\,(1-a^3/r^3)$, which tends to $\delta_{ij}$, and the shears, which tend to a constant.
+
+\section{The tangential part of the radial derivative on a sphere}\label{sec:sphere}
+Let $n=x/r$, $P_{ij}=\delta_{ij}-n_in_j$ the projector tangent to the spheres, and
+\begin{equation}
+  Q_{ij}=P_i{}^k\,\bigl[x^m\pa_m\,\pa_{(k}V_{l)}\bigr]\,P^l{}_j\qquad\text{on } r=a .
+\end{equation}
+$P$ is constant along each ray and the symmetrized derivative of each family is homogeneous, so
+\begin{equation}
+  Q=(l-1)\,P\,\pa V\,P\ \ \text{(growing family)},\qquad Q=-(l+2)\,P\,\pa V\,P\ \ \text{(decaying family)}. \label{Qhom}
+\end{equation}
+The tangential part $P\,\pa V\,P$ is a tensor on the sphere, and it is simplest with the families labeled by the order $j$ of their harmonic function.
+With $Y$ the harmonic of order $j$ ($\psi_j=r^jY$), $\gamma_{ab}$ and $D_a$ the metric and derivative of the unit sphere, $\epsilon_{ab}=n^c\epsilon_{cab}$, and
+\begin{equation}
+  Z_{ab}=D_aD_bY+\tfrac12 j(j+1)\,Y\gamma_{ab},\qquad X_{ab}=\epsilon_{c(a}D_{b)}D^cY
+\end{equation}
+(both trace-free; $Z=X=0$ for $j\le1$), the tangential parts are those of Table~\ref{tab:sphere}, in an orthonormal frame.
+They follow from the Hessian of $r^pY$, whose tangential part is $r^{p-2}\,[D_aD_bY+p\,Y\gamma_{ab}]$.
+
+\begin{table}[H]
+\caption{Tangential part of the symmetrized derivative, by the order $j$ of the harmonic function. The index $l$ of Table~\ref{tab:families} is $j-1$ for the families A, $j$ for B and $j+1$ for C.}
+\label{tab:sphere}
+\centering
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{lll}
+\toprule
+family & $V$ & $P\,\pa_{(i}V_{j)}\,P$ \\
+\midrule
+growing A & $\nabla\psi_j$ & $r^{j-2}\,\bigl[Z-\tfrac12 j(j-1)\,Y\gamma\bigr]$ \\
+decaying A & $\nabla\psi_j/(j\,r^{2j-1})$ & $r^{-(j+1)}\,\bigl[Z-\tfrac12 j(j-1)\,Y\gamma\bigr]/j$ \\
+growing C & $x\,\psi_j-r^2\nabla\psi_j/(2j+1)$ & $-r^{j}\,\bigl[Z-\tfrac12(j+1)(j+2)\,Y\gamma\bigr]/(2j+1)$ \\
+decaying C & $\nabla\chi_j$ & $r^{-(j+3)}\,\bigl[Z-\tfrac12(j+1)(j+2)\,Y\gamma\bigr]$ \\
+growing B & $x\times\nabla\psi_j$ & $r^{j-1}\,X$ \\
+decaying B & $x\times\nabla\chi_j$ & $r^{-(j+2)}\,X$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Single families with $Q=0$.}
+By~\eqref{Qhom}, $Q$ vanishes when the symmetrized derivative is constant along rays or has no tangential part:
+the constants, every linear field $M_{ij}x^j$, and the two decaying fields $b/r$ and $(x\times b)/r^3$, whose $\pa_{(i}V_{j)}$ has a factor $x$ in every term.
+The gradient of $1/r$ is not among them: $Q=3\gamma/a^3$.
+
+\paragraph{Fields that vanish on the sphere.}
+For~\eqref{dirichlet}, $P\,\pa V\,P=0$ on $r=a$ and, by~\eqref{Qhom},
+\begin{equation}
+  Q=(2l+1)\;P\,\pa V_{\rm growing}\,P .
+\end{equation}
+The tensors $Z$, $X$ and $Y\gamma$ of different orders are independent, so $Q=0$ needs each part of $S$ to give nothing in Table~\ref{tab:sphere}:
+this happens for $b\,(1-a/r)$ and $(x\times b)(1-a^3/r^3)$ only, the three translations and the three rotations.
+The dilation gives $Q=3C\gamma$, and the shears and every $l\ge2$ a non-zero $Q$.
+
+\paragraph{All harmonic fields outside the sphere with $Q=0$.}
+For a harmonic of order $j\ge2$ the six families of Table~\ref{tab:sphere} meet three conditions, the coefficients of $Z$, of $Y\gamma$ and of $X$ in $Q$; since $j(j-1)\ne(j+1)(j+2)$ the first two separate the families A from the families C. Three combinations are left for each harmonic:
+\begin{align}
+  &\nabla\psi_j\,\Bigl[1+\frac{j-2}{j+1}\Bigl(\frac ar\Bigr)^{2j-1}\Bigr], \\
+  &x\,\psi_j-\frac{r^2\nabla\psi_j}{2j+1}-\frac{j\,a^{2j+3}}{(2j+1)(j+3)}\,\nabla\chi_j, \\
+  &(x\times\nabla\psi_j)\,\Bigl[1+\frac{j-1}{j+2}\Bigl(\frac ar\Bigr)^{2j+1}\Bigr].
+\end{align}
+Each has a growing member: no decaying field of order $j\ge2$ has $Q=0$.
+For $j=1$, where $Z=X=0$, there are five: $b$, $b/r$, $x\times b$, $(x\times b)/r^3$ and the second combination above.
+For $j=0$ there is the dilation.
+
+\section{Numerical check}\label{sec:check}
+\texttt{scripts/check\_vector\_harmonics.py} builds random STF tensors as sums of powers of null vectors and differentiates automatically, in double precision.
+For $l=1,\dots,4$, on fields of size up to $4\times10^{2}$: the Laplacian of each family is below $2\times10^{-13}$; the closed forms of $\pa_{(i}V_{j)}$ in Table~\ref{tab:families} hold to $6\times10^{-14}$, with the traces and powers of $r$ as given, and the decaying A agrees with its expression in $\chi_{l+1}$.
+For $j=1,\dots,4$: the entries of Table~\ref{tab:sphere} hold to $7\times10^{-16}$ relative; on six points of the sphere $a=1.7$ the fields listed with $Q=0$ give $|Q|\le10^{-12}$ and the others $|Q|$ of order one or larger.
+
+\end{document}
