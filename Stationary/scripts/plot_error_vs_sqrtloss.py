@@ -37,8 +37,11 @@ import numpy as np
 
 # quadrupolar runs: run -> (label, grade tag, resolved by the spectral reference?)
 QUAD = {
-    "ms_s2h_w2": ("-1/24", "l14", True), "ms_s2h_st2_rar": ("-1/24", "l14", True),
-    "ab_none_w2": ("-1/12", "big_l20", True), "ab_none_st2_rar": ("-1/12", "big_l20", True),
+    # -1/24 and -1/12: the runs of 2026-12-31, whose plateau stop returns the best state on the held
+    # sample; `ms_s2h_st2_rar` and `ab_none_st2_rar` hold their last state (Paper/NOTES.md,
+    # second-stage section, items 18 and 20) and are no longer drawn
+    "ms_s2h_w2": ("-1/24", "l14", True), "ms_s2h_st2_rar_best": ("-1/24", "l14", True),
+    "ab_none_w2": ("-1/12", "big_l20", True), "ab_none_st2_rar_best": ("-1/12", "big_l20", True),
     "ms_s2d_w2": ("-1/6", "big_l20_ladder_grid", True), "ms_s2d_st2_rar": ("-1/6", "big_l20_ladder_grid", True),
     "hs_025_n65k_w3": ("-1/4", "l38_r64_ladder_grid", True), "hs_025_n65k_st2_rar": ("-1/4", "l38_r64_ladder_grid", True),
     "hs_030_n65k_w3": ("-0.30", "big_l20", False), "hs_030_n65k_st2_rar": ("-0.30", "big_l20", False),

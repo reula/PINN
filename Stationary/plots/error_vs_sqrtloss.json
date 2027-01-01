@@ -238,18 +238,18 @@
   "dlam": 3.8773469918442066e-10
  },
  {
-  "run": "ab_none_st2_rar",
+  "run": "ab_none_st2_rar_best",
   "stage": "second",
   "base": "ab_none_w2",
-  "loss_training": 1.7591273824869318e-16,
+  "loss_training": 3.517812472504088e-17,
   "bound": false,
-  "loss_fresh": 1.21029514842252e-16,
-  "loss_fresh_mean": 1.2045065717634062e-16,
+  "loss_fresh": 4.129676418224249e-17,
+  "loss_fresh_mean": 1.3319906958494505e-16,
   "family": "quadrupolar data (spectral reference)",
   "case": "S2 = -1/12",
   "yardstick": "specref big_l20",
-  "dh": 4.322366645741883e-10,
-  "dlam": 4.257969323846149e-11
+  "dh": 1.65156975749093e-10,
+  "dlam": 5.8364157744329134e-12
  },
  {
   "run": "hs_025_n65k_st2_rar",
@@ -546,18 +546,18 @@
   "dlam": 2.5706581829382833e-10
  },
  {
-  "run": "ms_s2h_st2_rar",
+  "run": "ms_s2h_st2_rar_best",
   "stage": "second",
   "base": "ms_s2h_w2",
-  "loss_training": 5.0299785068876685e-17,
+  "loss_training": 9.622934245399247e-18,
   "bound": false,
-  "loss_fresh": 3.836644721443785e-17,
-  "loss_fresh_mean": 3.814541854691037e-17,
+  "loss_fresh": 2.8208814118961113e-18,
+  "loss_fresh_mean": 3.8104461636294155e-18,
   "family": "quadrupolar data (spectral reference)",
   "case": "S2 = -1/24",
   "yardstick": "specref l14",
-  "dh": 1.880024160939108e-10,
-  "dlam": 2.6549892485780588e-11
+  "dh": 3.3067718384788966e-11,
+  "dlam": 1.0401749984554656e-12
  },
  {
   "run": "wr_close35_st2_rar",
